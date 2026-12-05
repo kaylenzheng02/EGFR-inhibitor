@@ -1,4 +1,5 @@
 from pathlib import Path
+import argparse
 
 import joblib
 import numpy as np
@@ -32,6 +33,13 @@ def report(name, actual, predicted, scores):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--target", choices=["general", "L858R"], default="general")
+    options = parser.parse_args()
+    if options.target == "L858R":
+        from evaluate_l858r import evaluate_l858r
+        evaluate_l858r()
+        return
     fingerprints, split = load_training_data()
     test_rows = split["split"].eq("test").to_numpy()
     X_test = fingerprints[test_rows]

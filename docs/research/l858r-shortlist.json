@@ -1,0 +1,14 @@
+{
+  "target": "single-mutant EGFR L858R",
+  "test_count": 66,
+  "shortlist_size": 12,
+  "tie_break": "Descending score, then ascending ChEMBL ID as text",
+  "selected_active": 11,
+  "cutoff_score": 0.98,
+  "cutoff_tie_count": 7,
+  "slots_from_tie": 4,
+  "minimum_active_within_ties": 11,
+  "maximum_active_within_ties": 12,
+  "expected_active_random_tie_break": 11.428571428571429,
+  "expected_active_random_selection": 10.181818181818182
+}
