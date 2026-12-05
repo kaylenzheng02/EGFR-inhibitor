@@ -1,4 +1,5 @@
 from pathlib import Path
+import argparse
 
 import numpy as np
 import pandas as pd
@@ -10,13 +11,14 @@ DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "processed"
 ID = "molecule_chembl_id"
 
 
-def load_training_data():
-    split = pd.read_csv(DATA_DIR / "egfr_scaffold_split.csv")
+def load_training_data(target="general"):
+    prefix = {"general": "egfr", "L858R": "egfr_L858R"}[target]
+    split = pd.read_csv(DATA_DIR / f"{prefix}_scaffold_split.csv")
     split = split.set_index(ID)
     if not split.index.is_unique:
         raise ValueError("duplicate compound IDs in the scaffold split file")
 
-    with np.load(DATA_DIR / "egfr_fingerprints.npz") as saved:
+    with np.load(DATA_DIR / f"{prefix}_fingerprints.npz") as saved:
         fingerprints = saved["fingerprints"]
         ids = pd.Index(saved[ID], name=ID)
         labels = saved["label"]
@@ -38,6 +40,13 @@ def load_training_data():
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--target", choices=["general", "L858R"], default="general")
+    options = parser.parse_args()
+    if options.target == "L858R":
+        from train_l858r import train_l858r
+        train_l858r()
+        return
     fingerprints, split = load_training_data()
     print(f"Matched {len(split)} compounds with {fingerprints.shape[1]} features each")
     print(pd.crosstab(split["label"], split["split"]))

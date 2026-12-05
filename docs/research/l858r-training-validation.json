@@ -1,0 +1,90 @@
+{
+  "target": "single-mutant EGFR L858R",
+  "training_count": 263,
+  "selection_rule": "Highest mean active-class average precision across three grouped folds",
+  "threshold": "Default classifier decision, without threshold tuning",
+  "selected": "balanced",
+  "candidates": [
+    {
+      "name": "standard",
+      "class_weight": null,
+      "folds": [
+        {
+          "fold": 1,
+          "training_count": 175,
+          "validation_count": 88,
+          "inactive_count": 13,
+          "average_precision": 0.977568119099872,
+          "baseline_average_precision": 0.8522727272727273,
+          "balanced_accuracy": 0.4866666666666667,
+          "inactive_recall": 0.0
+        },
+        {
+          "fold": 2,
+          "training_count": 176,
+          "validation_count": 87,
+          "inactive_count": 12,
+          "average_precision": 0.9587619701742165,
+          "baseline_average_precision": 0.8620689655172413,
+          "balanced_accuracy": 0.55,
+          "inactive_recall": 0.16666666666666666
+        },
+        {
+          "fold": 3,
+          "training_count": 175,
+          "validation_count": 88,
+          "inactive_count": 13,
+          "average_precision": 0.9410596966862912,
+          "baseline_average_precision": 0.8522727272727273,
+          "balanced_accuracy": 0.6087179487179487,
+          "inactive_recall": 0.23076923076923078
+        }
+      ],
+      "mean_average_precision": 0.9591299286534598
+    },
+    {
+      "name": "balanced",
+      "class_weight": "balanced",
+      "folds": [
+        {
+          "fold": 1,
+          "training_count": 175,
+          "validation_count": 88,
+          "inactive_count": 13,
+          "average_precision": 0.96918001758584,
+          "baseline_average_precision": 0.8522727272727273,
+          "balanced_accuracy": 0.5251282051282051,
+          "inactive_recall": 0.07692307692307693
+        },
+        {
+          "fold": 2,
+          "training_count": 176,
+          "validation_count": 87,
+          "inactive_count": 12,
+          "average_precision": 0.9824313106954184,
+          "baseline_average_precision": 0.8620689655172413,
+          "balanced_accuracy": 0.9116666666666666,
+          "inactive_recall": 0.9166666666666666
+        },
+        {
+          "fold": 3,
+          "training_count": 175,
+          "validation_count": 88,
+          "inactive_count": 13,
+          "average_precision": 0.9607683289101495,
+          "baseline_average_precision": 0.8522727272727273,
+          "balanced_accuracy": 0.6338461538461538,
+          "inactive_recall": 0.3076923076923077
+        }
+      ],
+      "mean_average_precision": 0.9707932190638027
+    }
+  ],
+  "sklearn_version": "1.9.1",
+  "inputs": {
+    "data/processed/egfr_L858R_scaffold_split.csv": "cceeecf51f06ee9a28282b5a57a9db09414d79a1d397b030772349174290aef7",
+    "data/processed/egfr_L858R_fingerprints.npz": "ec96c0108b77c5eb1900daebbbddf6710fc830e28b61cf104bc774f11303def4"
+  },
+  "model_sha256": "6f1895a58a5e203c2109c8f7b8f899c7eb5b72e9a577ca10e81471f1815c15e5",
+  "test_predictions_generated": false
+}
