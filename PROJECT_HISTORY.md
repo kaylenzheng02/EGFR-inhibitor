@@ -201,6 +201,35 @@ The frozen training partition contains 263 compounds: 225 active and 38 inactive
 
 This split is now fixed for the first L858R benchmark. Model and hyperparameter selection must use the training partition with training-only grouped validation. The test set will be evaluated only after those decisions are frozen. Because it contains 10 inactive compounds, one inactive error changes test inactive recall by 10 percentage points; raw counts must accompany every final metric. [Split validation report](docs/research/l858r-split-validation.md) · [Split code](src/egfrank/split_data.py)
 
+## Step 17. Select and save the L858R model
+
+I compared two 100-tree Random Forests within the 263-compound training partition. The standard forest gave each example equal weight. The balanced version increased the contribution of the smaller activity class. I used three grouped validation folds with random seed 42, keeping connected scaffold and identical-fingerprint groups together. Every fold contained both activity classes.
+
+I chose the candidate with the highest mean active-class average precision across the folds. Average precision summarizes how well active compounds concentrate toward the top of the scored list. The standard model scored 0.9591 and the balanced model scored 0.9708. I refitted the balanced model on all 263 training compounds and saved it separately from the original general-EGFR model.
+
+Inactive recall varied from 7.7% to 91.7% across the balanced model's validation folds. This variation reflects the limited evidence for inactive compounds and the difficulty of generalizing across chemical groups. The saved selection report records the model choice, fold results, software version, and SHA-256 checksums of the model and input files. Reloading the model reproduced its training scores exactly. [Training implementation](src/egfrank/train_l858r.py) · [Selection report](docs/research/l858r-training-validation.json)
+
+## Step 18. Evaluate the frozen L858R benchmark
+
+I checked the model and input checksums against the selection report, then evaluated the selected model on the 66 held-out compounds. The test set contained 56 active and ten inactive compounds. The model correctly classified 58 compounds, compared with 56 for the always-active baseline.
+
+| Method | Accuracy | Balanced accuracy | ROC-AUC | Average precision |
+| --- | ---: | ---: | ---: | ---: |
+| Always active | 84.85% | 50.00% | 0.5000 | 0.8485 |
+| Balanced Random Forest | 87.88% | 64.11% | 0.7830 | 0.9453 |
+
+The forest identified 55 of 56 active compounds and three of ten inactive compounds. Seven inactive compounds were incorrectly called active, and one active compound was missed. Balanced accuracy averages the recall of the two classes, giving equal importance to each. Only ten inactive examples were available in this test, so one additional inactive error changes inactive recall by ten percentage points. These results describe single-mutant L858R under the project's laboratory cutoff. The earlier 95.6% accuracy belongs to the broader EGFR benchmark.
+
+I saved the individual predictions and a report containing the confusion matrix and per-class metrics. [Benchmark report](docs/research/l858r-benchmark.md) · [Full metrics](docs/research/l858r-benchmark.json)
+
+## Step 19. Evaluate the twelve-compound shortlist and provide a prediction command
+
+I sorted the held-out compounds by descending model score, using ascending ChEMBL ID as a repeatable way to order ties. Eleven of the first twelve compounds were experimentally active. Seven compounds shared the cutoff score of 0.98, and four shortlist slots came from this tied group. Depending on the tied compounds selected, the shortlist contains eleven or twelve active compounds. Random selection within that tie would yield 11.43 active compounds on average. Random selection of twelve from the entire test set would yield 10.18 active compounds on average.
+
+These averages are calculated from the observed test labels. They quantify the benchmark selection outcome and tie sensitivity. The twelve-compound list is a retrospective evaluation using known experimental outcomes. Prospective screening requires a separate candidate library. [Shortlist report](docs/research/l858r-shortlist.json) · [Ranking script](src/egfrank/rank_l858r.py)
+
+I added a prediction command accepting a CSV with compound IDs and SMILES structures. It validates required fields and unique IDs, generates the same Morgan fingerprints, verifies the saved model checksum, and exports scores, predicted labels, shared score ranks, and tie sizes. Running it from the 66 held-out SMILES reproduced every benchmark score and classification. Input structures must follow the chemistry conventions of the training data, and scores require experimental interpretation. [Prediction script](src/egfrank/predict_l858r.py)
+
 ## Reproduce the work in PowerShell
 
 From the repository root, run the following with the project environment installed. The first command refreshes the demo. The second rebuilds the labels from the dated snapshot above. The final two start the website. To download a **new** dated snapshot, run the downloader separately with the same Python interpreter. A new download may reflect a later ChEMBL release.

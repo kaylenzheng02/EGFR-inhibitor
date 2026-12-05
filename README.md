@@ -88,3 +88,34 @@ Create and validate the frozen L858R benchmark split with:
 ```
 
 The [split validation report](docs/research/l858r-split-validation.md) records a 263-compound training partition and a 66-compound held-out test partition. No compound ID, canonical structure, Murcko scaffold, identical-fingerprint group, or connected split group crosses the boundary. The held-out set must not be used for model selection.
+## L858R training, benchmark, and predictions
+
+The L858R backend now includes grouped model selection, a saved model, held-out evaluation, and ranked CSV exports. Three training-only grouped folds selected a class-balanced 100-tree Random Forest by mean active-class average precision (0.9708 versus 0.9591 for the standard forest).
+
+On the 66-compound frozen test set, the model correctly classified 58 compounds (87.9%) against the always-active baseline's 56 (84.8%). It identified 55 of 56 active and three of ten inactive compounds. ROC-AUC was 0.7830 and average precision was 0.9453. The [benchmark report](docs/research/l858r-benchmark.md) documents the limitations of this small test set.
+
+The twelve-compound benchmark shortlist includes eleven experimentally active compounds using ChEMBL ID to order tied scores. Seven compounds tie at the selection boundary, giving a possible eleven to twelve active compounds depending on tie selection. [Tie analysis](docs/research/l858r-shortlist.json)
+
+Run from the repository root after generating the validated L858R dataset and frozen split:
+
+```powershell
+.\.venv\Scripts\python.exe src/egfrank/train.py --target L858R
+.\.venv\Scripts\python.exe src/egfrank/evaluate.py --target L858R
+.\.venv\Scripts\python.exe src/egfrank/rank_l858r.py
+```
+
+Training saves models/egfr_L858R_random_forest.joblib and records input and model checksums in docs/research/l858r-training-validation.json. Evaluation verifies these checksums. Predictions and the ranked test list are saved as egfr_L858R_test_predictions.csv and egfr_L858R_ranked_test.csv under data/processed.
+
+To score a supplied CSV with molecule_chembl_id and canonical_smiles columns:
+
+```powershell
+.\.venv\Scripts\python.exe src/egfrank/predict_l858r.py --input candidates.csv --output predictions.csv
+```
+
+Use the saved training model to reproduce the benchmark. A prospective candidate library needs its own overlap review against the training and test compounds. Prediction scores represent the model's activity estimate and have not been calibrated as clinical probabilities.
+
+Run the backend regression checks with:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests
+```
