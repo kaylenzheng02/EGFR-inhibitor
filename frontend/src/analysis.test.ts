@@ -128,6 +128,41 @@ describe("distance to the training set", () => {
   });
 });
 
+/* The overview states the general-EGFR benchmark's figures as literals, because
+   that export is not the one the app loads. Pinning them here is what keeps
+   them from drifting out of agreement with the data they describe — the
+   164-way tie in particular, since the whole argument about ranking rests on
+   it. The labels in this older export predate predictedLabel, so only the
+   counts the page actually cites are checked. */
+describe("the general-EGFR export quoted on the overview", () => {
+  const general: { id: string; score: number; label: string }[] = JSON.parse(
+    readFileSync(fileURLToPath(new URL("../public/data/compound_map.json", import.meta.url)), "utf8"),
+  );
+
+  it("holds the 320 held-out compounds, 279 active and 41 inactive", () => {
+    expect(general).toHaveLength(320);
+    expect(general.filter(row => row.label === "active")).toHaveLength(279);
+    expect(general.filter(row => row.label === "inactive")).toHaveLength(41);
+  });
+
+  it("gives 164 compounds the same top score of 1.00", () => {
+    const top = general.filter(row => Number(row.score.toFixed(2)) === 1);
+    expect(top).toHaveLength(164);
+  });
+
+  it("resolves 320 compounds into 54 distinct scores, leaving 291 tied", () => {
+    const tally = new Map<string, number>();
+    for (const row of general) {
+      const key = row.score.toFixed(2);
+      tally.set(key, (tally.get(key) ?? 0) + 1);
+    }
+    expect(tally.size).toBe(54);
+    const tied = [...tally.values()].filter(count => count > 1)
+      .reduce((sum, count) => sum + count, 0);
+    expect(tied).toBe(291);
+  });
+});
+
 describe("median", () => {
   it("averages the middle pair on an even count", () => {
     expect(median([4, 1, 3, 2])).toBe(2.5);

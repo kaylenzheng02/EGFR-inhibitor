@@ -73,25 +73,31 @@ Reports: [general EGFR](docs/research/egfr-general-distance-analysis.md) ·
 predates the checksummed selection process, so its report does not verify
 provenance.
 
-## Near-future scenarios
+## The twelve slots
 
-EGFRank has a forward-looking half, because the measured limits above are more
-interesting as a constraint on the future than as a result about one kinase.
+The scenario this project was designed around: a screening system flags 200
+promising compounds overnight, and the lab can afford to test **twelve**.
+Someone has to choose those twelve. EGFRank asks what a prediction tool can
+honestly contribute to that choice, and how much trust it has earned.
 
-- [**Four measured bottlenecks**](docs/worldbuilding/bottlenecks.md) — the
-  constraints, each traced to the script that measures it: the baseline being
-  almost the model, the model's inability to separate most compounds, accuracy
-  falling away from the training set, and labels that are thin and one-sided.
-  They are four views of one problem.
-- [**Two futures, 2040**](docs/worldbuilding/two-futures.md) — two scenarios
-  that differ only in whether the measurement record stops recording
-  conclusions and starts recording experiments. Explicitly speculative.
+- [**Four measured reasons the ranking cannot choose the twelve**](docs/worldbuilding/bottlenecks.md)
+  — each traced to the script that measures it. There is no top twelve, only a
+  164-way tie at the highest score. The margin over guessing is small and sits
+  entirely in recognising inactives. Accuracy depends on how familiar the
+  chemistry is. And the labels are thin and one-sided, because the published
+  record remembers successes.
+- [**The twelve slots**](docs/worldbuilding/the-twelve-slots.md) — the
+  near-future scenario: when the score cannot choose, something else does, and
+  in a world allocating research this way that something is often commercial
+  expectation. Covers the two central questions — whether AI-driven discovery
+  makes healthcare more accessible, and whether profitability should influence
+  which diseases get funded. Explicitly speculative.
 
 Both follow one rule, stated in the
 [worldbuilding README](docs/worldbuilding/README.md): every claim is either
 traced to a measurement in this repository or marked speculative in the text.
 The rule exists because the project's own finding is about overclaiming — a
-worldbuilding document that extrapolated from the headline accuracy would
+worldbuilding document that extrapolated from the headline 95.6% would
 reproduce exactly the error the benchmark was built to detect.
 
 Plain-text diagrams of the pipeline and the interface are in
@@ -123,14 +129,15 @@ To rebuild the labels, run `src/egfrank/review_assays.py` with the project Pytho
 
 The React app has three parts, deliberately built differently.
 
-**The argument.** `/` is the project itself, not a landing page. It states the
-measured result — the model beats a constant guess by two compounds out of 66 —
-diagnoses the measurement record rather than the model as the binding
-constraint, and then sets out two 2040 scenarios that differ only in whether
-that record stops recording conclusions and starts recording experiments. A
-notice near the top marks where measurement stops, and each speculative section
-is labelled in the text, because a study about overclaiming does not get to
-extrapolate quietly. The longer versions of the scenarios live in
+**The argument.** `/` is the project itself, not a landing page. Six sections:
+what the model adds, measured against the baseline it has to beat; why there is
+no top twelve, only a 164-way tie; the Monday-morning scenario; what fills the
+gap when a score cannot choose, including the common-cancer and rare-disease
+candidates; the two central questions about access and profitability; and what
+all of that asks of a ranking tool. A notice near the top marks where
+measurement stops, and each speculative section is labelled in the text,
+because a project about confidence outrunning evidence does not get to
+extrapolate quietly. The longer versions live in
 [`docs/worldbuilding`](docs/worldbuilding/).
 
 **The paper.** `/findings` and `/method` read as a short working paper: a reading

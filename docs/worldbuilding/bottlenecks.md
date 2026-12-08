@@ -1,128 +1,149 @@
-# Four measured bottlenecks
+# Four measured reasons the ranking cannot choose the twelve
 
-Every number on this page comes from this repository. The point of collecting
-them in one place is that they are not four separate problems: they are four
-views of one problem, which is that a structure-activity model trained on
-published literature mostly learns what the literature already contains.
+The lab has twelve testing slots and 200 candidates. The obvious use of a
+prediction tool is to take the top twelve. Every number on this page comes from
+this repository, and together they say that the top twelve is not a thing this
+model produces.
 
-Target: single-mutant EGFR L858R biochemical inhibition, 1,000 nM activity
-cutoff, defined in [l858r-target-spec.md](../research/l858r-target-spec.md).
-Held-out set: 66 compounds whose Murcko scaffolds are absent from training.
+Two benchmarks are cited, because the project ran two:
+
+- **General EGFR** — 320 held-out compounds, scaffold-grouped split. This is
+  the benchmark in the project write-up.
+  [egfr-general-distance-analysis.md](../research/egfr-general-distance-analysis.md)
+- **L858R** — 66 held-out compounds, the single-mutant target with verified
+  provenance and graded evidence. Narrower and better documented.
+  [l858r-benchmark.md](../research/l858r-benchmark.md)
 
 ---
 
-## 1. The baseline is almost the model
+## 1. There is no top twelve. There is a 164-way tie.
 
-| Method | Correct | Accuracy |
+Of the 320 held-out compounds, **164 receive the single highest score of 1.00**.
+The model produces only 54 distinct scores for 320 compounds, and **291 of the
+320 are tied** with at least one other compound.
+
+On the narrower L858R benchmark the same thing holds at smaller scale: 66
+compounds, **27 distinct scores**, the largest tie **7** deep, **54 of 66**
+tied.
+
+Evidence: `frontend/public/data/compound_map.json` and
+`frontend/public/data/l858r_candidates.json`; the L858R figures are pinned in
+`frontend/src/analysis.test.ts`.
+
+**What this does to the scenario.** Asking this model for twelve compounds
+returns twelve names drawn from a group of 164 that it considers
+indistinguishable. The prototype orders them by ChEMBL identifier, which is
+honest about being arbitrary but is still arbitrary: it means the twelve
+compounds that get tested are, in effect, the ones whose database IDs sort
+first. The ranking is not choosing. Something else is choosing, and the score
+is providing cover for it.
+
+This is the finding that generates the rest of the project. A tie of 164 is not
+a limitation to be engineered away before the tool is useful — it is the thing
+a researcher most needs the interface to tell them.
+
+---
+
+## 2. The margin over guessing is small, and sits in one place
+
+| General EGFR (320 compounds) | Correct | Accuracy |
+| --- | ---: | ---: |
+| Predict "active" for every compound | 279 / 320 | 87.2% |
+| Copy the nearest training compound's label | 304 / 320 | 95.0% |
+| Random forest | 306 / 320 | 95.6% |
+
+| L858R (66 compounds) | Correct | Accuracy |
 | --- | ---: | ---: |
 | Predict "active" for every compound | 56 / 66 | 84.8% |
 | Copy the nearest training compound's label | 55 / 66 | 83.3% |
-| Random forest on Morgan fingerprints | 58 / 66 | 87.9% |
+| Random forest | 58 / 66 | 87.9% |
 
-The model wins. It wins by **two compounds** over a rule that requires no model,
-no fingerprints and no training — and by three over a lookup that requires no
-model either. On the earlier general-EGFR benchmark the margin is thinner still:
-306/320 for the forest against 304/320 for the label copy, a difference of two
-compounds out of 320.
+95.6% is a good-sounding number until the row above it is printed. A rule that
+requires no model, no fingerprints and no training gets 87.2%, and a
+nearest-neighbour label copy — still no model — gets 95.0%, two compounds
+behind the forest.
 
-Evidence: [l858r-benchmark.md](../research/l858r-benchmark.md),
-`src/egfrank/evaluate.py`.
+Evidence: `src/egfrank/evaluate.py`,
+[egfr-general-distance-analysis.md](../research/egfr-general-distance-analysis.md).
 
-**Why it is a bottleneck.** A two-compound margin is not a capability you can
-build a pipeline on. It is within the range that a different random seed, a
-slightly different split, or ten more published measurements could erase. Any
-future that assumes "the model ranks candidates" needs a margin large enough to
-survive the data changing, and this one is not.
-
----
-
-## 2. The model cannot tell most compounds apart
-
-66 compounds receive **27 distinct scores**. The largest group sharing a single
-score holds **7 compounds**, and **54 of the 66** share their score with at
-least one other compound.
-
-Evidence: derived in `frontend/src/analysis.ts`, pinned in
-`frontend/src/analysis.test.ts`.
-
-**Why it is a bottleneck.** The output is called a ranking, and a ranking is
-what a chemist would act on — the top ten get synthesised. But within a tie the
-order is produced by whatever the sort falls back on, which here is the compound
-identifier. For most of this list, "rank 12" means "somewhere in a group of
-seven" and the specific position is an artefact of alphabetical order. A world
-where models triage candidate libraries needs models that *discriminate*, and
-accuracy does not measure discrimination.
+**Where the real contribution is.** It is not in finding actives. Guessing
+finds those. The forest identifies **29 of the 41 inactive** compounds while
+keeping **277 of the 279 actives**, and *that* is worth something to a lab with
+twelve slots: an inactive correctly flagged is a slot not wasted. It also calls
+**twelve inactive compounds active** and misses two actives. Those two error
+types cost different things — one burns a testing slot, the other quietly drops
+a candidate — and a tool meant to inform allocation has to show both.
 
 ---
 
-## 3. Accuracy is a function of distance from the training set
+## 3. Accuracy depends on how familiar the chemistry is
 
-| Nearest-neighbour Tanimoto | Compounds | Accuracy |
+L858R accuracy by nearest-neighbour Tanimoto similarity to the training set:
+
+| Similarity | Compounds | Accuracy |
 | ---: | ---: | ---: |
 | < 0.55 | 11 | 81.8% |
 | 0.55 – 0.70 | 12 | 58.3% |
 | ≥ 0.70 | 43 | 97.7% |
 
-The median held-out compound sits at **0.759** similarity to its nearest
-training compound. The scaffold-grouped split guarantees the *scaffold* is new;
-it does not make the *chemistry* new, and most of this "held-out" set is close
-kin to something the model has already seen.
+The median held-out compound sits at **0.759** similarity to a compound the
+model already trained on. The scaffold-grouped split guarantees the *scaffold*
+is new; it does not make the *chemistry* new.
 
-The honest caveat: with 66 compounds these band differences do not clear a
-Bonferroni-corrected significance threshold, and the middle band's 58.3% rests
-on 12 compounds. The pattern should be read as consistent with interpolation,
-not as a demonstrated law.
+Honest caveat: with 66 compounds these band differences do not clear a
+Bonferroni-corrected significance threshold, and the middle band rests on 12
+compounds. Read it as consistent with interpolation, not as a demonstrated law.
 
 Evidence: [l858r-distance-analysis.md](../research/l858r-distance-analysis.md),
 `src/egfrank/analyze_distance.py`.
 
-**Why it is a bottleneck.** The compounds a model is useful for are the ones far
-from anything measured — that is what discovery means. Those are the compounds
-where this model's accuracy is worst and least certain. The model is most
-trustworthy exactly where it is least needed.
+**What this does to the scenario.** The candidates worth a testing slot are
+often the unfamiliar ones — a compound resembling nothing already published is
+where a lab might learn something new. Those are precisely the compounds this
+model is least reliable about. Its confidence is highest where its answer is
+least needed, which inverts the ranking's usefulness for exploratory choices.
 
 ---
 
-## 4. The labels are thin, and the data only records successes
+## 4. The labels are thin, and the record only remembers successes
 
-**Class imbalance.** 1,396 of 1,600 labeled compounds are active; 56 of the 66
-held out are active. The literature records what worked. Inhibitors that failed
-were largely never published, so the model's idea of "inactive" is built from a
-small, unrepresentative residue — 10 held-out inactives in total.
+**Imbalance.** 1,396 of 1,600 labelled compounds are active. The literature
+records what worked; inhibitors that failed were largely never published. The
+model's idea of "inactive" is built from a small, unrepresentative residue —
+204 compounds overall, 41 in the general test set, 10 in the L858R one.
 
-**Which errors happen.** 7 of the model's 8 errors are inactive compounds called
-active. In a screening pipeline those are the expensive errors: synthesis and
-assay time spent on compounds that do not work.
+**Depth.** 65 of the 66 L858R compounds carry evidence grade C, meaning their
+activity label rests on a **single** eligible measurement from a single paper.
+One carries grade A. The ground truth is, for almost every compound, one number.
 
-**Evidence depth.** 65 of the 66 held-out compounds carry evidence grade C,
-meaning their activity label rests on a *single* eligible measurement. One
-carries grade A. The benchmark's ground truth is, for almost every compound, one
-number from one paper.
-
-**Yield.** 26,600 ChEMBL records reduced to 1,600 usable labeled compounds,
-roughly 6%, after assay review and consistency screening
-([PROJECT_HISTORY.md](../../PROJECT_HISTORY.md)).
+**Yield.** 26,600 ChEMBL measurements covering 14,776 compounds reduced to
+1,600 usable labelled compounds after assay review and a consistency rule —
+active only if *all* eligible IC50 values fall at or below 1,000 nM, with
+compounds whose measurements straddle the cutoff set aside.
 
 Evidence: [l858r-dataset-validation.md](../research/l858r-dataset-validation.md),
-`src/egfrank/review_mutant_assays.py`, per-compound grades in
-`frontend/public/data/l858r_candidates.json`.
+`src/egfrank/review_mutant_assays.py`,
+[PROJECT_HISTORY.md](../../PROJECT_HISTORY.md).
 
-**Why it is a bottleneck.** This is the deepest of the four, because the other
-three are downstream of it. A model cannot learn a decision boundary from one
-side of it. No architecture change fixes a dataset that contains almost no
-measured failures, and no amount of compute manufactures the negative results
-that were never written down.
+**What this does to the scenario.** This is the deepest of the four, because
+the other three follow from it. A model cannot learn where the boundary is from
+one side of it, and no architecture change manufactures the negative results
+that were never written down. A lab deciding between twelve candidates is
+asking a question the published record was never assembled to answer.
 
 ---
 
 ## What the four add up to
 
-The usual framing is that computational drug discovery is bottlenecked by
-models. These measurements point somewhere else: the binding constraint is the
-**measurement record** — its coverage, its balance, its depth per compound, and
-the fact that it is a publication record rather than an experimental one.
+The model is a real instrument and it does real work: 29 inactives identified
+is 29 testing slots a lab might not waste. What it does not do is rank. It
+sorts candidates into a few large groups, is confident mainly about the
+familiar ones, and draws its idea of failure from a record that barely contains
+any.
 
-That reframing is what the scenarios in [two-futures.md](two-futures.md) turn
-on, and it is also why this project reports baselines next to every result. A
-field whose benchmarks omit the majority-class baseline cannot tell the
-difference between a model that works and a dataset that is 87% one class.
+So the twelve slots cannot be filled by a score. They get filled by whatever
+fills the gap the score leaves — chemical diversity, cost, what the lab could
+learn, or, in the world [the-twelve-slots.md](the-twelve-slots.md) describes,
+by commercial expectation. The measured bottleneck is not the model's accuracy.
+It is that a ranking precise enough to allocate resources does not exist, while
+the demand to allocate them does.

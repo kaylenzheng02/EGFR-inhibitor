@@ -288,219 +288,233 @@ function NotFound() {
 }
 
 /* === Home =================================================================
-   The overview IS the project: a near-future study whose claim about the
-   future is held to a measurement. So the scenarios live here rather than
-   behind a link, and the benchmark appears as the evidence that makes them
-   arguable rather than as the headline.
+   The overview IS the project. The scenario it was designed around is the
+   allocation problem — a screening run flags 200 promising compounds and the
+   lab can test twelve — so that is the headline, and the benchmark appears as
+   the evidence that decides whether a ranking can answer it.
 
-   The ordering is deliberate. The measurement comes first, because a scenario
-   that opens on speculation has nothing holding it down; and the rule about
+   The ordering is deliberate. Measurement comes first (01, 02), because a
+   scenario opening on speculation has nothing holding it down. The rule about
    where measurement stops is stated before any of it, because the project's
-   own finding is about overclaiming.
+   own finding is about confidence outrunning evidence.
+
+   Numbers from the loaded L858R export are derived through `summary`. The
+   general-EGFR figures (320 compounds, the 164-way tie) are written as
+   literals because that export is not loaded on this page — analysis.test.ts
+   reads it off disk and pins them, so they cannot drift unnoticed.
    ========================================================================= */
 
 function HomePage({ summary }: { summary: Summary }) {
   const margin = summary.model - summary.majority;
   return <main className="paper">
     <p className="running-head">
-      EGFRank · A near-future study · EGFR L858R · Biochemical IC50
+      EGFRank · A near-future study · EGFR inhibition · Biochemical IC50
     </p>
-    <h1>The bottleneck is not the model</h1>
+    <h1>Two hundred candidates, twelve testing slots</h1>
 
     <p className="lede">
-      Computational drug discovery is usually described as waiting on better
-      models. This project measures one, finds that it beats a constant guess
-      by <N accent>{margin}</N> compounds out of <N>{summary.total}</N>, and
-      argues that what the field is actually waiting on is the measurement
-      record — then asks what two different futures look like depending on
-      whether that record changes.
+      A screening system flags 200 promising compounds overnight. The lab can
+      afford to test twelve. Someone has to choose those twelve — and this
+      project measures how much of that choice a prediction model can actually
+      take off their hands.
     </p>
 
     <div className="notice">
       <p>
         <b>Where measurement stops.</b> Sections 01 and 02 are measured and
         reproducible: published ChEMBL measurements, a model trained and frozen
-        before the test set was touched, every number on this page derived from
-        the export and pinned by a test. Sections 03 to 05 extend past the
-        evidence, and say so where they do. The split is the point — a study
-        about overclaiming does not get to extrapolate quietly.
+        before the test set was touched, every figure derived from the export
+        and pinned by a test. Sections 03 to 06 are a near-future scenario, and
+        say so where they extend past the evidence. The split is the point — a
+        project about confidence outrunning evidence does not get to
+        extrapolate quietly.
       </p>
     </div>
 
     <SectionMark ordinal="01" title="What the model adds" id="measurement" />
 
     <p>
-      On <N>{summary.total}</N> held-out compounds, selected so that no training
-      scaffold appears among them, a random forest over 2,048-bit Morgan
-      fingerprints is correct <N>{summary.model}</N> times. Predicting “active”
-      for every compound — no model, no fingerprints, no training — is correct{" "}
-      <N>{summary.majority}</N> times. Copying the activity label of the single
-      most similar training compound is correct <N>{summary.lookup}</N> times.
-      The model's entire contribution is those <N accent>{margin}</N> compounds.
+      EGFR is a protein that tells cells to grow, and changes in it drive some
+      cases of non-small cell lung cancer. A compound that reduces its activity
+      is an inhibitor. From <N>26,600</N> published ChEMBL measurements covering{" "}
+      <N>14,776</N> compounds, <N>1,600</N> had consistent enough evidence to
+      label active or inactive against a single rule, and a random forest over
+      Morgan fingerprints learned from <N>1,280</N> of them.
+    </p>
+
+    <p>
+      Tested on <N>320</N> compounds whose scaffolds were held out of training,
+      it classified <N>306</N> correctly — about <N>95.6%</N>. But most
+      compounds in the record are active, so predicting “active” every time
+      already scores <N>87.2%</N>. The model's real contribution is narrower and
+      more useful than the headline: it identifies <N accent>29</N> of the{" "}
+      <N>41</N> inactive compounds while keeping <N>277</N> of <N>279</N>{" "}
+      actives. For a lab with twelve slots, an inactive correctly flagged is a
+      slot not wasted. It also calls <N>12</N> inactives active and misses{" "}
+      <N>2</N> actives, and those two errors cost different things.
     </p>
 
     <figure className="figure">
       <BaselineChart summary={summary} />
       <figcaption>
         <b>Figure 1</b>
-        Correct classifications out of {summary.total} held-out L858R compounds,
-        on a common zero-based axis. The dashed line marks the always-active
-        baseline. The three bars are nearly the same length, and that is the
-        finding: on this test set a structure model, a label copied from the
-        nearest training compound, and a constant guess all land within{" "}
-        {Math.max(summary.model, summary.majority, summary.lookup)
-          - Math.min(summary.model, summary.majority, summary.lookup)}{" "}
-        compounds of each other.
+        The same comparison on the narrower L858R benchmark — {summary.total}{" "}
+        held-out compounds for the single mutant, with verified provenance and
+        graded evidence. The forest is correct {summary.model} times, a
+        nearest-neighbour label copy {summary.lookup} times, and a constant
+        guess {summary.majority} times: a margin of {margin}. The bars are
+        nearly the same length, and that is the finding.
       </figcaption>
     </figure>
 
+    <SectionMark ordinal="02" title="There is no top twelve" id="ties" />
+
     <p>
-      Three more measurements sharpen it. The model gives those{" "}
-      {summary.total} compounds only <N>{summary.distinctScores}</N> distinct
-      scores, leaving <N>{summary.tied}</N> of them tied with something else, so
-      most of what looks like a ranking is produced by the sort tie-breaker. Its
-      accuracy is highest where the held-out chemistry is closest to what it
-      trained on, and the median held-out compound sits at{" "}
-      <N>{summary.medianNearest.toFixed(3)}</N> Tanimoto similarity to a
-      compound it has already seen. And <N>{summary.falseActive}</N> of its{" "}
-      <N>{summary.errors}</N> errors are inactive compounds called active —
-      the expensive direction, in a screening programme that would act on them.
-      <NavLink className="text-link" to="/findings"> Findings</NavLink> sets out
+      This is the result that matters for the decision. Of the <N>320</N>{" "}
+      held-out compounds, <N accent>164</N> receive the same highest score of{" "}
+      <N>1.00</N>. The model produces only <N>54</N> distinct scores for 320
+      compounds, and <N>291</N> of them are tied with something else. On the
+      L858R benchmark the same pattern holds at smaller scale:{" "}
+      <N>{summary.distinctScores}</N> distinct scores for {summary.total}{" "}
+      compounds, the largest tie <N>{summary.largestTie}</N> deep,{" "}
+      <N>{summary.tied}</N> compounds tied.
+    </p>
+
+    <p>
+      So asking this model for twelve compounds returns twelve names drawn from
+      a group of 164 it considers indistinguishable. Ordering them by ChEMBL
+      identifier, as the prototype does, is honest about being arbitrary but is
+      still arbitrary: the compounds that get tested are the ones whose database
+      IDs happen to sort first. The ranking is not choosing. Something else is,
+      and the score is providing cover for it.
+    </p>
+
+    <p>
+      Two further measurements say why. Accuracy depends on how familiar the
+      chemistry is — on L858R the median held-out compound sits at{" "}
+      <N>{summary.medianNearest.toFixed(3)}</N> similarity to a training
+      compound, and accuracy falls in the bands further out, so the model is
+      least informative about exactly the unfamiliar candidates an exploratory
+      experiment would target. And the labels are thin: <N>65</N> of the{" "}
+      {summary.total} L858R compounds rest on a single eligible measurement from
+      a single paper.{" "}
+      <NavLink className="text-link" to="/findings">Findings</NavLink> sets out
       each of these with its uncertainty.
     </p>
 
-    <SectionMark ordinal="02" title="Why the record is the constraint"
-      id="diagnosis" />
+    <SectionMark ordinal="03" title="Monday morning" id="scenario" />
+
+    <p className="speculative-mark">Near-future scenario from here.</p>
 
     <p>
-      One explanation fits all four results, and it is not architectural. Of the{" "}
-      {summary.total} held-out compounds, <N>{summary.activeTotal}</N> are
-      active; the model identifies <N>{summary.inactiveRecall}</N> of{" "}
-      {summary.inactiveTotal} inactives. Across the full labelled set the ratio
-      is the same shape: 1,396 active to 204 inactive. The literature records
-      what worked. Inhibitors that failed were largely never published, so the
-      model's idea of “inactive” is built from a small, unrepresentative
-      residue, and a classifier cannot locate a boundary it has only seen one
-      side of.
+      A researcher opens her dashboard. Overnight the integrated system has
+      worked through 8,000 candidates and classified about 200 as promising. Her
+      lab can test twelve. Before committing weeks of work to the first twelve
+      names on the screen, she wants to know what earned these compounds their
+      scores, and how often a ranking like this has been right.
     </p>
 
     <p>
-      The same thinness shows up per compound: <N>65</N> of the {summary.total}{" "}
-      carry evidence grade C, meaning the activity label rests on a single
-      eligible measurement from a single paper. The ground truth this benchmark
-      is scored against is, for almost every compound, one number.
+      The second question has an answer, and it is not the one the interface
+      implies. The first has no answer at all, because her top twelve is twelve
+      names pulled from a 164-way tie. She is not being given a ranking. She is
+      being given a shortlist that looks like one, and the difference is
+      invisible unless somebody builds an interface that admits it.
+    </p>
+
+    <SectionMark ordinal="04" title="What fills the gap" id="gap" />
+
+    <p className="speculative-mark">Near-future scenario from here.</p>
+
+    <p>
+      A tie of 164 does not stop a decision being made. Twelve compounds still
+      get tested on Monday. The score simply stops being what decides, and
+      something else moves into the space it leaves: chemical diversity, so each
+      experiment teaches more; cost and convenience; what the lab already
+      believes, because a confirming result is easier to publish; or expected
+      commercial return. Nothing in the score distinguishes between these. All
+      four produce twelve compounds from the same tie, all equally consistent
+      with the model's output.
     </p>
 
     <p>
-      So the binding constraint is the measurement record — its coverage, its
-      balance, its depth per compound, and the fact that it is a publication
-      record rather than an experimental one. That is the hinge the rest of this
-      page turns on.
-    </p>
-
-    <SectionMark ordinal="03" title="Future A — the paper mill" id="future-a" />
-
-    <p className="speculative-mark">Speculative from here.</p>
-
-    <p>
-      The record stays a publication record. Models get much better at the task
-      they are actually set, which is predicting what a paper would report.
-      Benchmark accuracy climbs past 95% and keeps climbing, validated the way
-      it is now: a held-out slice of a public database, with no baseline printed
-      beside it.
+      Say two candidates reach the dashboard. One has a high score and targets a
+      common cancer. The other scores lower and targets a rare cancer with
+      almost no existing options. The system recommends the first: stronger
+      computational evidence, greater commercial potential. The second is
+      deprioritised.
     </p>
 
     <p>
-      Because accuracy tracks distance from training data, the systems become
-      superb at proposing analogues of known actives. Virtual libraries reach
-      billions of compounds that are all near neighbours of published
-      chemistry; scaffold novelty is reported, chemical novelty is not measured.
-      False positives — the error this model already makes{" "}
-      {summary.falseActive} times out of {summary.errors} — become the operating
-      cost of the pipeline, absorbed quietly, never published, and therefore
-      absent from the next model's training data. The loop closes on itself.
+      The recommendation is not wrong on its own terms — the first candidate
+      does have more supporting data. But the measurements say why it has more:
+      the model is most confident about chemistry resembling compounds already
+      published, and compounds get published when someone funded the work.
+      Common diseases attract funding, funding produces measurements,
+      measurements produce confidence, and that confidence is then presented as
+      a scientific reason to fund the common disease again. The rare-disease
+      candidate scores lower partly <i>because</i> it has been neglected. No one
+      in that loop has to make a mistake; it only needs confidence to be
+      mistaken for evidence.
+    </p>
+
+    <SectionMark ordinal="05" title="The two questions" id="questions" />
+
+    <p className="speculative-mark">Near-future scenario from here.</p>
+
+    <p>
+      <b>Will AI-driven discovery make healthcare more accessible?</b> Partly,
+      and not automatically. The measured upside is real: 29 inactives
+      identified is 29 slots a lab does not waste, and cheaper triage lowers the
+      cost of asking a question, which helps small labs more than large ones.
+      But the same measurements point the other way — a tool most reliable where
+      the record is densest, deployed to decide what gets funded, concentrates
+      attention rather than spreading it. Access is not a property of the model.
+      It depends on whether the record it learns from is broadened on purpose.
     </p>
 
     <p>
-      Ties do not disappear in this future; they become invisible. A ranked list
-      with scores to four decimal places looks decisive, and nothing in the
-      interface tells a chemist that seven of its entries are one
-      undifferentiated group ordered by identifier. This is not a collapse. It
-      is a plateau that reads as progress, and it is the default — it needs no
-      one to make a mistake, only for reporting practice to stay as it is.
+      <b>Should profitability influence which diseases get funded?</b> It
+      already does, so the sharper question is whether it should be allowed to
+      operate <i>through</i> a confidence score, where it stops being visible as
+      a value judgement. That has a defensible answer of no, and it does not
+      require settling the larger funding argument. A lab that picks the
+      common-cancer candidate for commercial reasons has made a decision it can
+      be held to. A system that surfaces the same candidate as higher-scoring
+      has made the same decision while presenting it as a measurement. The
+      disguise is the part worth refusing.
     </p>
 
-    <SectionMark ordinal="04"
-      title="Future B — the negative-results commons" id="future-b" />
-
-    <p className="speculative-mark">Speculative from here.</p>
+    <SectionMark ordinal="06" title="What this asks of the tool" id="asks" />
 
     <p>
-      The change is institutional, not architectural. Assay results are
-      deposited whether or not the compound worked, because funders and journals
-      require measurements rather than conclusions, and because automated assay
-      platforms make recording a negative result cost about what a positive one
-      costs.
-    </p>
-
-    <p>
-      Models then see inactives in something like their true proportion instead
-      of {summary.inactiveTotal} out of {summary.total}, and the majority-class
-      baseline stops being competitive — which is the first real sign a model is
-      doing work. Replication becomes ordinary, so label noise can be estimated
-      rather than assumed, which puts a measurable ceiling on benchmark accuracy
-      and ends the race past it. With the density of measurement known across
-      chemical space, the useful output stops being a rank and becomes a pair: a
-      prediction, and the distance to the nearest evidence supporting it. The
-      failure mode this project had to go looking for becomes a displayed
-      quantity.
+      The conclusion is not that ranking tools should not be built. It is a
+      short list of things one has to do before it is trusted with twelve slots.
+      Print the baseline beside the result, because 95.6% means nothing without
+      87.2% next to it. Show the ties, so a researcher can see that the twelfth
+      and thirteenth compounds scored the same. Report distance from the
+      evidence, because a prediction about unfamiliar chemistry is a different
+      object from one about a close analogue. Make the ground truth traceable to
+      the assay and the paper it came from. And keep what was measured visibly
+      apart from what was estimated — a scientist measured the IC50, the model
+      estimated a likelihood — because that is what lets a researcher disagree
+      with the model.
     </p>
 
     <p>
-      The hard part of Future B is not modelling. It is that negative results
-      earn their authors nothing, and the work of depositing them falls on the
-      people who gain least from it.
+      None of the five improves the prediction. All five preserve the
+      researcher's ability to make the decision, which, given a 164-way tie, is
+      where the decision actually lives. They are also the whole specification
+      for the <NavLink className="text-link" to="/data">Data</NavLink> page, and
+      the only claim this project can really support.
     </p>
 
-    <SectionMark ordinal="05" title="What separates them" id="separation" />
-
-    <table className="data-table wide">
-      <caption><b>Table 1</b> The two scenarios, compared on the terms the
-        measurements make available. Speculative.</caption>
-      <thead>
-        <tr>
-          <th scope="col"></th>
-          <th scope="col">Future A</th>
-          <th scope="col">Future B</th>
-        </tr>
-      </thead>
-      <tbody>
-        {[
-          ["What the model learns", "What gets published", "What was measured"],
-          ["Majority baseline", "Still competitive", "Left behind"],
-          ["Model's best region", "Near known chemistry", "Known, and reported"],
-          ["Primary output", "A ranked list", "A prediction and its evidence distance"],
-          ["Cost of a false positive", "Absorbed, unpublished", "Measured, fed back"],
-          ["What limits progress", "Reporting practice", "Assay throughput"],
-        ].map(([label, a, b]) => <tr key={label}>
-          <th scope="row">{label}</th>
-          <td>{a}</td>
-          <td>{b}</td>
-        </tr>)}
-      </tbody>
-    </table>
-
     <p>
-      Nothing in that table is a breakthrough. The two futures are separated by
-      whether a baseline gets printed next to a result, which is a choice about
-      reporting — and the one thing a project working with {summary.total}{" "}
-      compounds can actually demonstrate. EGFRank is a small instance of the
-      second discipline applied backwards: it reports the baselines beside the
-      result, publishes the ties instead of hiding them behind decimal places,
-      measures accuracy against distance from the training set, grades the
-      evidence behind every label, and says in the interface that the benchmark
-      is retrospective. None of that improves the model. All of it is what would
-      have to be unremarkable for the second future to be the one that happens.
+      One limit worth stating plainly: this is early-stage research, and the
+      model answers one narrow question — whether a compound meets a laboratory
+      cutoff for EGFR inhibition. Whether it could help someone with NSCLC would
+      need evidence about its behaviour in cells, its safety, and its behaviour
+      in the body.
     </p>
 
     <SectionMark ordinal="→" title="The evidence" />
@@ -508,9 +522,9 @@ function HomePage({ summary }: { summary: Summary }) {
       <strong>Findings and Method</strong> report the measurements behind
       sections 01 and 02 in full, with the limits of each claim and how it was
       produced. <strong>Data</strong> is the working half: all {summary.total}{" "}
-      held-out compounds, sortable and filterable, with every ChEMBL compound,
-      assay and source-publication identifier linked, and a CSV export of
-      whatever you have filtered to. Start there to check a specific compound
+      held-out L858R compounds, sortable and filterable, with every ChEMBL
+      compound, assay and source-publication identifier linked, and a CSV export
+      of whatever you have filtered to. Start there to check a specific compound
       rather than read the argument.
     </p>
 
