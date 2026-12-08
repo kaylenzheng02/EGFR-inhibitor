@@ -408,6 +408,34 @@
   font-family: var(--mono); font-size: var(--t1); color: var(--faint);
 }
 
+/* A pressed state for the one control that toggles rather than acts. */
+.map-views button.is-on {
+  color: var(--accent); border-color: var(--accent); background: var(--accent-wash);
+}
+.map-tour-start { font-weight: 600; }
+
+/* The tour's caption. It replaces the hover readout while it runs, so the
+   two never argue about the same line of the page. */
+.map-tour {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 1.5rem; max-width: 62rem; margin: 0.8rem 0 0;
+  padding: 0.7rem 0.9rem;
+  border-left: 2px solid var(--accent); background: var(--accent-wash);
+}
+.map-tour p {
+  margin: 0; max-width: 44rem;
+  font-size: var(--t2); line-height: 1.5; color: var(--ink);
+}
+.map-tour-foot {
+  display: flex; align-items: center; gap: 0.75rem; flex: none;
+  font-family: var(--mono); font-size: var(--t1); color: var(--faint);
+}
+.map-tour-foot button {
+  font-family: var(--mono); font-size: var(--t1);
+  color: var(--accent); background: none; border: none; padding: 0;
+  text-decoration: underline; text-underline-offset: 0.18em;
+}
+
 .map-hint {
   max-width: 62rem; margin: 0.6rem 0 0;
   font-family: var(--mono); font-size: var(--t1); color: var(--faint);
@@ -447,6 +475,18 @@
 .map-edges .edge.is-dim { stroke: var(--ink); }
 
 .map-drop { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 3; }
+
+/* The twelve-slot line. Dashed, because it is a decision boundary and not a
+   measured surface, and barely filled so the shelf it cuts through stays
+   readable straight through it. */
+.map-cut polygon {
+  fill: var(--accent); fill-opacity: 0.09;
+  stroke: var(--accent); stroke-width: 1; stroke-dasharray: 5 3;
+}
+.map-cut text {
+  font-family: var(--mono); font-size: 9.5px; font-weight: 600;
+  fill: var(--accent); letter-spacing: 0.04em;
+}
 
 /* Footprints on the plane. Faint enough to be read as shadow rather than as
    a second population of compounds. */

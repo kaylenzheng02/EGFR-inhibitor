@@ -904,6 +904,15 @@ const ANGLES = {
 };
 const ZOOM = { min: 0.7, max: 4.5, step: 1.32 };
 
+/** The scenario the whole project is built on: the screen flags far more
+ *  candidates than the lab can run, and twelve is what it can run. */
+const SLOTS = 12;
+
+/* Milliseconds the tour spends gliding between two beats' angles. */
+const TOUR_MOVE = 1300;
+const easeInOut = (value: number) =>
+  value < 0.5 ? 4 * value ** 3 : 1 - (-2 * value + 2) ** 3 / 2;
+
 const clamp = (value: number, low: number, high: number) =>
   Math.min(high, Math.max(low, value));
 const easeOut = (value: number) => 1 - (1 - value) ** 3;
@@ -966,9 +975,12 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
 }) {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [elapsed, setElapsed] = useState(reduceMotion ? FORM_TOTAL : 0);
-  const [camera, setCamera] = useState<Camera>(HOME);
+  const [userCamera, setUserCamera] = useState<Camera>(HOME);
   const [hoverId, setHoverId] = useState("");
   const [engaged, setEngaged] = useState(false);
+  const [plane, setPlane] = useState(true);
+  const [tour, setTour] = useState<{ start: number; from: Camera } | null>(null);
+  const [tourTime, setTourTime] = useState(0);
   const frame = useRef<SVGSVGElement | null>(null);
   const drag = useRef<{
     id: number; x: number; y: number; mode: "orbit" | "pan";
@@ -1002,7 +1014,7 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
     const onWheel = (event: WheelEvent) => {
       if (!engaged && !event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
-      setCamera(current => clampCamera({
+      setUserCamera(current => clampCamera({
         ...current,
         zoom: current.zoom * Math.exp(-event.deltaY * 0.0022),
       }));
@@ -1058,11 +1070,112 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
     wrong: data.filter(node => node.predictedLabel !== node.label).length,
   }), [data]);
 
+  /* Where the twelve-slot line falls. enrich has already sorted by score with
+     the ChEMBL identifier as the tie-break, which is exactly the point: the
+     compounds at the cut are separated by their accession numbers and not by
+     the model. Derived rather than written down, so a retrain moves the
+     plane instead of leaving a false one drawn. */
+  const cut = useMemo(() => {
+    if (data.length < SLOTS) return null;
+    const score = data[SLOTS - 1].score;
+    const above = data.filter(node => node.score > score).length;
+    const level = data.filter(node => node.score === score);
+    return {
+      score, above, tied: level.length, slots: SLOTS - above,
+      key: score.toFixed(2),
+    };
+  }, [data]);
+
+  /* The tour. Off by default: the map opens as the instrument it is, and this
+     is for a reader meeting the argument for the first time. Beat 4 is the
+     reason it exists - the cut passing through a shelf is the whole project
+     in one frame. Every number in the copy comes from `cut`. */
+  const beats = useMemo(() => cut ? [
+    {
+      camera: { ...ANGLES.top, zoom: 1 }, hold: 3400, plane: false, shelf: false,
+      text: `${data.length} compounds the lab has already measured and the model never saw. Where they sit is layout, not a measurement.`,
+    },
+    {
+      camera: { ...ANGLES.quarter, zoom: 1 }, hold: 2900, plane: false, shelf: false,
+      text: "Height is the model's score. Nothing else about this picture is a measurement.",
+    },
+    {
+      camera: { ...ANGLES.side, zoom: 1 }, hold: 3900, plane: false, shelf: true,
+      text: `${cut.tied} of them stand at exactly ${cut.key} — one shelf, one height. The model cannot tell them apart.`,
+    },
+    {
+      camera: { ...ANGLES.side, zoom: 1.5 }, hold: 4900, plane: true, shelf: true,
+      text: `The lab can test ${SLOTS}. ${cut.above} compounds are clearly above the line. ${cut.tied} are tied for the last ${cut.slots}, and the tie-break is alphabetical by ChEMBL identifier.`,
+    },
+    {
+      camera: { ...ANGLES.quarter, zoom: 1 }, hold: 2000, plane: true, shelf: false,
+      text: "Drag it. Click a compound to open its record below.",
+    },
+  ] : [], [cut, data.length]);
+
+  const tourTotal = beats.reduce((sum, beat) => sum + TOUR_MOVE + beat.hold, 0);
+
+  /* Which beat is showing, and where the camera sits between the previous
+     beat's angle and this one's. Derived during render rather than pushed
+     into state, so the tour cannot fight the user's own camera. */
+  const stage = (() => {
+    if (!tour || !beats.length) return null;
+    let at = 0;
+    for (let index = 0; index < beats.length; index += 1) {
+      const span = TOUR_MOVE + beats[index].hold;
+      if (tourTime < at + span || index === beats.length - 1) {
+        const from = index === 0
+          ? tour.from
+          : { ...beats[index - 1].camera, panX: 0, panY: 0 };
+        const to = beats[index].camera;
+        const into = clamp((tourTime - at) / TOUR_MOVE, 0, 1);
+        // Reduced motion gets the beats without the glide between them.
+        const mix = reduceMotion ? 1 : easeInOut(into);
+        return {
+          index, beat: beats[index],
+          camera: {
+            yaw: from.yaw + (to.yaw - from.yaw) * mix,
+            pitch: from.pitch + (to.pitch - from.pitch) * mix,
+            zoom: from.zoom + (to.zoom - from.zoom) * mix,
+            panX: from.panX * (1 - mix),
+            panY: from.panY * (1 - mix),
+          } as Camera,
+        };
+      }
+      at += span;
+    }
+    return null;
+  })();
+
+  const camera = stage ? stage.camera : userCamera;
+  const showPlane = stage ? stage.beat.plane : plane;
+
+  /* The tour's clock. It finishes by handing its final camera to the user, so
+     control comes back without the view jumping. */
+  useEffect(() => {
+    if (!tour) return;
+    let raf = 0;
+    const step = (now: number) => {
+      const time = now - tour.start;
+      if (time >= tourTotal) {
+        setUserCamera(clampCamera({ ...beats[beats.length - 1].camera, panX: 0, panY: 0 }));
+        setTour(null);
+        return;
+      }
+      setTourTime(time);
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [tour, tourTotal, beats]);
+
   const currentId = hoverId || selectedId;
   const current = data.find(node => node.id === currentId);
   // Pointing at a compound lights everything at its score, which is the
   // finding: the shelf it stands on is usually not one compound wide.
-  const tieKey = current ? current.score.toFixed(2) : "";
+  const tieKey = stage
+    ? (stage.beat.shelf && cut ? cut.key : "")
+    : current ? current.score.toFixed(2) : "";
 
   const fieldOpacity = 1 - clamp((elapsed - 260) / 560, 0, 1);
   const linkOpacity = clamp((elapsed - FORM.sweep - FORM.rise) / FORM.links, 0, 1);
@@ -1095,12 +1208,35 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
     .reduce((best, item) => (item.at.x < best.at.x ? item : best));
   const axisTop = project(axisCorner.px, MAP.floor + 1, axisCorner.pz, camera);
 
+  /* The cut drawn as a quad on the plane at its own score. */
+  const cutRing = cut
+    ? ([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as [number, number][])
+        .map(([px, pz]) => project(px, MAP.floor + cut.score, pz, camera))
+    : [];
+  const cutLabel = cutRing.length
+    ? cutRing.reduce((best, point) => (point.x < best.x ? point : best))
+    : null;
+
+  const startTour = () => {
+    setPlane(true);
+    setTourTime(0);
+    setTour({ start: performance.now(), from: userCamera });
+  };
+  /* Touching the map takes control back at once, keeping whatever angle the
+     tour had reached. A tour you cannot escape is worse than no tour. */
+  const stopTour = () => {
+    if (!tour) return;
+    if (stage) setUserCamera(clampCamera(stage.camera));
+    setTour(null);
+  };
+
   const look = (angles: { yaw: number; pitch: number }) =>
-    setCamera(current => clampCamera({ ...current, ...angles }));
+    setUserCamera(current => clampCamera({ ...current, ...angles }));
   const zoomBy = (factor: number) =>
-    setCamera(current => clampCamera({ ...current, zoom: current.zoom * factor }));
+    setUserCamera(current => clampCamera({ ...current, zoom: current.zoom * factor }));
 
   const onPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
+    stopTour();
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.focus();
     setEngaged(true);
@@ -1118,7 +1254,7 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
     if (!from || from.id !== event.pointerId) return;
     const dx = event.clientX - from.x, dy = event.clientY - from.y;
     if (Math.abs(dx) + Math.abs(dy) > 3) from.moved = true;
-    setCamera(clampCamera(from.mode === "pan"
+    setUserCamera(clampCamera(from.mode === "pan"
       ? {
           ...from.from,
           panX: from.from.panX + dx * from.units,
@@ -1152,13 +1288,13 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
     };
     if (event.key === "0") {
       event.preventDefault();
-      setCamera(HOME);
+      setUserCamera(HOME);
       return;
     }
     const next = moves[event.key];
     if (!next) return;
     event.preventDefault();
-    setCamera(clampCamera({ ...camera, ...next }));
+    setUserCamera(clampCamera({ ...camera, ...next }));
   };
 
   const atHome = camera.zoom === 1 && camera.panX === 0 && camera.panY === 0;
@@ -1175,10 +1311,16 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
     </p>
 
     <div className="map-controls">
-      <div className="map-views" role="group" aria-label="Camera angle">
+      <div className="map-views" role="group" aria-label="View">
         <button onClick={() => look(ANGLES.quarter)}>Three-quarter</button>
         <button onClick={() => look(ANGLES.side)}>Side on — read the ties</button>
         <button onClick={() => look(ANGLES.top)}>Top down — layout only</button>
+        {cut && <button className={showPlane ? "is-on" : ""} aria-pressed={showPlane}
+          onClick={() => setPlane(on => !on)}>The {SLOTS} slots</button>}
+        {beats.length > 0 && <button className="map-tour-start"
+          onClick={startTour} disabled={!!tour}>
+          Take the tour ({Math.round(tourTotal / 1000)}s)
+        </button>}
       </div>
       <div className="map-zoom" role="group" aria-label="Zoom">
         <button onClick={() => zoomBy(1 / ZOOM.step)} aria-label="Zoom out"
@@ -1186,7 +1328,7 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
         <span aria-live="polite">{Math.round(camera.zoom * 100)}%</span>
         <button onClick={() => zoomBy(ZOOM.step)} aria-label="Zoom in"
           disabled={camera.zoom >= ZOOM.max - 0.001}>+</button>
-        <button className="map-reset" onClick={() => setCamera(HOME)}
+        <button className="map-reset" onClick={() => setUserCamera(HOME)}
           disabled={atHome && camera.yaw === HOME.yaw && camera.pitch === HOME.pitch}>
           Reset
         </button>
@@ -1238,6 +1380,17 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
       {/* A footprint on the plane under every compound. Without it a dot in
           mid-air is ambiguous: height and floor position trade off against
           each other under rotation, and the eye cannot separate them. */}
+      {/* The twelve-slot line, at the height where it actually falls. The cut
+          passes through a shelf rather than between two of them, which is the
+          argument the whole project makes, in one plane. */}
+      {showPlane && cut && cutLabel && <g className="map-cut"
+        style={{ opacity: linkOpacity }}>
+        <polygon points={cutRing.map(point => `${point.x},${point.y}`).join(" ")} />
+        <text x={cutLabel.x + 7} y={cutLabel.y - 7}>
+          the {SLOTS} slots · score {cut.key}
+        </text>
+      </g>}
+
       <g className="map-feet" style={{ opacity: linkOpacity }}>
         {painted.map(({ node, foot, point }) =>
           <circle key={node.id} cx={foot.x} cy={foot.y} r={1.6 * point.size}
@@ -1278,7 +1431,7 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
             <circle className="ring" r={9 * point.size} />
             <circle className="dot" r={5 * point.size} />
             <circle className="hit" r={13 * point.size}
-              onPointerEnter={() => setHoverId(node.id)}
+              onPointerEnter={() => { if (!stage) setHoverId(node.id); }}
               onPointerLeave={() => setHoverId("")}
               onClick={() => { if (!drag.current?.moved) onSelect(node.id); }} />
           </g>;
@@ -1316,7 +1469,15 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
       when focused
     </p>
 
-    <p className="map-readout" aria-live="polite">
+    {stage && <div className="map-tour" role="status">
+      <p>{stage.beat.text}</p>
+      <div className="map-tour-foot">
+        <span>{stage.index + 1} / {beats.length}</span>
+        <button onClick={stopTour}>Skip →</button>
+      </div>
+    </div>}
+
+    {!stage && <p className="map-readout" aria-live="polite">
       {current
         ? <>
             <b>{current.id}</b>
@@ -1332,7 +1493,7 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
             nearest training compound {current.nearest.similarity.toFixed(3)}
           </>
         : "Point at a compound to read it and light up everything at its score. Click to open its row below."}
-    </p>
+    </p>}
 
     <figcaption>
       <b>Compound map</b>
@@ -1345,8 +1506,12 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
       which preserves which compounds are near each other and makes cluster
       sizes and the gaps between clusters artifacts of the method. The{" "}
       {edges.length} links are nearest-neighbour Tanimoto similarity on Morgan
-      fingerprints, with line weight showing that similarity. Filters dim
-      rather than hide. The register below carries the same data as a table,
+      fingerprints, with line weight showing that similarity.{" "}
+      {cut && <>The horizontal plane is the twelve-slot line: at score{" "}
+      {cut.key}, where the {SLOTS}th-ranked compound sits. {cut.above} compounds
+      are above it outright and {cut.tied} are tied on it for the remaining{" "}
+      {cut.slots} slots, which the sort settles by ChEMBL identifier. </>}
+      Filters dim rather than hide. The register below carries the same data as a table,
       which is the keyboard and screen-reader path to it.
     </figcaption>
   </figure>;
