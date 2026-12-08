@@ -1,0 +1,131 @@
+/* Every number the pages assert is derived here, from the export, rather than
+   written into the copy. That is only a safeguard if the derivation itself is
+   checked, so this module holds no React and no DOM: it is plain functions over
+   the exported candidates, and analysis.test.ts runs them against the real
+   l858r_candidates.json. Regenerating the export after a retrain will fail that
+   test rather than quietly leave the prose stating something false. */
+
+import type { Candidate, TrainingAnalogue } from "./types";
+
+/** A held-out compound plus the things the findings turn on: its closest
+ *  training compound, how many compounds share its score, and its rank. */
+export type Enriched = Candidate & {
+  nearest: TrainingAnalogue;
+  tieCount: number;
+  rank: number;
+};
+
+/** Distance bands, matching src/egfrank/analyze_distance.py. */
+export const BANDS: { key: string; label: string; test: (value: number) => boolean }[] = [
+  { key: "all", label: "All", test: () => true },
+  { key: "far", label: "< 0.55", test: value => value < 0.55 },
+  { key: "mid", label: "0.55–0.70", test: value => value >= 0.55 && value < 0.7 },
+  { key: "near", label: "≥ 0.70", test: value => value >= 0.7 },
+];
+
+/** The current ChEMBL interface; the older report_card paths 301-redirect. */
+export function chemblUrl(kind: "compound" | "assay" | "document", id: string) {
+  return `https://www.ebi.ac.uk/chembl/explore/${kind}/${id}`;
+}
+
+export function formatIC50(candidate: Candidate) {
+  return candidate.low === candidate.high
+    ? `${candidate.low.toLocaleString()} nM`
+    : `${candidate.low.toLocaleString()}–${candidate.high.toLocaleString()} nM`;
+}
+
+export function percent(part: number, whole: number) {
+  return whole === 0 ? "—" : `${((part / whole) * 100).toFixed(1)}%`;
+}
+
+export function median(values: number[]) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+export function enrich(data: Candidate[]): Enriched[] {
+  const tally = new Map<string, number>();
+  for (const candidate of data) {
+    const key = candidate.score.toFixed(2);
+    tally.set(key, (tally.get(key) ?? 0) + 1);
+  }
+  return [...data]
+    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
+    .map((candidate, index) => ({
+      ...candidate,
+      // export_map.py writes analogues in descending similarity order.
+      nearest: candidate.trainingAnalogues[0],
+      tieCount: tally.get(candidate.score.toFixed(2)) ?? 1,
+      rank: index + 1,
+    }));
+}
+
+/** Every headline number is derived from the data rather than written in, so
+ *  regenerating the export cannot leave the copy stating something false. */
+export function summarise(data: Enriched[]) {
+  const actives = data.filter(item => item.label === "active");
+  const inactives = data.filter(item => item.label === "inactive");
+  const modelRight = data.filter(item => item.predictedLabel === item.label);
+  const lookupRight = data.filter(item => item.nearest.label === item.label);
+  return {
+    total: data.length,
+    model: modelRight.length,
+    // Predicting "active" for everything scores exactly the active count.
+    majority: actives.length,
+    lookup: lookupRight.length,
+    errors: data.length - modelRight.length,
+    disagreements: data.filter(item => item.nearest.label !== item.predictedLabel).length,
+    activeRecall: actives.filter(item => item.predictedLabel === "active").length,
+    activeTotal: actives.length,
+    inactiveRecall: inactives.filter(item => item.predictedLabel === "inactive").length,
+    inactiveTotal: inactives.length,
+    falseActive: inactives.filter(item => item.predictedLabel === "active").length,
+    falseInactive: actives.filter(item => item.predictedLabel === "inactive").length,
+    distinctScores: new Set(data.map(item => item.score.toFixed(2))).size,
+    largestTie: Math.max(...data.map(item => item.tieCount)),
+    tied: data.filter(item => item.tieCount > 1).length,
+    medianNearest: median(data.map(item => item.nearest.similarity)),
+  };
+}
+
+export type Summary = ReturnType<typeof summarise>;
+
+/** RFC 4180 quoting. SMILES and scaffolds are written verbatim: mangling a
+ *  structure to defend a spreadsheet would be the worse failure. */
+export function csvCell(value: unknown) {
+  const text = value == null ? "" : String(value);
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+export const CSV_COLUMNS: { header: string; get: (item: Enriched) => unknown }[] = [
+  { header: "rank", get: item => item.rank },
+  { header: "molecule_chembl_id", get: item => item.id },
+  { header: "model_score", get: item => item.score },
+  { header: "predicted_label", get: item => item.predictedLabel },
+  { header: "measured_label", get: item => item.label },
+  { header: "model_correct", get: item => item.predictedLabel === item.label },
+  { header: "ic50_low_nm", get: item => item.low },
+  { header: "ic50_high_nm", get: item => item.high },
+  { header: "nearest_training_id", get: item => item.nearest.id },
+  { header: "nearest_training_similarity", get: item => item.nearest.similarity },
+  { header: "lookup_label", get: item => item.nearest.label },
+  { header: "model_agrees_with_lookup", get: item => item.nearest.label === item.predictedLabel },
+  { header: "score_tie_size", get: item => item.tieCount },
+  { header: "evidence_grade", get: item => item.evidenceGrade },
+  { header: "eligible_measurements", get: item => item.measurements },
+  { header: "assay_chembl_ids", get: item => item.assayIds.join(";") },
+  { header: "document_chembl_ids", get: item => item.documentIds.join(";") },
+  { header: "murcko_scaffold", get: item => item.scaffold },
+  { header: "canonical_smiles", get: item => item.smiles },
+];
+
+/** The exported file's text, separated from the download so it can be tested
+ *  without a DOM. CRLF and a leading BOM are what spreadsheets expect. */
+export function buildCsv(rows: Enriched[]) {
+  const lines = [
+    CSV_COLUMNS.map(column => column.header).join(","),
+    ...rows.map(row => CSV_COLUMNS.map(column => csvCell(column.get(row))).join(",")),
+  ];
+  return "﻿" + lines.join("\r\n") + "\r\n";
+}
