@@ -6,7 +6,9 @@ The headline accuracy is not the result. Two measured limits are: a nearest-neig
 
 ## Demo
 
-Download or open [`demo/EGFRank-Demo.html`](demo/EGFRank-Demo.html) in a browser. This standalone snapshot preserves the earlier general-EGFR prototype and needs no installation. The current React app is the L858R evidence and decision workspace described below. See the [demo instructions](demo/README.md).
+Download or open [`demo/EGFRank-Demo.html`](demo/EGFRank-Demo.html) in a browser. It needs no installation. See the [demo instructions](demo/README.md).
+
+This is a frozen snapshot of the earlier **general-EGFR** prototype, kept for the record. It reports the 320-compound general benchmark, not the verified L858R one, and its interface predates the current app and no longer resembles it. For the current work, run the React app described in [Explore the data](#explore-the-data).
 
 ## Dataset and model
 
@@ -71,6 +73,30 @@ Reports: [general EGFR](docs/research/egfr-general-distance-analysis.md) ·
 predates the checksummed selection process, so its report does not verify
 provenance.
 
+## Near-future scenarios
+
+EGFRank has a forward-looking half, because the measured limits above are more
+interesting as a constraint on the future than as a result about one kinase.
+
+- [**Four measured bottlenecks**](docs/worldbuilding/bottlenecks.md) — the
+  constraints, each traced to the script that measures it: the baseline being
+  almost the model, the model's inability to separate most compounds, accuracy
+  falling away from the training set, and labels that are thin and one-sided.
+  They are four views of one problem.
+- [**Two futures, 2040**](docs/worldbuilding/two-futures.md) — two scenarios
+  that differ only in whether the measurement record stops recording
+  conclusions and starts recording experiments. Explicitly speculative.
+
+Both follow one rule, stated in the
+[worldbuilding README](docs/worldbuilding/README.md): every claim is either
+traced to a measurement in this repository or marked speculative in the text.
+The rule exists because the project's own finding is about overclaiming — a
+worldbuilding document that extrapolated from the headline accuracy would
+reproduce exactly the error the benchmark was built to detect.
+
+Plain-text diagrams of the pipeline and the interface are in
+[`docs/sketches`](docs/sketches/).
+
 ## Run the benchmark in PowerShell
 
 Run these commands from the repository root. For a new environment:
@@ -95,7 +121,44 @@ To rebuild the labels, run `src/egfrank/review_assays.py` with the project Pytho
 
 ## Explore the data
 
-The React app opens with a plain-language explanation of the verified L858R benchmark and the MIT-licensed ASCII Magic transverse/longitudinal science animation. It shows real RDKit structure depictions, explains model scores and historical lab outcomes, lets a visitor inspect the closest training analogues, and builds an understandable twelve-compound example list. A Research process section traces the work from the 26,600-record ChEMBL snapshot through assay review, dataset validation, leakage-safe splitting, training, and evaluation. Scientific metadata stays behind an optional details control, and the interface labels the results as a retrospective benchmark so they are not confused with a prospective candidate library. From the repository root:
+The React app has three parts, deliberately built differently.
+
+**The paper.** `/findings` and `/method` read as a short working paper: a reading
+measure, numbered sections, and three figures with captions. Figure 1 puts the
+random forest on the same axis as the two baselines it has to beat, Figure 2
+breaks accuracy down by distance from the training set, and Figure 3 shows how
+few distinct scores the model actually produces. `/method` traces the work from
+the 26,600-record ChEMBL snapshot through assay review, dataset validation,
+scaffold-grouped splitting, training, and evaluation. The pages label the result
+a retrospective benchmark, so it is not mistaken for a prospective candidate
+library.
+
+**The scenarios.** `/futures` is the speculative half, and is marked as such on
+the page. It restates the measured diagnosis, then sets out two 2040 scenarios
+that differ only in whether the measurement record stops being a record of what
+got published. It is kept on its own route so speculation never appears inside
+the findings. The longer versions live in
+[`docs/worldbuilding`](docs/worldbuilding/).
+
+**The workspace.** `/data` is an application rather than something to read: all
+66 held-out L858R compounds in one sortable table, filterable by predicted
+outcome, measured outcome, model–lookup agreement, distance band, and evidence
+grade. Expanding a row gives the RDKit structure depiction, the IC50 range, the
+Murcko scaffold and canonical SMILES with copy buttons, and the nearest training
+analogues. Every ChEMBL identifier — compound, assay, document — links to
+ChEMBL, so any label can be audited at its source. The current filter selection
+exports as a 19-column CSV.
+
+Every number stated in the prose is derived from the export at render time, and
+[`frontend/src/analysis.test.ts`](frontend/src/analysis.test.ts) pins those
+derivations against the real data, so a retrain that changes the result fails
+the test rather than silently re-rendering the argument around new numbers. Run
+it with `npm.cmd test` from `frontend`.
+
+The frontispiece is the MIT-licensed ASCII Magic transverse/longitudinal science
+animation, vendored into `frontend/public/vendor/ascii-magic` so the page makes
+no third-party request. The fonts are self-hosted for the same reason. From the
+repository root:
 
 ```powershell
 cd frontend
