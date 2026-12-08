@@ -104,6 +104,31 @@ describe("enrich", () => {
   });
 });
 
+/* The map draws a plane at the twelve-slot line and the caption states these
+   numbers, so they are pinned like every other number the pages assert. The
+   second test is the one that matters: it is the figure's whole claim. */
+describe("the twelve-slot cut drawn on the compound map", () => {
+  const SLOTS = 12;
+  const score = rows[SLOTS - 1].score;
+  const above = rows.filter(row => row.score > score);
+  const level = rows.filter(row => row.score === score);
+
+  it("falls at score 0.98, with 8 compounds above it and 7 tied on it", () => {
+    expect(score.toFixed(2)).toBe("0.98");
+    expect(above).toHaveLength(8);
+    expect(level).toHaveLength(7);
+    expect(SLOTS - above.length).toBe(4);
+  });
+
+  it("cuts through a tie rather than between two scores", () => {
+    // Fewer compounds clear the line than there are slots, and more reach it
+    // than there are slots left — so the last places are settled by the sort
+    // tie-break, which is the ChEMBL identifier.
+    expect(above.length).toBeLessThan(SLOTS);
+    expect(above.length + level.length).toBeGreaterThan(SLOTS);
+  });
+});
+
 describe("the three baselines", () => {
   it("scores the random forest at 58 of 66", () => {
     expect(summary.model).toBe(58);
