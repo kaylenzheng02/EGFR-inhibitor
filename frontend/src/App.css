@@ -333,15 +333,10 @@
 }
 
 .result-bar {
-  display: flex; align-items: center; justify-content: space-between;
+  display: flex; align-items: center; justify-content: flex-end;
   gap: 1.5rem; flex-wrap: wrap; padding: 0.9rem 0;
   border-bottom: 1px solid var(--rule-firm);
 }
-.result-bar p {
-  margin: 0; font-family: var(--mono); font-size: var(--t2); color: var(--muted);
-}
-.result-bar p strong { color: var(--ink); }
-.result-bar .sep { color: var(--rule-firm); margin: 0 0.55rem; }
 .result-actions { display: flex; align-items: center; gap: 1.25rem; }
 
 /* The one filled button in the interface, because it is the one action a
@@ -383,76 +378,41 @@
 }
 .map-lede b { color: var(--ink); font-weight: 600; }
 
-.map-controls {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 1.5rem; flex-wrap: wrap;
-  max-width: 62rem; margin: 0 0 0.5rem;
+/* The only control: step between the three views. The name sits between the
+   arrows rather than under them, so the thing being changed and the thing
+   that changes it are one object. */
+.map-nav {
+  display: flex; align-items: center; gap: 0.75rem;
+  max-width: 62rem; margin: 0 0 0.6rem;
 }
-.map-views, .map-zoom { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
-.map-views button, .map-zoom button {
-  font-family: var(--mono); font-size: var(--t1);
-  padding: 0.3rem 0.6rem; border-radius: var(--radius);
-  color: var(--muted); background: none; border: 1px solid var(--rule);
+.map-nav button {
+  width: 2rem; height: 2rem; flex: none;
+  font-family: var(--mono); font-size: var(--t3); line-height: 1;
+  color: var(--muted); background: none;
+  border: 1px solid var(--rule); border-radius: var(--radius);
 }
-.map-views button:hover:not(:disabled),
-.map-zoom button:hover:not(:disabled) {
+.map-nav button:hover {
   color: var(--accent); border-color: var(--accent); background: var(--accent-wash);
 }
-.map-zoom button:disabled { opacity: 0.35; }
-/* Square, so the two sit as a pair of steppers rather than two words. */
-.map-zoom button:not(.map-reset) {
-  width: 1.9rem; padding: 0.3rem 0; text-align: center; font-weight: 600;
-}
-.map-zoom span {
-  min-width: 3.1rem; text-align: center;
-  font-family: var(--mono); font-size: var(--t1); color: var(--faint);
-}
-
-/* A pressed state for the one control that toggles rather than acts. */
-.map-views button.is-on {
-  color: var(--accent); border-color: var(--accent); background: var(--accent-wash);
-}
-.map-tour-start { font-weight: 600; }
-
-/* The tour's caption. It replaces the hover readout while it runs, so the
-   two never argue about the same line of the page. */
-.map-tour {
-  display: flex; align-items: flex-start; justify-content: space-between;
-  gap: 1.5rem; max-width: 62rem; margin: 0.8rem 0 0;
-  padding: 0.7rem 0.9rem;
-  border-left: 2px solid var(--accent); background: var(--accent-wash);
-}
-.map-tour p {
-  margin: 0; max-width: 44rem;
-  font-size: var(--t2); line-height: 1.5; color: var(--ink);
-}
-.map-tour-foot {
-  display: flex; align-items: center; gap: 0.75rem; flex: none;
-  font-family: var(--mono); font-size: var(--t1); color: var(--faint);
-}
-.map-tour-foot button {
+.map-nav p {
+  margin: 0; min-width: 16rem;
   font-family: var(--mono); font-size: var(--t1);
-  color: var(--accent); background: none; border: none; padding: 0;
-  text-decoration: underline; text-underline-offset: 0.18em;
 }
-
-.map-hint {
-  max-width: 62rem; margin: 0.6rem 0 0;
+.map-nav p b { color: var(--ink); font-weight: 600; }
+.map-nav p span { color: var(--faint); }
+.map-nav p span::before { content: " · "; }
+.map-nav-count {
+  margin-left: auto;
   font-family: var(--mono); font-size: var(--t1); color: var(--faint);
-}
-.map-hint kbd {
-  font-family: var(--mono); font-size: 0.95em;
-  padding: 0 0.25em; border: 1px solid var(--rule); border-radius: var(--radius);
 }
 
 /* 820 user units inside a 62rem box, so one unit is about 1.2 screen pixels
-   and the text sizes below land near 11px. */
+   and the text sizes below land near 11px. No cursor affordance and no
+   pointer handlers: this is a figure, not a control. */
 .map {
   display: block; width: 100%; max-width: 62rem; height: auto;
   background: var(--wash); border-radius: var(--radius);
-  cursor: grab; touch-action: none;
 }
-.map:active { cursor: grabbing; }
 
 /* The field the compounds form out of, standing in for the frontispiece. */
 .map-field circle { fill: var(--accent); opacity: 0.3; }
@@ -471,11 +431,6 @@
   text-transform: uppercase; letter-spacing: 0.06em;
 }
 
-.map-edges .edge { stroke: var(--accent); }
-.map-edges .edge.is-dim { stroke: var(--ink); }
-
-.map-drop { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 3; }
-
 /* The twelve-slot line. Dashed, because it is a decision boundary and not a
    measured surface, and barely filled so the shelf it cuts through stays
    readable straight through it. */
@@ -488,6 +443,9 @@
   fill: var(--accent); letter-spacing: 0.04em;
 }
 
+.map-edges .edge { stroke: var(--accent); }
+.map-edges .edge.is-dim { stroke: var(--ink); }
+
 /* Footprints on the plane. Faint enough to be read as shadow rather than as
    a second population of compounds. */
 .map-feet circle { fill: var(--ink); opacity: 0.22; }
@@ -495,7 +453,6 @@
 
 .map-node .dot { fill: var(--ink); stroke: none; }
 .map-node .ring { fill: none; stroke: none; }
-.map-node .hit { fill: transparent; cursor: pointer; }
 
 /* Measured active is filled, measured inactive hollow: the label the lab
    established reads as presence or absence of ink. */
@@ -507,16 +464,12 @@
 .map-node.is-wrong .ring { stroke: var(--accent); stroke-width: 1.5; }
 
 .map-node.is-dim { opacity: 0.18; }
-/* Everything standing at the same height as the compound being read. This is
-   the shelf, made visible by pointing at any one compound on it. */
+/* The shelf the twelve-slot line passes through. */
 .map-node.is-tied .dot { fill: var(--accent); }
 .map-node.is-tied.is-inactive .dot { fill: var(--paper); stroke: var(--accent); }
-.map-node.is-current .dot { fill: var(--accent); stroke: var(--accent); }
-.map-node.is-current .ring { stroke: var(--accent); stroke-width: 1.2; }
 
 /* The key sits inside the frame, so it cannot drift away from what it
-   explains. The panel is washed so it stays readable when the cloud is
-   zoomed in behind it. */
+   explains. The panel is washed so it stays readable over the cloud. */
 .map-key rect { fill: var(--paper); fill-opacity: 0.88; stroke: var(--rule); }
 .map-key text {
   font-family: var(--mono); font-size: 9.5px; fill: var(--muted);
@@ -526,16 +479,8 @@
 .map-key .ring { fill: none; stroke: var(--accent); stroke-width: 1.5; }
 .map-key .edge { stroke: var(--accent); opacity: 0.5; }
 
-.map-readout {
-  margin: 0.8rem 0 0; max-width: 62rem; min-height: 1.3rem;
-  font-family: var(--mono); font-size: var(--t1); color: var(--muted);
-}
-.map-readout b { color: var(--ink); }
-.map-readout i { color: var(--accent); font-style: normal; }
-.map-readout .sep { color: var(--rule-firm); margin: 0 0.5rem; }
-
 .map-figure figcaption {
-  max-width: 54rem; margin: 0.5rem 0 0;
+  max-width: 54rem; margin: 0.6rem 0 0;
   font-size: var(--t1); line-height: 1.6; color: var(--muted);
 }
 .map-figure figcaption b {
@@ -752,7 +697,6 @@
   .section-mark { flex-direction: column; gap: 0.25rem; }
   .section-mark .ordinal { padding-top: 0; }
 
-  .result-bar { align-items: flex-start; }
   .data-table th, .data-table td { padding: 0.5rem 0.4rem; }
 }
 

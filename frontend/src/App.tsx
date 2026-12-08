@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   HashRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate,
 } from "react-router-dom";
@@ -850,40 +850,39 @@ function ChemblLinks({ kind, ids }: { kind: "compound" | "assay" | "document"; i
 }
 
 /* === Compound map =========================================================
-   The same 66 compounds as a rotatable, zoomable three-dimensional scatter.
+   The 66 held-out compounds as a three-dimensional plot that forms itself and
+   then holds still. It is a figure, not an instrument: there is no dragging,
+   no zoom and no hover. The arrows step between three fixed views, and the
+   register below is where a reader does anything with the data.
 
-   WHAT EACH DIRECTION MEANS, because this is the whole reason the view is
+   WHAT EACH DIRECTION MEANS, which is the whole reason the view is
    defensible:
 
    - HEIGHT is the model's activity score. A measurement, with a labelled,
-     zero-based axis and ticks. Rotating to a side view is the point of the
-     whole thing: compounds that share a score sit at exactly one height, so
-     the ties stop being a number in a caption and become a visible shelf.
-   - The FLOOR is the seeded t-SNE in the export. Layout only. t-SNE keeps
-     which compounds are near each other and destroys everything else:
-     cluster sizes and the gaps between clusters are artifacts of the method.
-     So the floor carries no axis and no ticks, because there is no quantity
-     there to tick.
-   - EDGES are nearest-neighbour Tanimoto similarity on Morgan fingerprints,
-     which is measured. Line weight is that number.
+     zero-based axis and ticks. The side view is the point of the whole
+     thing: compounds sharing a score sit at exactly one height, so the ties
+     stop being a number in a caption and become a visible shelf.
+   - The FLOOR is the seeded t-SNE in the export: pairwise Tanimoto distance
+     between Morgan fingerprints, flattened to two dimensions. Layout only.
+     It keeps which compounds are near each other and destroys everything
+     else, so it carries no axis and no ticks, because there is no quantity
+     along it to tick.
+   - EDGES are nearest-neighbour Tanimoto similarity, which is measured.
+     Line weight is that number.
+   - The PLANE is the twelve-slot line, at the height where the cut actually
+     falls.
 
-   Labelling the score axis and deliberately NOT labelling the floor is the
-   honest arrangement: the reader can see which directions are claims.
+   Labelling the score axis and deliberately not labelling the floor is the
+   honest arrangement: a reader can see which directions are claims.
 
-   The view forms the way the frontispiece does. A halftone dot field fills
-   the frame, the compounds rise out of it to their scores in a sweep across
-   the plane, the field fades, and the links draw in once everything has
-   landed. Positions have to be projected every frame, so this is a
-   requestAnimationFrame loop rather than a CSS transition.
-
-   Controls follow the molecular-viewer convention a researcher already has
-   in their hands from PyMOL or ChimeraX: drag orbits, scroll zooms,
-   shift-drag pans. Everything also has a button, because nobody should have
-   to guess a gesture to see the data. */
+   It forms the way the frontispiece does. A halftone dot field fills the
+   frame, the compounds rise out of it to their scores in a sweep across the
+   plane, the field fades, and the links and the cut draw in once everything
+   has landed. */
 
 const MAP = {
-  width: 820, height: 520,
-  scale: 258, cx: 410, cy: 268,
+  width: 820, height: 500,
+  scale: 258, cx: 410, cy: 258,
   floor: -0.5, // model-space height of the t-SNE plane
 };
 
@@ -892,51 +891,30 @@ const MAP = {
 const FORM = { sweep: 420, rise: 900, links: 520 };
 const FORM_TOTAL = FORM.sweep + FORM.rise + FORM.links;
 
-type Camera = {
-  yaw: number; pitch: number; zoom: number; panX: number; panY: number;
-};
-
-const HOME: Camera = { yaw: -0.62, pitch: 0.42, zoom: 1, panX: 0, panY: 0 };
-const ANGLES = {
-  quarter: { yaw: -0.62, pitch: 0.42 },
-  side: { yaw: -0.1, pitch: 0.035 },
-  top: { yaw: 0, pitch: 1.5 },
-};
-const ZOOM = { min: 0.7, max: 4.5, step: 1.32 };
-
 /** The scenario the whole project is built on: the screen flags far more
  *  candidates than the lab can run, and twelve is what it can run. */
 const SLOTS = 12;
 
-/* Milliseconds the tour spends gliding between two beats' angles. */
-const TOUR_MOVE = 1300;
-const easeInOut = (value: number) =>
-  value < 0.5 ? 4 * value ** 3 : 1 - (-2 * value + 2) ** 3 / 2;
+type Angles = { yaw: number; pitch: number };
+
+/* The only three states the camera has. Each carries the reason to look from
+   there, because an arrow with no label is a dare. */
+const VIEWS: (Angles & { name: string; note: string })[] = [
+  { name: "Three-quarter", note: "both at once", yaw: -0.62, pitch: 0.42 },
+  { name: "Side on", note: "the ties line up", yaw: -0.1, pitch: 0.035 },
+  { name: "Top down", note: "layout only", yaw: 0, pitch: 1.5 },
+];
+
+const GLIDE = 850;
 
 const clamp = (value: number, low: number, high: number) =>
   Math.min(high, Math.max(low, value));
 const easeOut = (value: number) => 1 - (1 - value) ** 3;
-
-/** Pitch is bounded to just under a square top-down view, and pan only to the
- *  room zooming actually adds, so the cloud can never be thrown out of the
- *  frame and lost with no way back except the reset button. */
-function clampCamera(camera: Camera): Camera {
-  const zoom = clamp(camera.zoom, ZOOM.min, ZOOM.max);
-  // Math.max guards the zoomed-out case: below 1 the added room is negative,
-  // which would invert the clamp and pin the view hard to one side.
-  const reach = 40 + 260 * Math.max(0, zoom - 1);
-  return {
-    yaw: camera.yaw,
-    pitch: clamp(camera.pitch, -0.12, 1.5),
-    zoom,
-    panX: clamp(camera.panX, -reach, reach),
-    panY: clamp(camera.panY, -reach, reach),
-  };
-}
+const easeInOut = (value: number) =>
+  value < 0.5 ? 4 * value ** 3 : 1 - (-2 * value + 2) ** 3 / 2;
 
 /** Yaw about the vertical axis, then pitch towards the viewer, then a weak
- *  perspective divide, then zoom and pan in screen units.
- *  `toward` is positive for points nearer the camera.
+ *  perspective divide. `toward` is positive for points nearer the camera.
  *
  *  The perspective is deliberately slight. Perspective projects equal heights
  *  to unequal screen positions, which is exactly the error the side view
@@ -945,83 +923,60 @@ function clampCamera(camera: Camera): Camera {
  *  cue moved into `size` instead, which is honest because every compound is
  *  drawn the same size — the radius encodes nothing, so letting it grow
  *  towards the viewer costs no accuracy. */
-function project(px: number, py: number, pz: number, camera: Camera) {
-  const cosYaw = Math.cos(camera.yaw), sinYaw = Math.sin(camera.yaw);
+function project(px: number, py: number, pz: number, angles: Angles) {
+  const cosYaw = Math.cos(angles.yaw), sinYaw = Math.sin(angles.yaw);
   const rx = px * cosYaw - pz * sinYaw;
   const rz = px * sinYaw + pz * cosYaw;
-  const cosPitch = Math.cos(camera.pitch), sinPitch = Math.sin(camera.pitch);
+  const cosPitch = Math.cos(angles.pitch), sinPitch = Math.sin(angles.pitch);
   const ry = py * cosPitch - rz * sinPitch;
   const toward = py * sinPitch + rz * cosPitch;
-  const persp = 1 / (1 - toward * 0.12);
-  const scale = MAP.scale * camera.zoom * persp;
+  const scale = MAP.scale / (1 - toward * 0.12);
   return {
-    x: MAP.cx + camera.panX + rx * scale,
-    y: MAP.cy + camera.panY - ry * scale,
+    x: MAP.cx + rx * scale,
+    y: MAP.cy - ry * scale,
     toward,
-    // Zoom scales the dots too, but at a fraction of the rate, so zooming in
-    // separates a crowded shelf instead of inflating it into one blob.
-    size: (1 + toward * 0.34) * (1 + (camera.zoom - 1) * 0.3),
+    size: 1 + toward * 0.34,
   };
 }
 
 const SCORE_TICKS = [0, 0.25, 0.5, 0.75, 1];
 const FLOOR_DIVISIONS = 6;
+const FLOOR_RING: [number, number][] = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
 
-function CompoundMap({ data, shown, selectedId, onSelect }: {
-  data: Enriched[];
-  shown: Set<string>;
-  selectedId: string;
-  onSelect: (id: string) => void;
-}) {
+function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [elapsed, setElapsed] = useState(reduceMotion ? FORM_TOTAL : 0);
-  const [userCamera, setUserCamera] = useState<Camera>(HOME);
-  const [hoverId, setHoverId] = useState("");
-  const [engaged, setEngaged] = useState(false);
-  const [plane, setPlane] = useState(true);
-  const [tour, setTour] = useState<{ start: number; from: Camera } | null>(null);
-  const [tourTime, setTourTime] = useState(0);
-  const frame = useRef<SVGSVGElement | null>(null);
-  const drag = useRef<{
-    id: number; x: number; y: number; mode: "orbit" | "pan";
-    units: number; from: Camera; moved: boolean;
-  } | null>(null);
+  const [shot, setShot] = useState(0);
+  const [glide, setGlide] = useState<{ from: Angles; start: number } | null>(null);
+  const [glideAt, setGlideAt] = useState(0);
 
   useEffect(() => {
     if (reduceMotion) return;
     let raf = 0;
     const start = performance.now();
-    const step = (now: number) => {
+    const run = (now: number) => {
       const time = now - start;
       setElapsed(Math.min(time, FORM_TOTAL));
-      if (time < FORM_TOTAL) raf = requestAnimationFrame(step);
+      if (time < FORM_TOTAL) raf = requestAnimationFrame(run);
     };
-    raf = requestAnimationFrame(step);
+    raf = requestAnimationFrame(run);
     return () => cancelAnimationFrame(raf);
   }, [reduceMotion]);
 
-  /* Wheel zoom is bound natively because React routes wheel through a passive
-     listener, where preventDefault does nothing.
-
-     It only takes the wheel once the map has been clicked or focused, or when
-     the gesture is already a zoom — a trackpad pinch arrives as a wheel event
-     with ctrlKey set. This sits in the middle of a long register, and a map
-     that swallows the scroll wheel on the way past is a map that traps the
-     reader. */
+  // Turning between two views, rather than cutting, so it stays legible which
+  // way the plot went round.
   useEffect(() => {
-    const node = frame.current;
-    if (!node) return;
-    const onWheel = (event: WheelEvent) => {
-      if (!engaged && !event.ctrlKey && !event.metaKey) return;
-      event.preventDefault();
-      setUserCamera(current => clampCamera({
-        ...current,
-        zoom: current.zoom * Math.exp(-event.deltaY * 0.0022),
-      }));
+    if (!glide) return;
+    let raf = 0;
+    const run = (now: number) => {
+      const time = now - glide.start;
+      if (time >= GLIDE) { setGlide(null); return; }
+      setGlideAt(time);
+      raf = requestAnimationFrame(run);
     };
-    node.addEventListener("wheel", onWheel, { passive: false });
-    return () => node.removeEventListener("wheel", onWheel);
-  }, [engaged]);
+    raf = requestAnimationFrame(run);
+    return () => cancelAnimationFrame(raf);
+  }, [glide]);
 
   /* The field the compounds come out of. Two interfering sine systems stand
      in for the frontispiece's reaction-diffusion field: the same banded
@@ -1044,6 +999,10 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
     </g>;
   }, []);
 
+  /* Each pair appears once even though both ends usually list the other.
+     `neighbors` holds export positions, which is why enrich carries
+     exportIndex — resolving through rank would wire the graph to the wrong
+     compounds and still draw something plausible. */
   const edges = useMemo(() => {
     const byExportIndex = new Map(data.map(node => [node.exportIndex, node]));
     const seen = new Set<string>();
@@ -1073,8 +1032,8 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
   /* Where the twelve-slot line falls. enrich has already sorted by score with
      the ChEMBL identifier as the tie-break, which is exactly the point: the
      compounds at the cut are separated by their accession numbers and not by
-     the model. Derived rather than written down, so a retrain moves the
-     plane instead of leaving a false one drawn. */
+     the model. Derived rather than written down, so a retrain moves the plane
+     instead of leaving a false one drawn. */
   const cut = useMemo(() => {
     if (data.length < SLOTS) return null;
     const score = data[SLOTS - 1].score;
@@ -1086,99 +1045,25 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
     };
   }, [data]);
 
-  /* The tour. Off by default: the map opens as the instrument it is, and this
-     is for a reader meeting the argument for the first time. Beat 4 is the
-     reason it exists - the cut passing through a shelf is the whole project
-     in one frame. Every number in the copy comes from `cut`. */
-  const beats = useMemo(() => cut ? [
-    {
-      camera: { ...ANGLES.top, zoom: 1 }, hold: 3400, plane: false, shelf: false,
-      text: `${data.length} compounds the lab has already measured and the model never saw. Where they sit is layout, not a measurement.`,
-    },
-    {
-      camera: { ...ANGLES.quarter, zoom: 1 }, hold: 2900, plane: false, shelf: false,
-      text: "Height is the model's score. Nothing else about this picture is a measurement.",
-    },
-    {
-      camera: { ...ANGLES.side, zoom: 1 }, hold: 3900, plane: false, shelf: true,
-      text: `${cut.tied} of them stand at exactly ${cut.key} — one shelf, one height. The model cannot tell them apart.`,
-    },
-    {
-      camera: { ...ANGLES.side, zoom: 1.5 }, hold: 4900, plane: true, shelf: true,
-      text: `The lab can test ${SLOTS}. ${cut.above} compounds are clearly above the line. ${cut.tied} are tied for the last ${cut.slots}, and the tie-break is alphabetical by ChEMBL identifier.`,
-    },
-    {
-      camera: { ...ANGLES.quarter, zoom: 1 }, hold: 2000, plane: true, shelf: false,
-      text: "Drag it. Click a compound to open its record below.",
-    },
-  ] : [], [cut, data.length]);
-
-  const tourTotal = beats.reduce((sum, beat) => sum + TOUR_MOVE + beat.hold, 0);
-
-  /* Which beat is showing, and where the camera sits between the previous
-     beat's angle and this one's. Derived during render rather than pushed
-     into state, so the tour cannot fight the user's own camera. */
-  const stage = (() => {
-    if (!tour || !beats.length) return null;
-    let at = 0;
-    for (let index = 0; index < beats.length; index += 1) {
-      const span = TOUR_MOVE + beats[index].hold;
-      if (tourTime < at + span || index === beats.length - 1) {
-        const from = index === 0
-          ? tour.from
-          : { ...beats[index - 1].camera, panX: 0, panY: 0 };
-        const to = beats[index].camera;
-        const into = clamp((tourTime - at) / TOUR_MOVE, 0, 1);
-        // Reduced motion gets the beats without the glide between them.
-        const mix = reduceMotion ? 1 : easeInOut(into);
-        return {
-          index, beat: beats[index],
-          camera: {
-            yaw: from.yaw + (to.yaw - from.yaw) * mix,
-            pitch: from.pitch + (to.pitch - from.pitch) * mix,
-            zoom: from.zoom + (to.zoom - from.zoom) * mix,
-            panX: from.panX * (1 - mix),
-            panY: from.panY * (1 - mix),
-          } as Camera,
-        };
+  const target = VIEWS[shot];
+  const mix = glide && !reduceMotion
+    ? easeInOut(clamp(glideAt / GLIDE, 0, 1))
+    : 1;
+  const angles: Angles = glide
+    ? {
+        yaw: glide.from.yaw + (target.yaw - glide.from.yaw) * mix,
+        pitch: glide.from.pitch + (target.pitch - glide.from.pitch) * mix,
       }
-      at += span;
-    }
-    return null;
-  })();
+    : target;
 
-  const camera = stage ? stage.camera : userCamera;
-  const showPlane = stage ? stage.beat.plane : plane;
-
-  /* The tour's clock. It finishes by handing its final camera to the user, so
-     control comes back without the view jumping. */
-  useEffect(() => {
-    if (!tour) return;
-    let raf = 0;
-    const step = (now: number) => {
-      const time = now - tour.start;
-      if (time >= tourTotal) {
-        setUserCamera(clampCamera({ ...beats[beats.length - 1].camera, panX: 0, panY: 0 }));
-        setTour(null);
-        return;
-      }
-      setTourTime(time);
-      raf = requestAnimationFrame(step);
-    };
-    raf = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(raf);
-  }, [tour, tourTotal, beats]);
-
-  const currentId = hoverId || selectedId;
-  const current = data.find(node => node.id === currentId);
-  // Pointing at a compound lights everything at its score, which is the
-  // finding: the shelf it stands on is usually not one compound wide.
-  const tieKey = stage
-    ? (stage.beat.shelf && cut ? cut.key : "")
-    : current ? current.score.toFixed(2) : "";
+  const turn = (delta: number) => {
+    setGlide({ from: angles, start: performance.now() });
+    setGlideAt(0);
+    setShot(current => (current + delta + VIEWS.length) % VIEWS.length);
+  };
 
   const fieldOpacity = 1 - clamp((elapsed - 260) / 560, 0, 1);
-  const linkOpacity = clamp((elapsed - FORM.sweep - FORM.rise) / FORM.links, 0, 1);
+  const lateOpacity = clamp((elapsed - FORM.sweep - FORM.rise) / FORM.links, 0, 1);
 
   /* Model space: the floor is x,z in -0.5..0.5 from the t-SNE, height is the
      score lifted so 0 sits on the floor. During the formation the height is
@@ -1188,159 +1073,55 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
     const grown = easeOut(clamp((elapsed - delay) / FORM.rise, 0, 1));
     return MAP.floor + node.score * grown;
   };
-  const screenOf = (node: Enriched) =>
-    project(node.x - 0.5, heightOf(node), node.y - 0.5, camera);
-  const floorOf = (node: Enriched) =>
-    project(node.x - 0.5, MAP.floor, node.y - 0.5, camera);
 
   // Painter's algorithm: far first, so near compounds sit on top of the ones
   // behind them and the cloud reads as having depth.
   const painted = data
-    .map(node => ({ node, point: screenOf(node), foot: floorOf(node) }))
+    .map(node => ({
+      node,
+      point: project(node.x - 0.5, heightOf(node), node.y - 0.5, angles),
+      foot: project(node.x - 0.5, MAP.floor, node.y - 0.5, angles),
+    }))
     .sort((a, b) => a.point.toward - b.point.toward);
 
   /* The score axis is pinned to whichever floor corner is currently furthest
-     left on screen, so rotating never buries the one labelled axis inside the
+     left on screen, so turning never buries the one labelled axis inside the
      cloud. */
-  const corners: [number, number][] = [[-0.5, -0.5], [-0.5, 0.5], [0.5, -0.5], [0.5, 0.5]];
-  const axisCorner = corners
-    .map(([px, pz]) => ({ px, pz, at: project(px, MAP.floor, pz, camera) }))
+  const axisCorner = FLOOR_RING
+    .map(([px, pz]) => ({ px, pz, at: project(px, MAP.floor, pz, angles) }))
     .reduce((best, item) => (item.at.x < best.at.x ? item : best));
-  const axisTop = project(axisCorner.px, MAP.floor + 1, axisCorner.pz, camera);
+  const axisTop = project(axisCorner.px, MAP.floor + 1, axisCorner.pz, angles);
 
-  /* The cut drawn as a quad on the plane at its own score. */
   const cutRing = cut
-    ? ([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as [number, number][])
-        .map(([px, pz]) => project(px, MAP.floor + cut.score, pz, camera))
+    ? FLOOR_RING.map(([px, pz]) => project(px, MAP.floor + cut.score, pz, angles))
     : [];
   const cutLabel = cutRing.length
     ? cutRing.reduce((best, point) => (point.x < best.x ? point : best))
     : null;
 
-  const startTour = () => {
-    setPlane(true);
-    setTourTime(0);
-    setTour({ start: performance.now(), from: userCamera });
-  };
-  /* Touching the map takes control back at once, keeping whatever angle the
-     tour had reached. A tour you cannot escape is worse than no tour. */
-  const stopTour = () => {
-    if (!tour) return;
-    if (stage) setUserCamera(clampCamera(stage.camera));
-    setTour(null);
-  };
-
-  const look = (angles: { yaw: number; pitch: number }) =>
-    setUserCamera(current => clampCamera({ ...current, ...angles }));
-  const zoomBy = (factor: number) =>
-    setUserCamera(current => clampCamera({ ...current, zoom: current.zoom * factor }));
-
-  const onPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
-    stopTour();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    event.currentTarget.focus();
-    setEngaged(true);
-    const box = event.currentTarget.getBoundingClientRect();
-    drag.current = {
-      id: event.pointerId, x: event.clientX, y: event.clientY,
-      // Middle button pans too, which is the other half of the viewer habit.
-      mode: event.shiftKey || event.button === 1 ? "pan" : "orbit",
-      units: MAP.width / (box.width || MAP.width),
-      from: camera, moved: false,
-    };
-  };
-  const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
-    const from = drag.current;
-    if (!from || from.id !== event.pointerId) return;
-    const dx = event.clientX - from.x, dy = event.clientY - from.y;
-    if (Math.abs(dx) + Math.abs(dy) > 3) from.moved = true;
-    setUserCamera(clampCamera(from.mode === "pan"
-      ? {
-          ...from.from,
-          panX: from.from.panX + dx * from.units,
-          panY: from.from.panY + dy * from.units,
-        }
-      : {
-          ...from.from,
-          yaw: from.from.yaw + dx * 0.009,
-          pitch: from.from.pitch - dy * 0.007,
-        }));
-  };
-  const endDrag = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (drag.current?.id === event.pointerId) drag.current = null;
-  };
-
-  /* Everything a gesture does, a key also does: arrows orbit, shift-arrows
-     orbit faster, plus and minus zoom, 0 returns home. The 66 compounds are
-     not themselves tab stops — the register below is the keyboard and
-     screen-reader path to the same data. */
-  const onKeyDown = (event: React.KeyboardEvent<SVGSVGElement>) => {
-    const step = event.shiftKey ? 0.26 : 0.09;
-    const moves: Record<string, Partial<Camera>> = {
-      ArrowLeft: { yaw: camera.yaw - step },
-      ArrowRight: { yaw: camera.yaw + step },
-      ArrowUp: { pitch: camera.pitch + step },
-      ArrowDown: { pitch: camera.pitch - step },
-      "+": { zoom: camera.zoom * ZOOM.step },
-      "=": { zoom: camera.zoom * ZOOM.step },
-      "-": { zoom: camera.zoom / ZOOM.step },
-      _: { zoom: camera.zoom / ZOOM.step },
-    };
-    if (event.key === "0") {
-      event.preventDefault();
-      setUserCamera(HOME);
-      return;
-    }
-    const next = moves[event.key];
-    if (!next) return;
-    event.preventDefault();
-    setUserCamera(clampCamera({ ...camera, ...next }));
-  };
-
-  const atHome = camera.zoom === 1 && camera.panX === 0 && camera.panY === 0;
-
   return <figure className="map-figure">
     {/* Said once, in plain words, before any of the vocabulary. Someone who
-        reads only this line should still read the picture correctly. */}
+        reads only this still reads the picture correctly. */}
     <p className="map-lede">
-      Every dot is one compound the lab has already measured but the model
+      Every dot is one compound the lab has already measured and the model
       never saw. <b>Higher means the model scored it more likely active.</b>{" "}
       Compounds at the same height are identical as far as the model is
-      concerned — turn the view side on and they line up as a shelf, and
-      nothing in the ranking can tell them apart.
+      concerned, and the dashed plane is the {SLOTS} slots the lab actually
+      has — it cuts through a shelf rather than between two of them.
     </p>
 
-    <div className="map-controls">
-      <div className="map-views" role="group" aria-label="View">
-        <button onClick={() => look(ANGLES.quarter)}>Three-quarter</button>
-        <button onClick={() => look(ANGLES.side)}>Side on — read the ties</button>
-        <button onClick={() => look(ANGLES.top)}>Top down — layout only</button>
-        {cut && <button className={showPlane ? "is-on" : ""} aria-pressed={showPlane}
-          onClick={() => setPlane(on => !on)}>The {SLOTS} slots</button>}
-        {beats.length > 0 && <button className="map-tour-start"
-          onClick={startTour} disabled={!!tour}>
-          Take the tour ({Math.round(tourTotal / 1000)}s)
-        </button>}
-      </div>
-      <div className="map-zoom" role="group" aria-label="Zoom">
-        <button onClick={() => zoomBy(1 / ZOOM.step)} aria-label="Zoom out"
-          disabled={camera.zoom <= ZOOM.min + 0.001}>−</button>
-        <span aria-live="polite">{Math.round(camera.zoom * 100)}%</span>
-        <button onClick={() => zoomBy(ZOOM.step)} aria-label="Zoom in"
-          disabled={camera.zoom >= ZOOM.max - 0.001}>+</button>
-        <button className="map-reset" onClick={() => setUserCamera(HOME)}
-          disabled={atHome && camera.yaw === HOME.yaw && camera.pitch === HOME.pitch}>
-          Reset
-        </button>
-      </div>
+    <div className="map-nav">
+      <button onClick={() => turn(-1)} aria-label="Previous view">‹</button>
+      <p aria-live="polite">
+        <b>{target.name}</b>
+        <span>{target.note}</span>
+      </p>
+      <button onClick={() => turn(1)} aria-label="Next view">›</button>
+      <span className="map-nav-count">{shot + 1} / {VIEWS.length}</span>
     </div>
 
-    <svg ref={frame} className="map" viewBox={`0 0 ${MAP.width} ${MAP.height}`}
-      role="img" tabIndex={0}
-      onPointerDown={onPointerDown} onPointerMove={onPointerMove}
-      onPointerUp={endDrag} onPointerCancel={endDrag}
-      onKeyDown={onKeyDown} onFocus={() => setEngaged(true)}
-      aria-label={`Rotatable three-dimensional scatter of ${data.length} held-out compounds. Height is the model's activity score; the floor is a t-SNE layout; ${edges.length} links are nearest-neighbour Tanimoto similarities. The register below holds the same data as a table.`}>
+    <svg className="map" viewBox={`0 0 ${MAP.width} ${MAP.height}`} role="img"
+      aria-label={`Three-dimensional plot of ${data.length} held-out compounds, seen ${target.name.toLowerCase()}. Height is the model's activity score; the floor is a t-SNE layout; ${edges.length} links are nearest-neighbour Tanimoto similarities. The register below holds the same data as a table.`}>
 
       {fieldOpacity > 0.001 && <g style={{ opacity: fieldOpacity }}>{halftone}</g>}
 
@@ -1350,10 +1131,10 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
         {Array.from({ length: FLOOR_DIVISIONS + 1 }, (_, index) => {
           const at = -0.5 + index / FLOOR_DIVISIONS;
           const alongX = [
-            project(at, MAP.floor, -0.5, camera), project(at, MAP.floor, 0.5, camera),
+            project(at, MAP.floor, -0.5, angles), project(at, MAP.floor, 0.5, angles),
           ];
           const alongZ = [
-            project(-0.5, MAP.floor, at, camera), project(0.5, MAP.floor, at, camera),
+            project(-0.5, MAP.floor, at, angles), project(0.5, MAP.floor, at, angles),
           ];
           return <g key={index}>
             <line x1={alongX[0].x} y1={alongX[0].y} x2={alongX[1].x} y2={alongX[1].y} />
@@ -1366,7 +1147,7 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
       <g className="map-axis">
         <line x1={axisCorner.at.x} y1={axisCorner.at.y} x2={axisTop.x} y2={axisTop.y} />
         {SCORE_TICKS.map(tick => {
-          const at = project(axisCorner.px, MAP.floor + tick, axisCorner.pz, camera);
+          const at = project(axisCorner.px, MAP.floor + tick, axisCorner.pz, angles);
           return <g key={tick}>
             <line className="tick" x1={at.x - 5} y1={at.y} x2={at.x} y2={at.y} />
             <text x={at.x - 9} y={at.y + 3} textAnchor="end">{tick.toFixed(2)}</text>
@@ -1377,29 +1158,27 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
         </text>
       </g>
 
-      {/* A footprint on the plane under every compound. Without it a dot in
-          mid-air is ambiguous: height and floor position trade off against
-          each other under rotation, and the eye cannot separate them. */}
-      {/* The twelve-slot line, at the height where it actually falls. The cut
-          passes through a shelf rather than between two of them, which is the
-          argument the whole project makes, in one plane. */}
-      {showPlane && cut && cutLabel && <g className="map-cut"
-        style={{ opacity: linkOpacity }}>
+      {/* The twelve-slot line, at the height where it actually falls. */}
+      {cut && cutLabel && <g className="map-cut" style={{ opacity: lateOpacity }}>
         <polygon points={cutRing.map(point => `${point.x},${point.y}`).join(" ")} />
         <text x={cutLabel.x + 7} y={cutLabel.y - 7}>
           the {SLOTS} slots · score {cut.key}
         </text>
       </g>}
 
-      <g className="map-feet" style={{ opacity: linkOpacity }}>
+      {/* A footprint on the plane under every compound. Without it a dot in
+          mid-air is ambiguous: height and floor position trade off against
+          each other as the view turns, and the eye cannot separate them. */}
+      <g className="map-feet" style={{ opacity: lateOpacity }}>
         {painted.map(({ node, foot, point }) =>
           <circle key={node.id} cx={foot.x} cy={foot.y} r={1.6 * point.size}
             className={shown.has(node.id) ? "" : "is-dim"} />)}
       </g>
 
-      <g className="map-edges" style={{ opacity: linkOpacity }}>
+      <g className="map-edges" style={{ opacity: lateOpacity }}>
         {edges.map(edge => {
-          const from = screenOf(edge.a), to = screenOf(edge.b);
+          const from = project(edge.a.x - 0.5, heightOf(edge.a), edge.a.y - 0.5, angles);
+          const to = project(edge.b.x - 0.5, heightOf(edge.b), edge.b.y - 0.5, angles);
           const lit = shown.has(edge.a.id) && shown.has(edge.b.id);
           return <line key={edge.key} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
             className={lit ? "edge" : "edge is-dim"}
@@ -1408,20 +1187,15 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
         })}
       </g>
 
-      {/* A full-height drop line for the compound being read, so its own
-          height is unambiguous even mid-rotation. */}
-      {current && <line className="map-drop"
-        x1={screenOf(current).x} y1={screenOf(current).y}
-        x2={floorOf(current).x} y2={floorOf(current).y}
-        style={{ opacity: linkOpacity }} />}
-
       <g className="map-nodes">
         {painted.map(({ node, point }) => {
           const classes = ["map-node", `is-${node.label}`];
           if (node.predictedLabel !== node.label) classes.push("is-wrong");
           if (!shown.has(node.id)) classes.push("is-dim");
-          if (node.id === currentId) classes.push("is-current");
-          else if (tieKey && node.score.toFixed(2) === tieKey) classes.push("is-tied");
+          // The shelf the cut passes through, marked permanently rather than
+          // on hover: without it the reader has to be told the plane is
+          // standing on seven compounds instead of seeing it.
+          if (cut && node.score === cut.score) classes.push("is-tied");
           return <g key={node.id} className={classes.join(" ")}
             transform={`translate(${point.x} ${point.y})`}>
             <title>
@@ -1430,20 +1204,15 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
             </title>
             <circle className="ring" r={9 * point.size} />
             <circle className="dot" r={5 * point.size} />
-            <circle className="hit" r={13 * point.size}
-              onPointerEnter={() => { if (!stage) setHoverId(node.id); }}
-              onPointerLeave={() => setHoverId("")}
-              onClick={() => { if (!drag.current?.moved) onSelect(node.id); }} />
           </g>;
         })}
       </g>
 
       {/* The key, drawn in the picture rather than described in the caption
-          below it. Pinned to the frame, so zooming and rotating never move
-          it or push it off the edge. */}
+          below it, and pinned to the frame so turning never moves it. */}
       <g className="map-key" transform={`translate(${MAP.width - 196} 26)`}>
         <rect x={-12} y={-18} width={208} height={92} rx={2} />
-        <g transform="translate(0 0)">
+        <g>
           <circle className="dot" r={5} />
           <text x={16} y={4}>measured active ({counts.active})</text>
         </g>
@@ -1463,56 +1232,26 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
       </g>
     </svg>
 
-    <p className="map-hint">
-      Drag to rotate · shift-drag to pan · scroll to zoom once the map has
-      focus, or pinch · arrows, <kbd>+</kbd>, <kbd>−</kbd> and <kbd>0</kbd>{" "}
-      when focused
-    </p>
-
-    {stage && <div className="map-tour" role="status">
-      <p>{stage.beat.text}</p>
-      <div className="map-tour-foot">
-        <span>{stage.index + 1} / {beats.length}</span>
-        <button onClick={stopTour}>Skip →</button>
-      </div>
-    </div>}
-
-    {!stage && <p className="map-readout" aria-live="polite">
-      {current
-        ? <>
-            <b>{current.id}</b>
-            <span className="sep">·</span>score {current.score.toFixed(2)}
-            <span className="sep">·</span>
-            {current.tieCount > 1
-              ? <i>sharing this height with {current.tieCount - 1} others</i>
-              : "the only compound at this height"}
-            <span className="sep">·</span>measured {current.label}
-            <span className="sep">·</span>model said {current.predictedLabel}
-            {current.predictedLabel !== current.label && <i> (wrong)</i>}
-            <span className="sep">·</span>
-            nearest training compound {current.nearest.similarity.toFixed(3)}
-          </>
-        : "Point at a compound to read it and light up everything at its score. Click to open its row below."}
-    </p>}
-
     <figcaption>
       <b>Compound map</b>
       The {data.length} held-out compounds in three dimensions.{" "}
       <strong>Height is the model's activity score</strong> — a measurement, on
-      the labelled zero-based axis. Turn the view side on and the ties become
-      what they are: a shelf of compounds at one height, which no amount of
-      ranking can order. <strong>The floor is not a measurement</strong> and
-      carries no axis for that reason: it is the seeded t-SNE from the export,
-      which preserves which compounds are near each other and makes cluster
-      sizes and the gaps between clusters artifacts of the method. The{" "}
-      {edges.length} links are nearest-neighbour Tanimoto similarity on Morgan
-      fingerprints, with line weight showing that similarity.{" "}
-      {cut && <>The horizontal plane is the twelve-slot line: at score{" "}
-      {cut.key}, where the {SLOTS}th-ranked compound sits. {cut.above} compounds
-      are above it outright and {cut.tied} are tied on it for the remaining{" "}
-      {cut.slots} slots, which the sort settles by ChEMBL identifier. </>}
-      Filters dim rather than hide. The register below carries the same data as a table,
-      which is the keyboard and screen-reader path to it.
+      the labelled zero-based axis. Seen side on, the ties become what they
+      are: a shelf of compounds at one height, which no amount of ranking can
+      order. <strong>The floor is not a measurement</strong> and carries no
+      axis for that reason: it is a seeded t-SNE of the pairwise Tanimoto
+      distances between Morgan fingerprints, which keeps which compounds are
+      near each other and makes cluster sizes and the gaps between clusters
+      artifacts of the method. The {edges.length} links are
+      nearest-neighbour Tanimoto similarity, with line weight showing that
+      similarity.{" "}
+      {cut && <>The dashed plane is the twelve-slot line, at score {cut.key},
+      where the {SLOTS}th-ranked compound sits: {cut.above} compounds are above
+      it outright and {cut.tied} are tied on it — marked in accent — for the
+      remaining {cut.slots} slots, which the sort settles by ChEMBL
+      identifier. </>}
+      Filters dim rather than hide. For anything other than looking, the
+      register below holds the same data as a table.
     </figcaption>
   </figure>;
 }
@@ -1570,21 +1309,7 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
     return rows.sort((a, b) => compare(a, b) * sort.dir || a.rank - b.rank);
   }, [data, query, outcome, agreement, measured, grade, sort, bandTest]);
 
-  const shown = useMemo(() => ({
-    errors: filtered.filter(item => item.predictedLabel !== item.label).length,
-    disagreements: filtered.filter(item => item.nearest.label !== item.predictedLabel).length,
-    inactives: filtered.filter(item => item.label === "inactive").length,
-  }), [filtered]);
-
   const shownIds = useMemo(() => new Set(filtered.map(item => item.id)), [filtered]);
-
-  const revealCompound = (id: string) => {
-    setOpenId(id);
-    window.requestAnimationFrame(() => {
-      document.getElementById(`compound-${id}`)
-        ?.scrollIntoView({ block: "center", behavior: "smooth" });
-    });
-  };
 
   const toggleSort = (key: SortKey) => setSort(current =>
     current.key === key ? { key, dir: current.dir === 1 ? -1 : 1 } : { key, dir: 1 });
@@ -1676,15 +1401,6 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
     </div>
 
     <div className="result-bar">
-      <p aria-live="polite">
-        <strong>{filtered.length}</strong> of {summary.total} compounds
-        <span className="sep">·</span>
-        {shown.errors} model error{shown.errors === 1 ? "" : "s"}
-        <span className="sep">·</span>
-        {shown.disagreements} disagree with lookup
-        <span className="sep">·</span>
-        {shown.inactives} measured inactive
-      </p>
       <div className="result-actions">
         {filtersOn && <button className="link-button" onClick={reset}>clear filters</button>}
         <button className="map-button" aria-expanded={mapOpen}
@@ -1700,8 +1416,7 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
 
     {/* Mounted only while open, so the settling animation runs each time it is
         opened rather than once per page load. */}
-    {mapOpen && <CompoundMap data={data} shown={shownIds}
-      selectedId={openId} onSelect={revealCompound} />}
+    {mapOpen && <CompoundMap data={data} shown={shownIds} />}
 
     {filtered.length === 0
       ? <p className="empty-state" role="status">
@@ -1744,8 +1459,7 @@ function CompoundRow({ candidate, open, setOpen }: {
   const correct = candidate.predictedLabel === candidate.label;
   const disagrees = candidate.nearest.label !== candidate.predictedLabel;
 
-  return <tbody id={`compound-${candidate.id}`}
-    className={open ? "compound is-open" : "compound"}>
+  return <tbody className={open ? "compound is-open" : "compound"}>
     <tr className="summary-row">
       <td className="numeric"><span className="rank">{candidate.rank}</span></td>
       <td>
