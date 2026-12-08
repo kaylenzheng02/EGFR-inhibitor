@@ -49,34 +49,32 @@
   background: var(--wash);
 }
 
-/* The piece is a FIXED 100x32 character composition. It does not measure its
-   container and does not scale to fit: at the library's default 12px cell and
-   CELL_W of 0.602 it renders at exactly 723 x 384 px (100 * 12 * 0.602 wide,
-   32 rows of 12px tall). Sizing this box as a share of the viewport, which is
-   what it used to do, left ~340px of empty space on each side and let the crop
-   fall wherever the arithmetic happened to put it.
+/* Every piece in this library is a fixed character composition: it does not
+   measure its container and does not scale to fit. So the band is sized to the
+   art rather than the art to the band. Circuit Trace is 8 rows by 96 columns,
+   and the shadow DOM sets line-height to 1, so at size 13.5 it occupies
+   exactly 8 * 13.5 = 108px — the whole composition, uncropped, at every
+   viewport width.
 
-   So the box is the art's real size and the crop is chosen by row. The piece
-   draws a transverse string wave at rows 3-11, its trough and amplitude
-   labels at 12-13, the second diagram's heading at 15, and the sound wave at
-   17-26. Centring put rows 12-20 in the band: the gap between the two halves.
-   Offsetting the art by -24px, two rows, shows rows 2-10 instead — the wave
-   itself, with its crest label. 108px and the 72px mobile height are both
-   exact multiples of the 12px row, so the band never cuts a row in half. */
+   The height is the only reliable dimension. It renders as text, not as a
+   dot canvas, and the width of 96 characters depends on the real advance
+   width of whichever monospace font the shadow DOM resolves — Consolas on
+   Windows, Menlo on macOS — which differ enough that a fixed pixel width
+   would either gap or clip depending on the platform. So it sizes to its own
+   content and the band clips the sides. */
 .frontispiece ascii-art {
-  position: absolute; top: -24px; left: 50%;
+  position: absolute; top: 0; left: 50%;
   transform: translateX(-50%);
-  display: grid; place-items: center;
-  width: 723px; height: 384px;
+  width: max-content; height: 108px;
   /* The library's own :host rule sets max-width:100%, which would squash the
-     character grid on a narrow window and break the alignment the whole piece
+     character grid on a narrow window and break the alignment the piece
      depends on. The band clips the sides instead. */
   max-width: none;
   color: var(--accent); opacity: 0.42;
   pointer-events: none;
   /* The fade belongs on the art, at the art's own edges. On .frontispiece it
      was measured against the viewport, so on a wide window it faded empty
-     background and never reached a 723px drawing. */
+     background and never reached the drawing. */
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
 }
@@ -519,9 +517,8 @@
 @media (max-width: 860px) {
   :root { --t6: 2rem; --t5: 1.5rem; --t4: 1.2rem; font-size: 16px; }
 
-  /* 72px, not 76: six whole 12px character rows, so the band still ends on a
-     row boundary. The crop stays anchored at row 2, showing rows 2-7. */
-  .frontispiece { height: 72px; }
+  /* The band keeps its 108px here. Shortening it would crop a composition
+     that currently fits exactly, which is the mistake this replaced. */
   .paper { padding-top: 2.5rem; }
 
   .bench-head { align-items: flex-start; }

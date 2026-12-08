@@ -254,7 +254,12 @@ function Shell() {
     {/* Only the reading half gets the frontispiece. The application does not
         spend 108 vertical pixels on decoration. */}
     {pathname !== "/data" && <div className="frontispiece" aria-hidden="true">
-      <ascii-art piece="transverse-longitudinal" look="dots" speed="0.35" mono all />
+      {/* size 13.5 is not arbitrary: line-height is 1, so 8 rows land on
+          exactly 108px and the whole composition fits the band uncropped.
+          No `look` or `all`, because this piece is line work — rendering its
+          traces as dots would destroy the only thing it draws. `mono` keeps it
+          to one colour so the CSS sets it. */}
+      <ascii-art piece="circuit-trace" size="13.5" speed="0.35" mono />
     </div>}
 
     {failed ? <main className="paper"><p className="message" role="alert">
