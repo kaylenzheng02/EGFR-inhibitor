@@ -375,22 +375,46 @@
   border-bottom: 1px solid var(--rule);
 }
 
+/* Plain words before any vocabulary, set at reading size rather than as a
+   caption, because it is the one line that has to land. */
+.map-lede {
+  max-width: 44rem; margin: 0 0 1rem;
+  font-size: var(--t2); line-height: 1.55; color: var(--muted);
+}
+.map-lede b { color: var(--ink); font-weight: 600; }
+
 .map-controls {
-  display: flex; align-items: baseline; justify-content: space-between;
+  display: flex; align-items: center; justify-content: space-between;
   gap: 1.5rem; flex-wrap: wrap;
   max-width: 62rem; margin: 0 0 0.5rem;
 }
-.map-hint {
-  margin: 0; font-family: var(--mono); font-size: var(--t1); color: var(--faint);
-}
-.map-views { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-.map-views button {
+.map-views, .map-zoom { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.map-views button, .map-zoom button {
   font-family: var(--mono); font-size: var(--t1);
   padding: 0.3rem 0.6rem; border-radius: var(--radius);
   color: var(--muted); background: none; border: 1px solid var(--rule);
 }
-.map-views button:hover {
+.map-views button:hover:not(:disabled),
+.map-zoom button:hover:not(:disabled) {
   color: var(--accent); border-color: var(--accent); background: var(--accent-wash);
+}
+.map-zoom button:disabled { opacity: 0.35; }
+/* Square, so the two sit as a pair of steppers rather than two words. */
+.map-zoom button:not(.map-reset) {
+  width: 1.9rem; padding: 0.3rem 0; text-align: center; font-weight: 600;
+}
+.map-zoom span {
+  min-width: 3.1rem; text-align: center;
+  font-family: var(--mono); font-size: var(--t1); color: var(--faint);
+}
+
+.map-hint {
+  max-width: 62rem; margin: 0.6rem 0 0;
+  font-family: var(--mono); font-size: var(--t1); color: var(--faint);
+}
+.map-hint kbd {
+  font-family: var(--mono); font-size: 0.95em;
+  padding: 0 0.25em; border: 1px solid var(--rule); border-radius: var(--radius);
 }
 
 /* 820 user units inside a 62rem box, so one unit is about 1.2 screen pixels
@@ -424,6 +448,11 @@
 
 .map-drop { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 3; }
 
+/* Footprints on the plane. Faint enough to be read as shadow rather than as
+   a second population of compounds. */
+.map-feet circle { fill: var(--ink); opacity: 0.22; }
+.map-feet circle.is-dim { opacity: 0.06; }
+
 .map-node .dot { fill: var(--ink); stroke: none; }
 .map-node .ring { fill: none; stroke: none; }
 .map-node .hit { fill: transparent; cursor: pointer; }
@@ -444,6 +473,18 @@
 .map-node.is-tied.is-inactive .dot { fill: var(--paper); stroke: var(--accent); }
 .map-node.is-current .dot { fill: var(--accent); stroke: var(--accent); }
 .map-node.is-current .ring { stroke: var(--accent); stroke-width: 1.2; }
+
+/* The key sits inside the frame, so it cannot drift away from what it
+   explains. The panel is washed so it stays readable when the cloud is
+   zoomed in behind it. */
+.map-key rect { fill: var(--paper); fill-opacity: 0.88; stroke: var(--rule); }
+.map-key text {
+  font-family: var(--mono); font-size: 9.5px; fill: var(--muted);
+}
+.map-key .dot { fill: var(--ink); }
+.map-key .dot.is-hollow { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+.map-key .ring { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+.map-key .edge { stroke: var(--accent); opacity: 0.5; }
 
 .map-readout {
   margin: 0.8rem 0 0; max-width: 62rem; min-height: 1.3rem;
