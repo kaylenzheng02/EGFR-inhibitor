@@ -949,6 +949,7 @@ function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) 
   const [shot, setShot] = useState(0);
   const [glide, setGlide] = useState<{ from: Angles; start: number } | null>(null);
   const [glideAt, setGlideAt] = useState(0);
+  const [hoverId, setHoverId] = useState("");
 
   useEffect(() => {
     if (reduceMotion) return;
@@ -1062,6 +1063,17 @@ function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) 
     setShot(current => (current + delta + VIEWS.length) % VIEWS.length);
   };
 
+  /* Pointing at a compound is the one interaction left, because "what is
+     this dot" is the question the picture creates and cannot answer. */
+  const hovered = data.find(node => node.id === hoverId) ?? null;
+  const standing = hovered && cut
+    ? hovered.score > cut.score
+      ? `inside the ${SLOTS} slots`
+      : hovered.score === cut.score
+        ? `tied at the cut with ${cut.tied - 1} others for ${cut.slots} slots`
+        : `below the ${SLOTS}-slot line`
+    : null;
+
   const fieldOpacity = 1 - clamp((elapsed - 260) / 560, 0, 1);
   const lateOpacity = clamp((elapsed - FORM.sweep - FORM.rise) / FORM.links, 0, 1);
 
@@ -1092,6 +1104,10 @@ function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) 
     .reduce((best, item) => (item.at.x < best.at.x ? item : best));
   const axisTop = project(axisCorner.px, MAP.floor + 1, axisCorner.pz, angles);
 
+  const popAt = hovered
+    ? project(hovered.x - 0.5, heightOf(hovered), hovered.y - 0.5, angles)
+    : null;
+
   const cutRing = cut
     ? FLOOR_RING.map(([px, pz]) => project(px, MAP.floor + cut.score, pz, angles))
     : [];
@@ -1103,11 +1119,9 @@ function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) 
     {/* Said once, in plain words, before any of the vocabulary. Someone who
         reads only this still reads the picture correctly. */}
     <p className="map-lede">
-      Every dot is one compound the lab has already measured and the model
-      never saw. <b>Higher means the model scored it more likely active.</b>{" "}
-      Compounds at the same height are identical as far as the model is
-      concerned, and the dashed plane is the {SLOTS} slots the lab actually
-      has — it cuts through a shelf rather than between two of them.
+      Every dot is a compound the lab has measured and the model never saw.{" "}
+      <b>Higher means a higher model score.</b> The dashed plane is the{" "}
+      {SLOTS} slots the lab actually has. Point at a compound to read it.
     </p>
 
     <div className="map-nav">
@@ -1120,6 +1134,7 @@ function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) 
       <span className="map-nav-count">{shot + 1} / {VIEWS.length}</span>
     </div>
 
+    <div className="map-frame">
     <svg className="map" viewBox={`0 0 ${MAP.width} ${MAP.height}`} role="img"
       aria-label={`Three-dimensional plot of ${data.length} held-out compounds, seen ${target.name.toLowerCase()}. Height is the model's activity score; the floor is a t-SNE layout; ${edges.length} links are nearest-neighbour Tanimoto similarities. The register below holds the same data as a table.`}>
 
@@ -1187,6 +1202,13 @@ function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) 
         })}
       </g>
 
+      {hovered && <line className="map-drop"
+        x1={project(hovered.x - 0.5, heightOf(hovered), hovered.y - 0.5, angles).x}
+        y1={project(hovered.x - 0.5, heightOf(hovered), hovered.y - 0.5, angles).y}
+        x2={project(hovered.x - 0.5, MAP.floor, hovered.y - 0.5, angles).x}
+        y2={project(hovered.x - 0.5, MAP.floor, hovered.y - 0.5, angles).y}
+        style={{ opacity: lateOpacity }} />}
+
       <g className="map-nodes">
         {painted.map(({ node, point }) => {
           const classes = ["map-node", `is-${node.label}`];
@@ -1196,6 +1218,9 @@ function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) 
           // on hover: without it the reader has to be told the plane is
           // standing on seven compounds instead of seeing it.
           if (cut && node.score === cut.score) classes.push("is-tied");
+          if (hovered && node.id !== hovered.id
+            && node.score === hovered.score) classes.push("is-peer");
+          if (node.id === hoverId) classes.push("is-current");
           return <g key={node.id} className={classes.join(" ")}
             transform={`translate(${point.x} ${point.y})`}>
             <title>
@@ -1204,6 +1229,9 @@ function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) 
             </title>
             <circle className="ring" r={9 * point.size} />
             <circle className="dot" r={5 * point.size} />
+            <circle className="hit" r={12 * point.size}
+              onPointerEnter={() => setHoverId(node.id)}
+              onPointerLeave={() => setHoverId("")} />
           </g>;
         })}
       </g>
@@ -1232,26 +1260,53 @@ function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) 
       </g>
     </svg>
 
+    {/* The popup is HTML over the SVG rather than drawn inside it, so the type
+        is the page's own and the lines wrap. It is placed as a percentage of
+        the viewBox, which needs no measuring of the rendered element, and it
+        flips side near the edges so it is never clipped. pointer-events are
+        off, or it would steal the hover that opened it. */}
+    {hovered && popAt && <div className="map-pop" role="tooltip"
+      style={{
+        left: `${(popAt.x / MAP.width) * 100}%`,
+        top: `${(popAt.y / MAP.height) * 100}%`,
+        transform: `translate(${popAt.x > MAP.width * 0.62 ? "calc(-100% - 14px)" : "14px"}, ${popAt.y < MAP.height * 0.34 ? "12px" : "calc(-100% - 12px)"})`,
+      }}>
+      <p className="map-pop-id">{hovered.id}</p>
+      <dl>
+        <div><dt>rank</dt><dd>{hovered.rank} of {data.length}</dd></div>
+        <div><dt>score</dt><dd>{hovered.score.toFixed(2)}</dd></div>
+        <div><dt>ties</dt><dd>
+          {hovered.tieCount > 1
+            ? `${hovered.tieCount} compounds share this score`
+            : "no other compound at this score"}
+        </dd></div>
+        <div><dt>measured</dt><dd>
+          {hovered.label} · IC50 {formatIC50(hovered)}
+        </dd></div>
+        <div><dt>model said</dt><dd>
+          {hovered.predictedLabel}
+          {hovered.predictedLabel !== hovered.label && <b> — wrong</b>}
+        </dd></div>
+        <div><dt>nearest in training</dt><dd>
+          {hovered.nearest.similarity.toFixed(3)} · {hovered.nearest.id}
+        </dd></div>
+      </dl>
+      {standing && <p className="map-pop-stand">{standing}</p>}
+    </div>}
+    </div>
+
     <figcaption>
       <b>Compound map</b>
-      The {data.length} held-out compounds in three dimensions.{" "}
-      <strong>Height is the model's activity score</strong> — a measurement, on
-      the labelled zero-based axis. Seen side on, the ties become what they
-      are: a shelf of compounds at one height, which no amount of ranking can
-      order. <strong>The floor is not a measurement</strong> and carries no
-      axis for that reason: it is a seeded t-SNE of the pairwise Tanimoto
-      distances between Morgan fingerprints, which keeps which compounds are
-      near each other and makes cluster sizes and the gaps between clusters
-      artifacts of the method. The {edges.length} links are
-      nearest-neighbour Tanimoto similarity, with line weight showing that
-      similarity.{" "}
-      {cut && <>The dashed plane is the twelve-slot line, at score {cut.key},
-      where the {SLOTS}th-ranked compound sits: {cut.above} compounds are above
-      it outright and {cut.tied} are tied on it — marked in accent — for the
-      remaining {cut.slots} slots, which the sort settles by ChEMBL
-      identifier. </>}
-      Filters dim rather than hide. For anything other than looking, the
-      register below holds the same data as a table.
+      <strong>Height is the model's score</strong>, on the labelled axis.{" "}
+      <strong>The floor is not a measurement</strong> — a seeded t-SNE of
+      Tanimoto distances between Morgan fingerprints, which keeps what is near
+      what and makes cluster sizes and the gaps between them artifacts, so it
+      carries no axis. The {edges.length} links are nearest-neighbour
+      similarity, weighted by it.{" "}
+      {cut && <>The plane sits at score {cut.key}: {cut.above} compounds clear
+      it and {cut.tied}, in accent, are tied on it for {cut.slots} slots the
+      sort settles by ChEMBL identifier. </>}
+      Filters dim rather than hide.
     </figcaption>
   </figure>;
 }
@@ -1262,14 +1317,9 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
   const [agreement, setAgreement] = useState("all");
   const [measured, setMeasured] = useState("all");
   const [band, setBand] = useState("all");
-  const [grade, setGrade] = useState("all");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "rank", dir: 1 });
   const [openId, setOpenId] = useState("");
   const [mapOpen, setMapOpen] = useState(false);
-
-  const grades = useMemo(
-    () => [...new Set(data.map(item => item.evidenceGrade))].sort(),
-    [data]);
 
   const bandTest = (BANDS.find(item => item.key === band) ?? BANDS[0]).test;
 
@@ -1283,7 +1333,6 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
       if (agreement === "agree" && !agrees) return false;
       if (agreement === "disagree" && agrees) return false;
       if (measured !== "all" && item.label !== measured) return false;
-      if (grade !== "all" && item.evidenceGrade !== grade) return false;
       if (needle && !(
         item.id.toLowerCase().includes(needle) ||
         item.smiles.toLowerCase().includes(needle) ||
@@ -1307,7 +1356,7 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
     };
     // Rank is the stable fallback so equal keys never reorder arbitrarily.
     return rows.sort((a, b) => compare(a, b) * sort.dir || a.rank - b.rank);
-  }, [data, query, outcome, agreement, measured, grade, sort, bandTest]);
+  }, [data, query, outcome, agreement, measured, sort, bandTest]);
 
   const shownIds = useMemo(() => new Set(filtered.map(item => item.id)), [filtered]);
 
@@ -1319,10 +1368,10 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
 
   const reset = () => {
     setQuery(""); setOutcome("all"); setAgreement("all");
-    setMeasured("all"); setBand("all"); setGrade("all");
+    setMeasured("all"); setBand("all");
   };
   const filtersOn = query !== "" || outcome !== "all" || agreement !== "all"
-    || measured !== "all" || band !== "all" || grade !== "all";
+    || measured !== "all" || band !== "all";
 
   return <main className="bench">
     <div className="bench-head">
@@ -1343,12 +1392,8 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
 
     <p className="bench-note">
       Every held-out compound, with its measured IC50, the frozen model's score
-      and prediction, its closest training compound, and links to the ChEMBL
-      compound, assay and source-publication records behind each label. Filter
-      and sort, then export exactly what you see. To score compounds of your
-      own, run <code>src/egfrank/predict_l858r.py --input candidates.csv</code>{" "}
-      locally against the saved model; the browser does not compute
-      fingerprints.
+      and prediction, and the ChEMBL records behind each label. Filter and
+      sort, then export exactly what you see.
     </p>
 
     <div className="controls">
@@ -1389,15 +1434,6 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
           </option>)}
         </select>
       </label>
-      <label className="control">
-        <span>Evidence</span>
-        <select value={grade} onChange={event => setGrade(event.target.value)}>
-          <option value="all">all</option>
-          {grades.map(item => <option key={item} value={item}>
-            grade {item} ({data.filter(row => row.evidenceGrade === item).length})
-          </option>)}
-        </select>
-      </label>
     </div>
 
     <div className="result-bar">
@@ -1434,7 +1470,6 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
                     <i aria-hidden="true">{sort.key === key ? (sort.dir === 1 ? "▲" : "▼") : "·"}</i>
                   </button>
                 </th>)}
-              <th scope="col">Provenance</th>
             </tr>
           </thead>
           {filtered.map(candidate => <CompoundRow key={candidate.id}
@@ -1442,13 +1477,14 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
         </table>}
 
     <p className="bench-foot">
-      Labels follow the project's activity rule: a compound counts as active
-      only when every eligible IC50 measurement was at or below 1,000 nM.{" "}
+      A compound counts as active only when every eligible IC50 measurement
+      was at or below 1,000 nM, and{" "}
       {data.filter(item => item.evidenceGrade === "C").length} of {summary.total}{" "}
-      compounds carry evidence grade C, so most labels rest on a single
-      eligible measurement — follow the document link before relying on one.
-      Scores are the model's activity estimates and are not calibrated
-      probabilities.
+      labels here rest on a single measurement — open a row and follow the
+      source before relying on one. Scores are activity estimates, not
+      calibrated probabilities. To score compounds of your own, run{" "}
+      <code>src/egfrank/predict_l858r.py --input candidates.csv</code> against
+      the saved model; the browser does not compute fingerprints.
     </p>
   </main>;
 }
@@ -1480,14 +1516,7 @@ function CompoundRow({ candidate, open, setOpen }: {
           </div>
         </div>
       </td>
-      <td className="numeric">
-        <div className="score-cell">
-          <span className="value">{candidate.score.toFixed(2)}</span>
-          <span className="track" aria-hidden="true">
-            <i style={{ width: `${candidate.score * 100}%` }} />
-          </span>
-        </div>
-      </td>
+      <td className="numeric mono-cell">{candidate.score.toFixed(2)}</td>
       <td className="numeric">
         <span className="neighbour">{candidate.nearest.similarity.toFixed(2)}</span>
         {disagrees && <span className="flag">vs lookup</span>}
@@ -1502,18 +1531,10 @@ function CompoundRow({ candidate, open, setOpen }: {
           {!correct && <i aria-label="model was wrong"> wrong</i>}
         </span>
       </td>
-      <td>
-        <span className="prov-links">
-          <a href={chemblUrl("compound", candidate.id)} target="_blank" rel="noreferrer">
-            compound ↗
-          </a>
-          <ChemblLinks kind="document" ids={candidate.documentIds} />
-        </span>
-      </td>
     </tr>
 
     {open && <tr className="detail-row">
-      <td colSpan={8}>
+      <td colSpan={7}>
         <div className="detail-panel">
           <dl>
             <dt>Measured</dt>
