@@ -1,6 +1,6 @@
 import argparse
 import json
-import shutil
+
 from pathlib import Path
 
 import joblib
@@ -58,7 +58,14 @@ def main():
     distance = 1 - overlap / (total[:, None] + total - overlap)
     coords = TSNE(metric="precomputed", init="random", random_state=42,
                   perplexity=15).fit_transform(distance.copy())
-    coords = (coords - coords.min(axis=0)) / np.ptp(coords, axis=0)
+    # One divisor for both axes, then centre the shorter one. Normalising each
+    # axis to 0..1 separately stretched the layout to fill a square: this run
+    # spans 25.8 by 11.9, so the short axis was being inflated 2.17x. The
+    # distances here are already not chemical distances, but there is no reason
+    # for the picture to misreport its own shape on top of that.
+    coords = coords - coords.min(axis=0)
+    coords = coords / np.ptp(coords, axis=0).max()
+    coords = coords + (1 - np.ptp(coords, axis=0)) / 2
     np.fill_diagonal(distance, np.inf)
     training_overlap = bits @ training_bits.T
     training_totals = training_bits.sum(axis=1)
@@ -66,10 +73,14 @@ def main():
         total[:, None] + training_totals - training_overlap
     )
     # Rebuilt from scratch each run, so a renamed or dropped compound cannot
-    # leave an orphaned depiction behind for the register to link to.
+    # leave an orphaned depiction behind for the register to link to. The old
+    # files go individually rather than with the directory: a dev server
+    # watching public/ holds the directory open on Windows, and rmtree fails
+    # there without raising when ignore_errors is set.
     structures = root / "frontend/public/data" / STRUCTURE_DIR
-    shutil.rmtree(structures, ignore_errors=True)
-    structures.mkdir(parents=True)
+    structures.mkdir(parents=True, exist_ok=True)
+    for stale in structures.glob("*.svg"):
+        stale.unlink()
 
     compounds = []
     for i, (compound_id, row) in enumerate(rows.iterrows()):

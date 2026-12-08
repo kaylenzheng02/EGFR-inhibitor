@@ -89,18 +89,25 @@ describe("enrich", () => {
     }
   });
 
-  it("keeps the t-SNE layout coordinates normalised to the unit square", () => {
-    for (const row of rows) {
-      expect(row.x).toBeGreaterThanOrEqual(0);
-      expect(row.x).toBeLessThanOrEqual(1);
-      expect(row.y).toBeGreaterThanOrEqual(0);
-      expect(row.y).toBeLessThanOrEqual(1);
+  it("scales the layout coordinates without distorting their shape", () => {
+    const xs = rows.map(row => row.x), ys = rows.map(row => row.y);
+    for (const value of [...xs, ...ys]) {
+      expect(value).toBeGreaterThanOrEqual(0);
+      expect(value).toBeLessThanOrEqual(1);
     }
-    // Min-max normalisation, so both axes must actually touch 0 and 1.
-    expect(Math.min(...rows.map(row => row.x))).toBe(0);
-    expect(Math.max(...rows.map(row => row.x))).toBe(1);
-    expect(Math.min(...rows.map(row => row.y))).toBe(0);
-    expect(Math.max(...rows.map(row => row.y))).toBe(1);
+    /* One divisor for both axes: the longer fills 0..1 and the shorter keeps
+       its true proportion, centred. Normalising each axis to 0..1 separately
+       made both spans 1, which inflated the short axis by 2.17x — the layout
+       misreporting its own shape on top of already not being a measurement. */
+    const spanX = Math.max(...xs) - Math.min(...xs);
+    const spanY = Math.max(...ys) - Math.min(...ys);
+    // Six places, not more: t-SNE returns float32, so the centring is only
+    // exact to about 3e-8. That is nine orders of magnitude below anything
+    // that would show as distortion.
+    expect(Math.max(spanX, spanY)).toBeCloseTo(1, 6);
+    expect(Math.min(spanX, spanY)).toBeLessThan(0.99);
+    const short = spanX < spanY ? xs : ys;
+    expect(Math.min(...short) + Math.max(...short)).toBeCloseTo(1, 6);
   });
 });
 
