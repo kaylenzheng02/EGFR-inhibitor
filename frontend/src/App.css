@@ -109,12 +109,6 @@
 .notice p { margin: 0 0 0.6rem; font-size: var(--t2); color: var(--muted); }
 .notice p:last-child { margin-bottom: 0; }
 .notice b { color: var(--ink); font-weight: 600; }
-.notice-link a {
-  font-family: var(--mono); font-size: var(--t2);
-  color: var(--accent); text-decoration: none;
-}
-.notice-link a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
-
 /* Marks the point in a section where measurement stops and scenario begins.
    Mono and faint, like a running head, because it is apparatus and not an
    argument — but it sits in the text flow so it cannot be skipped. */

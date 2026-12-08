@@ -123,6 +123,16 @@ To rebuild the labels, run `src/egfrank/review_assays.py` with the project Pytho
 
 The React app has three parts, deliberately built differently.
 
+**The argument.** `/` is the project itself, not a landing page. It states the
+measured result — the model beats a constant guess by two compounds out of 66 —
+diagnoses the measurement record rather than the model as the binding
+constraint, and then sets out two 2040 scenarios that differ only in whether
+that record stops recording conclusions and starts recording experiments. A
+notice near the top marks where measurement stops, and each speculative section
+is labelled in the text, because a study about overclaiming does not get to
+extrapolate quietly. The longer versions of the scenarios live in
+[`docs/worldbuilding`](docs/worldbuilding/).
+
 **The paper.** `/findings` and `/method` read as a short working paper: a reading
 measure, numbered sections, and three figures with captions. Figure 1 puts the
 random forest on the same axis as the two baselines it has to beat, Figure 2
@@ -132,13 +142,6 @@ the 26,600-record ChEMBL snapshot through assay review, dataset validation,
 scaffold-grouped splitting, training, and evaluation. The pages label the result
 a retrospective benchmark, so it is not mistaken for a prospective candidate
 library.
-
-**The scenarios.** `/futures` is the speculative half, and is marked as such on
-the page. It restates the measured diagnosis, then sets out two 2040 scenarios
-that differ only in whether the measurement record stops being a record of what
-got published. It is kept on its own route so speculation never appears inside
-the findings. The longer versions live in
-[`docs/worldbuilding`](docs/worldbuilding/).
 
 **The workspace.** `/data` is an application rather than something to read: all
 66 held-out L858R compounds in one sortable table, filterable by predicted

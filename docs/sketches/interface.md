@@ -5,6 +5,13 @@ someone check it against the data. Trying to do both in one layout produced a
 page that read like marketing and worked like nothing, so the two were split by
 route and given different measures.
 
+The overview at `/` is the first of the two: it carries the project's whole
+argument, measurement and scenarios together, with the point where measurement
+stops marked in the text. The scenarios briefly lived on a `/futures` route of
+their own, which was the wrong call — the near-future question is the project,
+not an appendix to it, so putting it one click away buried the thing a reader
+came for. That route now redirects to `/`.
+
 They share one design system — IBM Plex Serif for prose, IBM Plex Mono for every
 measured value, three colours, one radius, six type steps — so they still look
 like one project.

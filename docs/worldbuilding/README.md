@@ -28,11 +28,14 @@ the error the benchmark was built to detect.
 
 Interface and pipeline sketches live in [`../sketches`](../sketches).
 
+A condensed version of both documents is the frontend's overview page, which is
+the project's primary statement rather than an introduction to it.
+
 ## How this connects to the code
 
 The benchmark is the evidence base, not an illustration. Each bottleneck in
 [bottlenecks.md](bottlenecks.md) names the script that measures it and the
 report it writes, so a reader can regenerate the number rather than take it on
-trust. The frontend's `/findings` page argues the same case for a general
-reader; this folder is where the argument is allowed to extend past what was
-measured, under a label.
+trust. The frontend's `/findings` and `/method` pages report those measurements
+in full; this folder is the long form of the argument the overview makes, and
+where it is allowed to extend past what was measured, under a label.
