@@ -61,6 +61,47 @@ describe("enrich", () => {
       expect(row.tieCount).toBe(sharing.length);
     }
   });
+
+  /* The compound map resolves each `neighbors` entry through exportIndex. If
+     that ever drifted from the file's own order the graph would still draw,
+     just wired to the wrong compounds — a wrong picture with no error. */
+  it("keeps exportIndex pointing at the compound the export has there", () => {
+    expect(rows).toHaveLength(candidates.length);
+    for (const row of rows) {
+      expect(candidates[row.exportIndex].id).toBe(row.id);
+    }
+    expect(new Set(rows.map(row => row.exportIndex)).size).toBe(rows.length);
+  });
+
+  it("resolves every neighbour index to a different compound in the set", () => {
+    const byExportIndex = new Map(rows.map(row => [row.exportIndex, row]));
+    for (const row of rows) {
+      expect(row.neighbors).toHaveLength(4);
+      expect(row.neighborSimilarities).toHaveLength(4);
+      for (const index of row.neighbors) {
+        const other = byExportIndex.get(index);
+        expect(other).toBeDefined();
+        expect(other?.id).not.toBe(row.id);
+      }
+      // export_map.py sorts neighbours by ascending distance.
+      expect([...row.neighborSimilarities])
+        .toEqual([...row.neighborSimilarities].sort((a, b) => b - a));
+    }
+  });
+
+  it("keeps the t-SNE layout coordinates normalised to the unit square", () => {
+    for (const row of rows) {
+      expect(row.x).toBeGreaterThanOrEqual(0);
+      expect(row.x).toBeLessThanOrEqual(1);
+      expect(row.y).toBeGreaterThanOrEqual(0);
+      expect(row.y).toBeLessThanOrEqual(1);
+    }
+    // Min-max normalisation, so both axes must actually touch 0 and 1.
+    expect(Math.min(...rows.map(row => row.x))).toBe(0);
+    expect(Math.max(...rows.map(row => row.x))).toBe(1);
+    expect(Math.min(...rows.map(row => row.y))).toBe(0);
+    expect(Math.max(...rows.map(row => row.y))).toBe(1);
+  });
 });
 
 describe("the three baselines", () => {

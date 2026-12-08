@@ -13,6 +13,10 @@ export type Enriched = Candidate & {
   nearest: TrainingAnalogue;
   tieCount: number;
   rank: number;
+  /** Position in the export file, which is what `neighbors` indexes into.
+   *  `rank` is not: enrich sorts by score, so resolving a neighbour through
+   *  rank would silently link the map to the wrong compounds. */
+  exportIndex: number;
 };
 
 /** Distance bands, matching src/egfrank/analyze_distance.py. */
@@ -50,14 +54,18 @@ export function enrich(data: Candidate[]): Enriched[] {
     const key = candidate.score.toFixed(2);
     tally.set(key, (tally.get(key) ?? 0) + 1);
   }
-  return [...data]
-    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
-    .map((candidate, index) => ({
+  return data
+    .map((candidate, exportIndex) => ({ candidate, exportIndex }))
+    .sort((a, b) =>
+      b.candidate.score - a.candidate.score
+      || a.candidate.id.localeCompare(b.candidate.id))
+    .map(({ candidate, exportIndex }, index) => ({
       ...candidate,
       // export_map.py writes analogues in descending similarity order.
       nearest: candidate.trainingAnalogues[0],
       tieCount: tally.get(candidate.score.toFixed(2)) ?? 1,
       rank: index + 1,
+      exportIndex,
     }));
 }
 
