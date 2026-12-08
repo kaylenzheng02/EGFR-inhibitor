@@ -247,6 +247,7 @@ function Shell() {
       <nav aria-label="Main navigation">
         <NavLink to="/findings">Findings</NavLink>
         <NavLink to="/method">Method</NavLink>
+        <NavLink to="/futures">Futures</NavLink>
         <NavLink to="/data">Data</NavLink>
       </nav>
     </header>
@@ -267,6 +268,7 @@ function Shell() {
           <Route path="/" element={<HomePage summary={summary} />} />
           <Route path="/findings" element={<FindingsPage data={data} summary={summary} />} />
           <Route path="/method" element={<MethodPage summary={summary} />} />
+          <Route path="/futures" element={<FuturesPage summary={summary} />} />
           <Route path="/data" element={<DataPage data={data} summary={summary} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>}
@@ -300,6 +302,25 @@ function HomePage({ summary }: { summary: Summary }) {
       is those <N accent>{margin}</N> compounds.
     </p>
 
+    {/* The framing belongs above the fold rather than behind a modal: a gate
+        would be the one thing a reader has to dismiss before seeing what the
+        project measured, and it would hide the premise from anyone who lands
+        on a deep link. */}
+    <div className="notice">
+      <p>
+        <b>This is a near-future study, in two parts.</b> The benchmark below is
+        real and reproducible: published ChEMBL measurements, a model trained
+        and frozen before the test set was touched, every number regenerable
+        from this repository. The second part asks what that measured result
+        implies about a world that expects computational models to carry drug
+        discovery — and keeps the speculation on its own page, labelled, instead
+        of smuggling it into the findings.
+      </p>
+      <p className="notice-link">
+        <NavLink to="/futures">Read the scenarios →</NavLink>
+      </p>
+    </div>
+
     <p>
       That is the result this project reports. A model trained on 2,048-bit
       Morgan fingerprints of <N>263</N> compounds, selected by grouped
@@ -332,20 +353,24 @@ function HomePage({ summary }: { summary: Summary }) {
       most need them not to.
     </p>
 
-    <SectionMark ordinal="→" title="Two ways in" />
+    <SectionMark ordinal="→" title="Three ways in" />
     <p>
       <strong>Findings and Method</strong> report the measurements and how they
       were produced, with the figures and the limits of each claim.{" "}
-      <strong>Data</strong> is the working half: all {summary.total} held-out
-      compounds, sortable and filterable, with every ChEMBL compound, assay and
-      source-publication identifier linked, and a CSV export of whatever you
-      have filtered to. Start there if you want to check a specific compound
-      rather than read the argument.
+      <strong>Futures</strong> is the speculative half: two 2040 scenarios that
+      differ only in whether the measurement record stops being a record of what
+      got published, and why the margin above is the thing that decides between
+      them. <strong>Data</strong> is the working half: all {summary.total}{" "}
+      held-out compounds, sortable and filterable, with every ChEMBL compound,
+      assay and source-publication identifier linked, and a CSV export of
+      whatever you have filtered to. Start there if you want to check a specific
+      compound rather than read the argument.
     </p>
 
     <nav className="read-on" aria-label="Continue">
       <NavLink to="/findings">Findings →</NavLink>
       <NavLink to="/method">Method →</NavLink>
+      <NavLink to="/futures">Futures →</NavLink>
       <NavLink to="/data">Data →</NavLink>
       <a href="https://github.com/kaylenzheng02/EGFR-inhibitor"
         target="_blank" rel="noreferrer">Source ↗</a>
@@ -1063,6 +1088,187 @@ function MethodPage({ summary }: { summary: Summary }) {
         href={`${import.meta.env.BASE_URL}methodology.md`} download>
         Full methodology (Markdown) ↓
       </a>
+    </nav>
+  </main>;
+}
+
+/* === Futures (paper half) =================================================
+   The forward-looking half of the project. It is kept on its own route, and
+   every speculative passage is marked, because the measured finding here is
+   about overclaiming: extrapolating confidently from an 87.9% that a constant
+   guess nearly matches would reproduce the exact error the benchmark exists to
+   detect. The rule is stated to the reader rather than assumed.
+   ========================================================================= */
+
+function FuturesPage({ summary }: { summary: Summary }) {
+  const margin = summary.model - summary.majority;
+  return <main className="paper">
+    <p className="running-head">
+      EGFRank · Near-future scenarios · Speculative
+    </p>
+    <h1>Two futures, 2040</h1>
+
+    <p className="lede">
+      Both of these worlds assume models keep improving. They differ in one
+      thing only: whether the record those models learn from stops being a
+      record of what got published.
+    </p>
+
+    <div className="notice">
+      <p>
+        <b>Where the measurement stops.</b> Everything on the Findings and
+        Method pages is measured and reproducible from this repository. This
+        page is not. It is two scenarios built on one question, and either could
+        be wrong. Passages that extend past the evidence are marked{" "}
+        <i>speculative</i>.
+      </p>
+    </div>
+
+    <SectionMark ordinal="01" title="The diagnosis they share" id="diagnosis" />
+
+    <p>
+      On <N>{summary.total}</N> held-out compounds the random forest is correct{" "}
+      <N>{summary.model}</N> times against <N>{summary.majority}</N> for
+      predicting “active” for everything — a margin of{" "}
+      <N accent>{margin}</N> compounds. It gives those {summary.total}{" "}
+      compounds only <N>{summary.distinctScores}</N> distinct scores, leaving{" "}
+      <N>{summary.tied}</N> of them tied with something else. Its accuracy is
+      highest where the held-out chemistry is closest to the training set, and
+      the median held-out compound sits at <N>{summary.medianNearest.toFixed(3)}</N>{" "}
+      Tanimoto similarity to a compound the model has already seen.
+    </p>
+
+    <p>
+      The explanation that fits all three is not an architectural one. The model
+      learned from a literature that publishes what worked:{" "}
+      <N>{summary.activeTotal}</N> of the {summary.total} held-out compounds are
+      active, <N>{summary.inactiveRecall}</N> of {summary.inactiveTotal}{" "}
+      inactives are identified correctly, and{" "}
+      <N>{summary.falseActive}</N> of the <N>{summary.errors}</N> errors are
+      inactive compounds called active. A classifier cannot locate a boundary it
+      has only seen one side of.
+    </p>
+
+    <p>
+      So the binding constraint is the measurement record — its coverage, its
+      balance, and the fact that it records conclusions rather than experiments.
+      That is the hinge the two scenarios turn on.
+    </p>
+
+    <SectionMark ordinal="02" title="Future A — the paper mill" id="future-a" />
+
+    <p className="speculative-mark">Speculative from here.</p>
+
+    <p>
+      The record stays a publication record. Models get much better at the task
+      they are actually set, which is predicting what a paper would report.
+      Benchmark accuracy climbs past 95% and keeps climbing, validated the way
+      it is now: a held-out slice of a public database, with no baseline printed
+      beside it.
+    </p>
+
+    <p>
+      Because accuracy tracks distance from training data, the systems become
+      superb at proposing analogues of known actives. Virtual libraries reach
+      billions of compounds that are all near neighbours of published
+      chemistry. Scaffold novelty is reported; chemical novelty is not
+      measured. False positives — the error this model already makes{" "}
+      {summary.falseActive} times out of {summary.errors} — become the operating
+      cost of the pipeline, absorbed quietly, never published, and therefore
+      absent from the next model's training data. The loop closes on itself.
+    </p>
+
+    <p>
+      Ties do not disappear in this future; they become invisible. A ranked list
+      with scores to four decimal places looks decisive, and nothing in the
+      interface tells a chemist that seven of its entries are one
+      undifferentiated group ordered by identifier. This is not a collapse. It
+      is a plateau that reads as progress, and it is the default — it needs no
+      one to make a mistake, only for reporting practice to stay as it is.
+    </p>
+
+    <SectionMark ordinal="03"
+      title="Future B — the negative-results commons" id="future-b" />
+
+    <p className="speculative-mark">Speculative from here.</p>
+
+    <p>
+      The change is institutional, not architectural. Assay results are
+      deposited whether or not the compound worked, because funders and journals
+      require measurements rather than conclusions, and because automated assay
+      platforms make recording a negative result cost about what a positive one
+      costs.
+    </p>
+
+    <p>
+      Models then see inactives in something like their true proportion instead
+      of {summary.inactiveTotal} out of {summary.total}, and the majority-class
+      baseline stops being competitive — which is the first real sign a model is
+      doing work. Replication becomes ordinary, so label noise can be estimated
+      rather than assumed, which puts a measurable ceiling on benchmark accuracy
+      and ends the race past it. With the density of measurement known across
+      chemical space, the useful output stops being a rank and becomes a pair: a
+      prediction, and the distance to the nearest evidence supporting it. The
+      failure mode this project had to go looking for becomes a displayed
+      quantity.
+    </p>
+
+    <p>
+      The hard part of Future B is not modelling. It is that negative results
+      earn their authors nothing, and the work of depositing them falls on the
+      people who gain least from it.
+    </p>
+
+    <SectionMark ordinal="04" title="What separates them" id="separation" />
+
+    <table className="data-table wide">
+      <caption><b>Table 1</b> The two scenarios, compared on the terms the
+        measurements make available. Speculative.</caption>
+      <thead>
+        <tr>
+          <th scope="col"></th>
+          <th scope="col">Future A</th>
+          <th scope="col">Future B</th>
+        </tr>
+      </thead>
+      <tbody>
+        {[
+          ["What the model learns", "What gets published", "What was measured"],
+          ["Majority baseline", "Still competitive", "Left behind"],
+          ["Model's best region", "Near known chemistry", "Known, and reported"],
+          ["Primary output", "A ranked list", "A prediction and its evidence distance"],
+          ["Cost of a false positive", "Absorbed, unpublished", "Measured, fed back"],
+          ["What limits progress", "Reporting practice", "Assay throughput"],
+        ].map(([label, a, b]) => <tr key={label}>
+          <th scope="row">{label}</th>
+          <td>{a}</td>
+          <td>{b}</td>
+        </tr>)}
+      </tbody>
+    </table>
+
+    <p>
+      Nothing in that table is a breakthrough. The two futures are separated by
+      whether a baseline gets printed next to a result, which is a choice about
+      reporting — and the one thing a project working with {summary.total}{" "}
+      compounds can actually demonstrate.
+    </p>
+
+    <SectionMark ordinal="05" title="Where this project sits" id="position" />
+
+    <p>
+      EGFRank is a small instance of the second discipline applied backwards. It
+      reports the baselines beside the result, publishes the ties instead of
+      hiding them behind decimal places, measures accuracy against distance from
+      the training set, grades the evidence behind every label, and says in the
+      interface that the benchmark is retrospective. None of that improves the
+      model. All of it is what would have to be unremarkable for Future B to be
+      the one that happens.
+    </p>
+
+    <nav className="read-on" aria-label="Continue">
+      <NavLink to="/findings">What was measured →</NavLink>
+      <NavLink to="/data">Work with the data →</NavLink>
     </nav>
   </main>;
 }
