@@ -24,6 +24,32 @@ import "./App.css";
 /* The derivations the pages depend on live in analysis.ts, which has no React
    and no DOM so analysis.test.ts can run them against the real export. */
 
+/** The mark is Figure 1 at 18px: the three baselines as bars on one scale,
+ *  the model's in accent. They come out almost the same length, which is the
+ *  entire finding — so the logo states the result rather than the field it
+ *  belongs to. The hexagon it replaced looked like a specific skeletal
+ *  structure but was not one, and the dataset has no representative molecule
+ *  to draw anyway: 31 distinct Murcko scaffolds across the 66 held-out
+ *  compounds, the largest group only 12.
+ *
+ *  The lengths are derived from the export, for the same reason every other
+ *  number on the site is. The scale is zero-based, which is why the bars come
+ *  out nearly equal; a truncated axis would exaggerate the margin here
+ *  exactly as it would in Figure 1, and the figure refuses to. The literals
+ *  are only for the moment before the data loads. */
+function Wordmark({ summary }: { summary: Summary | null }) {
+  const values = summary
+    ? [summary.majority, summary.lookup, summary.model]
+    : [56, 55, 58];
+  const longest = Math.max(...values);
+  return <svg viewBox="0 0 32 32" aria-hidden="true">
+    {values.map((value, index) => <rect key={index}
+      className={index === values.length - 1 ? "bar is-model" : "bar"}
+      x="3" y={3 + index * 10} height="6" rx="0.5"
+      width={(value / longest) * 26} />)}
+  </svg>;
+}
+
 /** A measured value inside prose, set in mono so it reads as data. */
 function N({ children, accent }: { children: React.ReactNode; accent?: boolean }) {
   return <span className={accent ? "num accent" : "num"}>{children}</span>;
@@ -236,12 +262,7 @@ function Shell() {
   return <div className="site-shell">
     <header className="masthead">
       <NavLink className="wordmark" to="/" aria-label="EGFRank home">
-        <svg viewBox="0 0 64 32" aria-hidden="true">
-          <path d="M8 16 16 3h16l8 13-8 13H16L8 16Zm32 0h12l6-10M52 16l6 10" />
-          <circle cx="8" cy="16" r="2.5" />
-          <circle cx="58" cy="6" r="2.5" />
-          <circle cx="58" cy="26" r="2.5" />
-        </svg>
+        <Wordmark summary={summary} />
         EGFRank
       </NavLink>
       <nav aria-label="Main navigation">

@@ -26,9 +26,12 @@
   font-size: var(--t4); font-weight: 600;
   letter-spacing: -0.01em; color: var(--ink); text-decoration: none;
 }
-.masthead .wordmark svg { width: 1.4rem; height: auto; align-self: center; }
-.masthead .wordmark svg path { fill: none; stroke: var(--accent); stroke-width: 2.4; }
-.masthead .wordmark svg circle { fill: var(--accent); }
+.masthead .wordmark svg { width: 1.15rem; height: auto; align-self: center; }
+/* The two baselines sit back; only the model's bar takes the accent, so the
+   mark reads as "these three are the same length" rather than as three
+   equal-weight rules. */
+.masthead .wordmark svg .bar { fill: var(--rule-firm); }
+.masthead .wordmark svg .bar.is-model { fill: var(--accent); }
 
 .masthead nav { display: flex; gap: 1.5rem; }
 .masthead nav a {
