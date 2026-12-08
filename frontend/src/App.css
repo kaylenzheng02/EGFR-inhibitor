@@ -200,10 +200,11 @@
 }
 
 /* Chart text sizes are viewBox USER UNITS, not screen pixels: they scale with
-   the SVG. The charts are drawn 640 units wide and render in the text measure
-   (about 680px), so one unit is close to one pixel. Narrow viewports shrink
-   that ratio, so the sizes are raised there to compensate — see the media
-   query at the end of this file. */
+   the SVG. All three charts share one 640x200 frame (see FIG in App.tsx) and
+   render in the 38rem text measure, about 608px, so one unit is close to one
+   pixel and the sizes below are consistent between figures. Narrow viewports
+   shrink that ratio, so the sizes are raised there to compensate — see the
+   media query at the end of this file. */
 .chart-label, .chart-value, .chart-axis {
   font-family: var(--mono); font-size: 11px; fill: var(--muted);
 }
