@@ -50,7 +50,7 @@ To rebuild the labels, run `src/egfrank/review_assays.py` with the project Pytho
 
 ## Explore the data
 
-The React app opens with a plain-language explanation of the verified L858R benchmark and a Python-generated 3D ASCII rotation of a real ranked compound. It shows real RDKit structure depictions, explains model scores and historical lab outcomes, lets a visitor inspect the closest training analogues, and builds an understandable twelve-compound example list. A Research process section traces the work from the 26,600-record ChEMBL snapshot through assay review, dataset validation, leakage-safe splitting, training, and evaluation. Scientific metadata stays behind an optional details control, and the interface labels the results as a retrospective benchmark so they are not confused with a prospective candidate library. From the repository root:
+The React app opens with a plain-language explanation of the verified L858R benchmark and the MIT-licensed ASCII Magic transverse/longitudinal science animation. It shows real RDKit structure depictions, explains model scores and historical lab outcomes, lets a visitor inspect the closest training analogues, and builds an understandable twelve-compound example list. A Research process section traces the work from the 26,600-record ChEMBL snapshot through assay review, dataset validation, leakage-safe splitting, training, and evaluation. Scientific metadata stays behind an optional details control, and the interface labels the results as a retrospective benchmark so they are not confused with a prospective candidate library. From the repository root:
 
 ```powershell
 cd frontend
@@ -61,8 +61,6 @@ npm.cmd run dev
 Open the local URL printed by Vite. To refresh the pilot from `data/raw/egfr_sample.csv`, run `src/egfrank/preprocess.py` with the project Python interpreter from the repository root. It screens measurements and calculates `pIC50 = 9 - log10(IC50 in nM)`.
 
 [`src/egfrank/export_map.py`](src/egfrank/export_map.py) writes frontend-ready held-out compounds, model scores, experimental evidence, molecular structure SVGs, map coordinates, and nearest training analogues. Regenerate the L858R export after retraining with `python src/egfrank/export_map.py --target L858R`. The earlier general-EGFR export remains available with the default target.
-
-[`src/egfrank/export_hero_molecule.py`](src/egfrank/export_hero_molecule.py) generates a seeded RDKit 3D conformer for a real ranked L858R compound and exports 48 pre-rendered ASCII rotation frames for the home-page background. Run it after changing the representative compound.
 
 The next milestone is a variant-specific model. The first fixed target is **single-mutant EGFR L858R biochemical inhibition**, using exact IC50 measurements and the existing 1,000 nM activity cutoff. L858R/T790M and every other mutation combination remain separate prediction targets. The [target specification](docs/research/l858r-target-spec.md) defines the endpoint, eligibility rules, exclusions, labeling rule, and modeling gate. [`src/egfrank/review_mutant_assays.py`](src/egfrank/review_mutant_assays.py) is the current automated screen; its L858R assay decisions must be audited before model training.
 
