@@ -75,10 +75,13 @@ def main():
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
 
-    web_output = ROOT / "frontend" / "public" / "data" / "egfr_sample.json"
+    # This sat in frontend/public/data, so it shipped in every production
+    # build. The pilot dashboard that fetched it is gone; the JSON is kept
+    # beside the other pipeline outputs as the record of that pilot.
+    json_output = ROOT / "data" / "processed" / "egfr_sample.json"
     write_if_changed(output, result.to_csv(index=False))
-    write_if_changed(web_output, result.to_json(orient="records", double_precision=15))
-    print(f"Website data ready: {web_output}")
+    write_if_changed(json_output, result.to_json(orient="records", double_precision=15))
+    print(f"Pilot JSON ready: {json_output}")
 
     print("Total measurements:", len(df))
     print("Unique compounds:", df["molecule_chembl_id"].nunique())
