@@ -109,6 +109,21 @@
       }
     }
   ],
+  "strongest_inactive_split": {
+    "threshold": 0.7,
+    "fisher_p": 0.03333333333333333,
+    "below": {
+      "correct": 0,
+      "total": 6
+    },
+    "at_or_above": {
+      "correct": 3,
+      "total": 4
+    },
+    "active_p_at_same_threshold": "0.304",
+    "bonferroni_p": 0.1,
+    "splits_tested": 3
+  },
   "score_resolution": {
     "distinct_scores_2dp": 27,
     "largest_tie": 7,

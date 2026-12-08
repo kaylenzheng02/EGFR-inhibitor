@@ -9,6 +9,7 @@ and transferring the label of the single nearest training compound.
 
 Read-only with respect to the model and the frozen split. Nothing is retrained.
 """
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -27,6 +28,24 @@ ROOT = Path(__file__).resolve().parents[2]
 # Nearest-neighbour Tanimoto bands. Below roughly 0.4 two ECFP4 fingerprints
 # share little substructure, so the upper bands are the near-analogue regime.
 BANDS = [(0.0, 0.4), (0.4, 0.55), (0.55, 0.7), (0.7, 1.0)]
+
+# The L858R model was selected through a recorded, checksummed process. The
+# earlier general-EGFR model was not, so its run cannot verify provenance and
+# says so in the report rather than implying the same guarantees.
+TARGETS = {
+    "L858R": {
+        "name": "single-mutant EGFR L858R",
+        "model": "models/egfr_L858R_random_forest.joblib",
+        "selection": "docs/research/l858r-training-validation.json",
+        "slug": "l858r",
+    },
+    "general": {
+        "name": "general EGFR",
+        "model": "models/egfr_random_forest.joblib",
+        "selection": None,
+        "slug": "egfr-general",
+    },
+}
 
 
 def tanimoto_matrix(left, right):
@@ -62,15 +81,18 @@ def verify_checksums(selection, model_path):
     return expected
 
 
-def analyze_distance():
-    selection = json.loads(
-        (ROOT / "docs/research/l858r-training-validation.json").read_text()
-    )
-    model_path = ROOT / "models/egfr_L858R_random_forest.joblib"
-    verified = verify_checksums(selection, model_path)
+def analyze_distance(target="L858R"):
+    config = TARGETS[target]
+    model_path = ROOT / config["model"]
+    if config["selection"]:
+        selection = json.loads((ROOT / config["selection"]).read_text())
+        verified = verify_checksums(selection, model_path)
+    else:
+        verified = None
 
-    features, split = load_training_data("L858R")
-    validate_l858r_split(split.reset_index())
+    features, split = load_training_data(target)
+    if target == "L858R":
+        validate_l858r_split(split.reset_index())
     is_test = split["split"].eq("test").to_numpy()
     train_features, test_features = features[~is_test], features[is_test]
     actual = split.loc[is_test, "label"].to_numpy()
@@ -155,6 +177,31 @@ def analyze_distance():
             }
         threshold_tests.append(row)
 
+    # The split with the smallest inactive p value, reported as the minimum of
+    # several tests rather than as a single pre-chosen threshold. Bonferroni
+    # across the splits is stated alongside it in the report.
+    scored = [t for t in threshold_tests if t["inactive"]["fisher_p"] is not None]
+    best = min(scored, key=lambda t: t["inactive"]["fisher_p"]) if scored else None
+    if best is None:
+        headline = {"threshold": float("nan"), "fisher_p": None,
+                    "below": {"correct": 0, "total": 0},
+                    "at_or_above": {"correct": 0, "total": 0},
+                    "active_p_at_same_threshold": "n/a",
+                    "bonferroni_p": None}
+    else:
+        active_p = best["active"]["fisher_p"]
+        headline = {
+            "threshold": best["threshold"],
+            "fisher_p": best["inactive"]["fisher_p"],
+            "below": best["inactive"]["below"],
+            "at_or_above": best["inactive"]["at_or_above"],
+            "active_p_at_same_threshold": (
+                f"{active_p:.3f}" if active_p is not None else "n/a"
+            ),
+            "bonferroni_p": min(1.0, best["inactive"]["fisher_p"] * len(threshold_tests)),
+            "splits_tested": len(threshold_tests),
+        }
+
     unique_scores, score_counts = np.unique(np.round(scores, 2), return_counts=True)
     ties = {
         float(value): int(count)
@@ -163,7 +210,7 @@ def analyze_distance():
     }
 
     result = {
-        "target": "single-mutant EGFR L858R",
+        "target": config["name"],
         "question": "Does held-out accuracy depend on distance from the training set?",
         "verified_sha256": verified,
         "fingerprint": {"type": "ECFP4", "bits": int(features.shape[1])},
@@ -199,6 +246,7 @@ def analyze_distance():
              int((~correct & (actual == "inactive")).sum())],
         ])[1]),
         "threshold_tests": threshold_tests,
+        "strongest_inactive_split": headline,
         "score_resolution": {
             "distinct_scores_2dp": int(len(unique_scores)),
             "largest_tie": int(score_counts.max()),
@@ -209,19 +257,22 @@ def analyze_distance():
     }
 
     folder = ROOT / "docs/research"
-    (folder / "l858r-distance-analysis.json").write_text(
+    (folder / f"{config['slug']}-distance-analysis.json").write_text(
         json.dumps(result, indent=2) + "\n", encoding="utf-8"
     )
 
     overall = result["overall"]
     neighbour_stats = result["nearest_neighbour_similarity"]
     lines = [
-        "# L858R accuracy versus distance from the training set", "",
+        f"# {config['name']}: accuracy versus distance from the training set", "",
         f"The frozen Random Forest scored {result['counts']['test']} held-out compounds "
         f"({result['counts']['test_active']} active, {result['counts']['test_inactive']} inactive).",
         "Each compound is placed by its highest ECFP4 Tanimoto similarity to any of the "
         f"{result['counts']['train']} training compounds.",
-        "Model and input checksums matched the saved training selection report.", "",
+        "Model and input checksums matched the saved training selection report."
+        if verified else
+        "This model predates the checksummed selection process, so its provenance "
+        "is not verified here.", "",
         "## Reference points", "",
         "| Method | Accuracy | Balanced accuracy |",
         "| --- | ---: | ---: |",
@@ -287,11 +338,15 @@ def analyze_distance():
 
     lines.extend([
         "",
-        "The model's recall of active compounds does not depend on distance from "
-        "the training set. Its recall of inactive compounds does: every inactive "
-        "compound whose nearest training neighbour fell below Tanimoto 0.70 was "
-        "predicted active. Outside close structural range of a known inactive, "
-        "the model behaves as a constant active predictor.", "",
+        f"The strongest split for inactive recall is at Tanimoto "
+        f"{headline['threshold']:.2f}: {headline['below']['correct']} of "
+        f"{headline['below']['total']} inactive compounds below it were recalled, "
+        f"against {headline['at_or_above']['correct']} of "
+        f"{headline['at_or_above']['total']} at or above "
+        f"(p = {headline['fisher_p']:.3f}). The equivalent split for active recall "
+        f"gives p = {headline['active_p_at_same_threshold']}."
+        if headline["fisher_p"] is not None else
+        "No split point separated inactive recall by distance.", "",
         f"The gap between the two classes overall is the larger effect "
         f"(p = {result['class_asymmetry_fisher_p']:.2g}).",
     ])
@@ -306,19 +361,30 @@ def analyze_distance():
         "Ranking positions inside a tie are decided by the sort tie-breaker, not by the model.",
         "", "## Limits", "",
         f"Only {result['counts']['test_inactive']} inactive compounds are held out in total, "
-        "so inactive recall moves in ten-percentage-point steps and the per-band intervals "
-        "are wide. The confidence intervals above are Wilson score intervals; bands holding "
+        f"so one inactive error moves inactive recall by "
+        f"{100 / result['counts']['test_inactive']:.1f} percentage points. "
+        "The confidence intervals above are Wilson score intervals; bands holding "
         "a handful of compounds cannot distinguish a real effect from sampling noise.",
-        "The distance result for inactive compounds rests on six compounds below the "
-        "threshold and four at or above it. That is a real signal, not a firm one, and "
-        "three split points were tested rather than one. It needs a larger inactive "
-        "partition to confirm.",
+        f"The distance result for inactive compounds rests on {headline['below']['total']} "
+        f"inactive compounds below Tanimoto {headline['threshold']:.2f} and "
+        f"{headline['at_or_above']['total']} at or above it, and "
+        f"{len(threshold_tests)} split points were tested rather than one. "
+        "A Bonferroni correction across those split points multiplies each p value "
+        f"by {len(threshold_tests)}.",
         "This analysis describes one frozen split and does not retrain or reselect the model.",
         "",
     ])
-    (folder / "l858r-distance-analysis.md").write_text("\n".join(lines), encoding="utf-8")
+    (folder / f"{config['slug']}-distance-analysis.md").write_text(
+        "\n".join(lines), encoding="utf-8"
+    )
     print("\n".join(lines))
 
 
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--target", choices=sorted(TARGETS), default="L858R")
+    analyze_distance(parser.parse_args().target)
+
+
 if __name__ == "__main__":
-    analyze_distance()
+    main()

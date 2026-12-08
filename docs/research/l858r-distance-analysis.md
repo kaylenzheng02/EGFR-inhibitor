@@ -1,4 +1,4 @@
-# L858R accuracy versus distance from the training set
+# single-mutant EGFR L858R: accuracy versus distance from the training set
 
 The frozen Random Forest scored 66 held-out compounds (56 active, 10 inactive).
 Each compound is placed by its highest ECFP4 Tanimoto similarity to any of the 263 training compounds.
@@ -46,7 +46,7 @@ Each band edge is tested as a split point, so the threshold is not selected afte
 | 0.55 | 9/9 → 46/47 | 1.000 | 0/2 → 3/8 | 1.000 |
 | 0.70 | 16/17 → 39/39 | 0.304 | 0/6 → 3/4 | 0.033 |
 
-The model's recall of active compounds does not depend on distance from the training set. Its recall of inactive compounds does: every inactive compound whose nearest training neighbour fell below Tanimoto 0.70 was predicted active. Outside close structural range of a known inactive, the model behaves as a constant active predictor.
+The strongest split for inactive recall is at Tanimoto 0.70: 0 of 6 inactive compounds below it were recalled, against 3 of 4 at or above (p = 0.033). The equivalent split for active recall gives p = 0.304.
 
 The gap between the two classes overall is the larger effect (p = 1.2e-06).
 
@@ -57,6 +57,6 @@ Ranking positions inside a tie are decided by the sort tie-breaker, not by the m
 
 ## Limits
 
-Only 10 inactive compounds are held out in total, so inactive recall moves in ten-percentage-point steps and the per-band intervals are wide. The confidence intervals above are Wilson score intervals; bands holding a handful of compounds cannot distinguish a real effect from sampling noise.
-The distance result for inactive compounds rests on six compounds below the threshold and four at or above it. That is a real signal, not a firm one, and three split points were tested rather than one. It needs a larger inactive partition to confirm.
+Only 10 inactive compounds are held out in total, so one inactive error moves inactive recall by 10.0 percentage points. The confidence intervals above are Wilson score intervals; bands holding a handful of compounds cannot distinguish a real effect from sampling noise.
+The distance result for inactive compounds rests on 6 inactive compounds below Tanimoto 0.70 and 4 at or above it, and 3 split points were tested rather than one. A Bonferroni correction across those split points multiplies each p value by 3.
 This analysis describes one frozen split and does not retrain or reselect the model.
