@@ -835,6 +835,12 @@ function CopyButton({ value, label }: { value: string; label: string }) {
   </button>;
 }
 
+/** Depictions are separate files under public/data/structures rather than
+ *  data URIs in the export, so only the rows on screen fetch one. */
+function structureUrl(file: string) {
+  return `${import.meta.env.BASE_URL}data/${file}`;
+}
+
 function ChemblLinks({ kind, ids }: { kind: "compound" | "assay" | "document"; ids: string[] }) {
   return <span className="id-list">
     {ids.map(id => <a key={id} href={chemblUrl(kind, id)} target="_blank" rel="noreferrer">
@@ -1055,7 +1061,9 @@ function CompoundRow({ candidate, open, setOpen }: {
       <td className="numeric"><span className="rank">{candidate.rank}</span></td>
       <td>
         <div className="identity">
-          <img src={candidate.structure} alt={`Structure depiction of ${candidate.id}`} />
+          <img src={structureUrl(candidate.structure)} width={280} height={180}
+            loading="lazy" decoding="async"
+            alt={`Structure depiction of ${candidate.id}`} />
           <div>
             <button className="row-open" aria-expanded={open}
               onClick={() => setOpen(open ? "" : candidate.id)}>

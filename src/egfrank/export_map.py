@@ -1,6 +1,6 @@
 import argparse
-import base64
 import json
+import shutil
 from pathlib import Path
 
 import joblib
@@ -12,7 +12,18 @@ from sklearn.manifold import TSNE
 from train import load_training_data
 
 
-def structure_data_url(smiles):
+STRUCTURE_DIR = "structures"
+
+
+def write_structure(smiles, compound_id, directory):
+    """Draw one compound and return the filename the browser should request.
+
+    These were base64 data URIs inside the export, which made the depictions
+    97% of a 2 MB JSON file the register could not render until all of it had
+    arrived. As separate files they are fetched only for the rows on screen,
+    cached individually, and compressed by the server - the repeated per-path
+    style attributes RDKit emits are ideal for gzip and terrible for base64.
+    """
     molecule = Chem.MolFromSmiles(smiles)
     if molecule is None:
         raise ValueError(f"Could not render structure: {smiles}")
@@ -22,8 +33,9 @@ def structure_data_url(smiles):
     options.setBackgroundColour((1, 1, 1, 0))
     rdMolDraw2D.PrepareAndDrawMolecule(drawer, molecule)
     drawer.FinishDrawing()
-    payload = base64.b64encode(drawer.GetDrawingText().encode("utf-8")).decode("ascii")
-    return f"data:image/svg+xml;base64,{payload}"
+    name = f"{compound_id}.svg"
+    (directory / name).write_text(drawer.GetDrawingText(), encoding="utf-8")
+    return f"{STRUCTURE_DIR}/{name}"
 
 
 def main():
@@ -53,6 +65,12 @@ def main():
     training_similarity = training_overlap / (
         total[:, None] + training_totals - training_overlap
     )
+    # Rebuilt from scratch each run, so a renamed or dropped compound cannot
+    # leave an orphaned depiction behind for the register to link to.
+    structures = root / "frontend/public/data" / STRUCTURE_DIR
+    shutil.rmtree(structures, ignore_errors=True)
+    structures.mkdir(parents=True)
+
     compounds = []
     for i, (compound_id, row) in enumerate(rows.iterrows()):
         neighbor_indices = np.argsort(distance[i], kind="stable")[:4]
@@ -65,7 +83,7 @@ def main():
             low=float(row.min_ic50_nm),
             high=float(row.max_ic50_nm),
             smiles=row.canonical_smiles,
-            structure=structure_data_url(row.canonical_smiles),
+            structure=write_structure(row.canonical_smiles, compound_id, structures),
             scaffold=row.scaffold,
             evidenceGrade=getattr(row, "evidence_grade", None),
             measurements=int(row.measurements),
