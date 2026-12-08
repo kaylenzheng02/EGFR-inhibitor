@@ -50,22 +50,24 @@
 }
 
 /* Every piece in this library is a fixed character composition: it does not
-   measure its container and does not scale to fit. So the band is sized to the
-   art rather than the art to the band. Circuit Trace is 8 rows by 96 columns,
-   and the shadow DOM sets line-height to 1, so at size 13.5 it occupies
-   exactly 8 * 13.5 = 108px — the whole composition, uncropped, at every
-   viewport width.
+   measure its container and does not scale to fit. Reaction Diffusion is 30
+   rows by 80 columns, which at size 18 renders 867 x 540px — five times the
+   height of the band, so the band shows six of its thirty rows.
 
-   The height is the only reliable dimension. It renders as text, not as a
-   dot canvas, and the width of 96 characters depends on the real advance
-   width of whichever monospace font the shadow DOM resolves — Consolas on
-   Windows, Menlo on macOS — which differ enough that a fixed pixel width
-   would either gap or clip depending on the platform. So it sizes to its own
-   content and the band clips the sides. */
+   Cropping is correct here, and that is the whole reason this piece replaced a
+   labelled diagram. A reaction-diffusion field is continuous and has no
+   composition and no text: any window onto it is a complete view of the same
+   pattern. The wave diagram that used to sit here had a top half, a bottom
+   half and captions, so a 108px window through its middle cut it into
+   nonsense. A field cannot be cropped wrongly, only framed.
+
+   It sizes to its own content rather than to a pixel count, so none of this
+   depends on the arithmetic above staying true if the size attribute
+   changes. */
 .frontispiece ascii-art {
-  position: absolute; top: 0; left: 50%;
-  transform: translateX(-50%);
-  width: max-content; height: 108px;
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content; height: max-content;
   /* The library's own :host rule sets max-width:100%, which would squash the
      character grid on a narrow window and break the alignment the piece
      depends on. The band clips the sides instead. */

@@ -254,12 +254,17 @@ function Shell() {
     {/* Only the reading half gets the frontispiece. The application does not
         spend 108 vertical pixels on decoration. */}
     {pathname !== "/data" && <div className="frontispiece" aria-hidden="true">
-      {/* size 13.5 is not arbitrary: line-height is 1, so 8 rows land on
-          exactly 108px and the whole composition fits the band uncropped.
-          No `look` or `all`, because this piece is line work — rendering its
-          traces as dots would destroy the only thing it draws. `mono` keeps it
-          to one colour so the CSS sets it. */}
-      <ascii-art piece="circuit-trace" size="13.5" speed="0.35" mono />
+      {/* Reaction-diffusion: a chemical pattern-formation field. It contains
+          no text at all — not a single label in the source — so no setting can
+          make words appear, which the two pieces before it could not promise.
+
+          `look="dots"` matters: the piece is drawn in the block shading ramp
+          (shade characters), and the dots look maps that onto round dots, so
+          the texture is gradient rather than blocky. `mono` keeps it one
+          colour for the CSS to set. No `all` is needed, there being no text or
+          line work to convert. At size 18 it renders 867 x 540px, larger than
+          the band on purpose — see the crop note in App.css. */}
+      <ascii-art piece="reaction-diffusion" look="dots" size="18" speed="0.3" mono />
     </div>}
 
     {failed ? <main className="paper"><p className="message" role="alert">

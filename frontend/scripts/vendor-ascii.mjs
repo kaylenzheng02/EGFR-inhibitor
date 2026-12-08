@@ -32,7 +32,7 @@ const FILES = [
   "runtime/canvas.js",
   "runtime/glyphs.js",
   "lib/kit.js",
-  "pieces/circuit-trace.js",
+  "pieces/reaction-diffusion.js",
   "LICENSE",
   "NOTICE",
 ];
