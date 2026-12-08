@@ -1,20 +1,44 @@
+import argparse
+import base64
 import json
 from pathlib import Path
 
 import joblib
 import numpy as np
+from rdkit import Chem
+from rdkit.Chem.Draw import rdMolDraw2D
 from sklearn.manifold import TSNE
 
 from train import load_training_data
 
 
+def structure_data_url(smiles):
+    molecule = Chem.MolFromSmiles(smiles)
+    if molecule is None:
+        raise ValueError(f"Could not render structure: {smiles}")
+    drawer = rdMolDraw2D.MolDraw2DSVG(280, 180)
+    options = drawer.drawOptions()
+    options.clearBackground = False
+    options.setBackgroundColour((1, 1, 1, 0))
+    rdMolDraw2D.PrepareAndDrawMolecule(drawer, molecule)
+    drawer.FinishDrawing()
+    payload = base64.b64encode(drawer.GetDrawingText().encode("utf-8")).decode("ascii")
+    return f"data:image/svg+xml;base64,{payload}"
+
+
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--target", choices=["general", "L858R"], default="general")
+    options = parser.parse_args()
     root = Path(__file__).resolve().parents[2]
-    features, split = load_training_data()
+    features, split = load_training_data(options.target)
     test = split["split"].eq("test")
     rows = split.loc[test]
     bits = features[test].astype(np.float64)
-    model = joblib.load(root / "models/egfr_random_forest.joblib")
+    training_rows = split.loc[~test]
+    training_bits = features[~test].astype(np.float64)
+    model_name = "egfr_random_forest.joblib" if options.target == "general" else "egfr_L858R_random_forest.joblib"
+    model = joblib.load(root / "models" / model_name)
     scores = model.predict_proba(bits)[:, list(model.classes_).index("active")]
 
     overlap = bits @ bits.T
@@ -24,15 +48,47 @@ def main():
                   perplexity=15).fit_transform(distance.copy())
     coords = (coords - coords.min(axis=0)) / np.ptp(coords, axis=0)
     np.fill_diagonal(distance, np.inf)
+    training_overlap = bits @ training_bits.T
+    training_totals = training_bits.sum(axis=1)
+    training_similarity = training_overlap / (
+        total[:, None] + training_totals - training_overlap
+    )
     compounds = []
     for i, (compound_id, row) in enumerate(rows.iterrows()):
-        compounds.append(dict(id=compound_id, score=float(scores[i]), label=row.label,
-                              low=row.min_ic50_nm, high=row.max_ic50_nm,
-                              x=float(coords[i, 0]), y=float(coords[i, 1]),
-                              neighbors=np.argsort(distance[i], kind="stable")[:4].tolist()))
-    target = root / "frontend/public/data/compound_map.json"
+        neighbor_indices = np.argsort(distance[i], kind="stable")[:4]
+        analogue_indices = np.argsort(-training_similarity[i], kind="stable")[:3]
+        record = dict(
+            id=compound_id,
+            score=float(scores[i]),
+            predictedLabel=str(model.predict(bits[i:i + 1])[0]),
+            label=row.label,
+            low=float(row.min_ic50_nm),
+            high=float(row.max_ic50_nm),
+            smiles=row.canonical_smiles,
+            structure=structure_data_url(row.canonical_smiles),
+            scaffold=row.scaffold,
+            evidenceGrade=getattr(row, "evidence_grade", None),
+            measurements=int(row.measurements),
+            assayIds=str(row.assay_ids).split(";") if getattr(row, "assay_ids", "") else [],
+            documentIds=str(row.document_ids).split(";") if getattr(row, "document_ids", "") else [],
+            x=float(coords[i, 0]),
+            y=float(coords[i, 1]),
+            neighbors=neighbor_indices.tolist(),
+            neighborSimilarities=[float(1 - distance[i, j]) for j in neighbor_indices],
+            trainingAnalogues=[
+                {
+                    "id": str(training_rows.index[j]),
+                    "similarity": float(training_similarity[i, j]),
+                    "label": str(training_rows.iloc[j].label),
+                }
+                for j in analogue_indices
+            ],
+        )
+        compounds.append(record)
+    filename = "compound_map.json" if options.target == "general" else "l858r_candidates.json"
+    target = root / "frontend/public/data" / filename
     target.write_text(json.dumps(compounds, allow_nan=False), encoding="utf-8")
-    print(f"Exported {len(compounds)} held-out compounds")
+    print(f"Exported {len(compounds)} {options.target} held-out compounds to {target.name}")
 
 
 if __name__ == "__main__":

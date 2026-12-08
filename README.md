@@ -4,7 +4,7 @@ EGFRank uses chemical structures to rank compounds by their likelihood of inhibi
 
 ## Demo
 
-Download or open [`demo/EGFRank-Demo.html`](demo/EGFRank-Demo.html) in a browser. This standalone demo includes its data and needs no installation. See the [demo instructions](demo/README.md).
+Download or open [`demo/EGFRank-Demo.html`](demo/EGFRank-Demo.html) in a browser. This standalone snapshot preserves the earlier general-EGFR prototype and needs no installation. The current React app is the L858R evidence and decision workspace described below. See the [demo instructions](demo/README.md).
 
 ## Dataset and model
 
@@ -50,7 +50,7 @@ To rebuild the labels, run `src/egfrank/review_assays.py` with the project Pytho
 
 ## Explore the data
 
-The React app opens on an interactive map of the model's held-out predictions and also carries a dashboard, a searchable table of the pilot measurements, and a benchmark summary. From the repository root:
+The React app opens with a plain-language explanation of the verified L858R benchmark. It shows real RDKit structure depictions, explains model scores and historical lab outcomes, lets a visitor inspect the closest training analogues, and builds an understandable twelve-compound example list. Scientific metadata stays behind an optional details control, and the interface labels the results as a retrospective benchmark so they are not confused with a prospective candidate library. From the repository root:
 
 ```powershell
 cd frontend
@@ -60,7 +60,7 @@ npm.cmd run dev
 
 Open the local URL printed by Vite. To refresh the pilot from `data/raw/egfr_sample.csv`, run `src/egfrank/preprocess.py` with the project Python interpreter from the repository root. It screens measurements and calculates `pIC50 = 9 - log10(IC50 in nM)`.
 
-[`src/egfrank/export_map.py`](src/egfrank/export_map.py) writes the ranked held-out compounds, their model scores, and their experimental labels to `frontend/public/data/compound_map.json`, which the compound map reads. Regenerate it with the project Python interpreter after retraining.
+[`src/egfrank/export_map.py`](src/egfrank/export_map.py) writes frontend-ready held-out compounds, model scores, experimental evidence, molecular structure SVGs, map coordinates, and nearest training analogues. Regenerate the L858R export after retraining with `python src/egfrank/export_map.py --target L858R`. The earlier general-EGFR export remains available with the default target.
 
 The next milestone is a variant-specific model. The first fixed target is **single-mutant EGFR L858R biochemical inhibition**, using exact IC50 measurements and the existing 1,000 nM activity cutoff. L858R/T790M and every other mutation combination remain separate prediction targets. The [target specification](docs/research/l858r-target-spec.md) defines the endpoint, eligibility rules, exclusions, labeling rule, and modeling gate. [`src/egfrank/review_mutant_assays.py`](src/egfrank/review_mutant_assays.py) is the current automated screen; its L858R assay decisions must be audited before model training.
 

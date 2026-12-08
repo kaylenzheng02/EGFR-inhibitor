@@ -85,7 +85,8 @@
   },
   "benchmark_readiness": {
     "passed_identity_and_label_checks": true,
-    "scaffold_split_not_yet_created": true,
+    "scaffold_split_created": true,
+    "split_validation_report": "docs/research/l858r-split-validation.md",
     "primary_limitation": "Most labels rely on one eligible measurement and only 27 scaffolds contain an inactive compound."
   }
 }

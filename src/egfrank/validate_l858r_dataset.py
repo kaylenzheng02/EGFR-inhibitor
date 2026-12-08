@@ -292,7 +292,8 @@ def build_report(data, decisions, fingerprint_summary):
         "fingerprints": fingerprint_summary,
         "benchmark_readiness": {
             "passed_identity_and_label_checks": True,
-            "scaffold_split_not_yet_created": True,
+            "scaffold_split_created": (DATASET_PATH.parent / "egfr_L858R_scaffold_split.csv").exists(),
+            "split_validation_report": "docs/research/l858r-split-validation.md",
             "primary_limitation": (
                 "Most labels rely on one eligible measurement and only 27 "
                 "scaffolds contain an inactive compound."
