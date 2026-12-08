@@ -5,7 +5,7 @@ body {background:#090a0d}
 .plot svg {width:100%;display:block}
 .plot svg g {cursor:pointer}
 .plotbar {display:flex;justify-content:space-between;gap:12px;align-items:center;padding:16px;color:#c7cad2;font-size:.82rem}
-.plotbar i {display:inline-block;width:45px;height:5px;background:linear-gradient(90deg,#d568ff,#66edcd,#edee56);vertical-align:middle}
+.plotbar i {display:inline-block;width:45px;height:5px;background:linear-gradient(90deg,#555,#aaa,#fff);vertical-align:middle}
 .atlas aside {border-left:1px solid #33353d;padding:18px}
 .atlas h3 {font-size:1.25rem;margin:0 0 14px}
 .atlas aside input {margin-bottom:10px;width:100%}

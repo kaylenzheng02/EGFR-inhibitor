@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Activity, Atom, Beaker, BookOpen, Check, ChevronDown, CircleHelp,
-  FlaskConical, Info, Plus, Search, ShieldCheck, Sparkles, Target, X,
+  Database, FlaskConical, GitBranch, ListChecks, Plus, Search,
+  ShieldCheck, Target, X,
 } from "lucide-react";
+import AsciiMolecule from "./AsciiMolecule";
 import type { Candidate } from "./types";
 import "./App.css";
 
-type Page = "compounds" | "top12" | "about";
+type Page = "home" | "compounds" | "top12" | "process" | "about";
 const MAX_PICKS = 12;
 
 function formatIC50(candidate: Candidate) {
@@ -18,7 +20,7 @@ function formatIC50(candidate: Candidate) {
 function App() {
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [failed, setFailed] = useState(false);
-  const [page, setPage] = useState<Page>("compounds");
+  const [page, setPage] = useState<Page>("home");
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
   const [openId, setOpenId] = useState("");
@@ -58,9 +60,11 @@ function App() {
 
   return <div className="site-shell">
     <header className="site-header">
-      <button className="logo" onClick={() => setPage("compounds")}><span><Atom size={22} /></span><strong>EGFRank</strong></button>
+      <button className="logo" onClick={() => setPage("home")}><span><Atom size={22} /></span><strong>EGFRank</strong></button>
       <nav aria-label="Main navigation">
-        <button className={page === "compounds" ? "active" : ""} onClick={() => setPage("compounds")}>Compounds</button>
+        <button className={page === "home" ? "active" : ""} onClick={() => setPage("home")}>Home</button>
+        <button className={page === "process" ? "active" : ""} onClick={() => setPage("process")}>Research</button>
+        <button className={page === "compounds" ? "active" : ""} onClick={() => setPage("compounds")}>Results</button>
         <button className={page === "top12" ? "active" : ""} onClick={() => setPage("top12")}>Top 12 <b>{picks.size}</b></button>
         <button className={page === "about" ? "active" : ""} onClick={() => setPage("about")}>About</button>
       </nav>
@@ -68,33 +72,26 @@ function App() {
 
     {failed ? <main className="message" role="alert"><X /> The project data could not be loaded.</main>
       : candidates.length === 0 ? <main className="message" role="status"><Activity className="spin" /> Loading the project…</main>
+      : page === "home" ? <HomePage setPage={setPage} />
       : page === "compounds" ? <CompoundsPage candidates={visible} total={filtered.length} query={query} setQuery={setQuery} showAll={showAll} setShowAll={setShowAll} openId={openId} setOpenId={setOpenId} picks={picks} togglePick={togglePick} />
       : page === "top12" ? <TopPicksPage candidates={chosen} togglePick={togglePick} goToCompounds={() => setPage("compounds")} />
-      : <AboutPage />}
+      : page === "process" ? <ResearchProcessPage /> : <AboutPage />}
   </div>;
 }
 
-function Intro() {
-  return <>
-    <section className="hero">
+function HomePage({ setPage }: { setPage: (page: Page) => void }) {
+  return <main className="home-page">
+    <section className="hero home-hero">
+      <AsciiMolecule />
       <div className="hero-copy">
-        <span className="plain-label"><Sparkles size={15} /> Plain-language project demo</span>
-        <h1>Which compounds should researchers test first?</h1>
-        <p>EGFRank studies past laboratory results and gives each compound a score. A higher score means the model thinks the compound looks more promising for blocking a changed form of the EGFR protein.</p>
-      </div>
-      <div className="hero-summary">
-        <span>What this demo tests</span>
-        <strong>EGFR L858R</strong>
-        <p>L858R is a change in the EGFR protein that is found in some cancers.</p>
+        <h1>EGFRank</h1>
+        <h2>Evidence-aware compound prioritization for EGFR L858R</h2>
+        <p>Can chemical structure help researchers decide which compounds should be tested first? This project follows the evidence from raw ChEMBL records to a trained and independently tested model.</p>
+        <div className="hero-actions"><button onClick={() => setPage("compounds")}>Explore the results</button><button className="secondary" onClick={() => setPage("process")}>See the research process</button></div>
+        <span className="hero-status"><ShieldCheck size={15} /> Retrospective laboratory benchmark · Not a clinical model</span>
       </div>
     </section>
-    <section className="simple-steps" aria-label="How EGFRank works">
-      <article><span><BookOpen /></span><div><strong>Learn from past tests</strong><p>The model studies compounds with known laboratory results.</p></div></article>
-      <article><span><Activity /></span><div><strong>Score each compound</strong><p>Higher scores mean the model leans more strongly toward “active.”</p></div></article>
-      <article><span><FlaskConical /></span><div><strong>Choose what to test</strong><p>Researchers can use the ranking to build a small testing list.</p></div></article>
-    </section>
-    <div className="demo-note"><Info size={18} /><p><strong>This is a look-back test.</strong> The laboratory answers are already known, so we can check whether the model ranked useful compounds near the top. It is not predicting patient outcomes.</p></div>
-  </>;
+  </main>;
 }
 
 type CompoundsProps = {
@@ -105,7 +102,6 @@ type CompoundsProps = {
 
 function CompoundsPage(props: CompoundsProps) {
   return <main>
-    <Intro />
     <section className="explore-section">
       <div className="section-heading">
         <div><span>Explore the results</span><h2>Compounds ranked by the model</h2><p>Start with the first 12, or search for a specific ChEMBL compound ID.</p></div>
@@ -147,6 +143,92 @@ function TopPicksPage({ candidates, togglePick, goToCompounds }: { candidates: C
     <div className="result-summary"><Check size={24} /><div><strong>{active} of these {candidates.length} compounds were active</strong><p>Because this is a look-back test, we already know the historical laboratory results.</p></div></div>
     <div className="pick-grid">{candidates.map(candidate => <article key={candidate.id}><img src={candidate.structure} alt="" /><div><strong>{candidate.id}</strong><span>Score {candidate.score.toFixed(2)} · Lab result: {candidate.label}</span></div><button onClick={() => togglePick(candidate.id)} aria-label={`Remove ${candidate.id}`}><X size={17} /></button></article>)}</div>
     <button className="secondary-action" onClick={goToCompounds}>Choose different compounds</button>
+  </main>;
+}
+
+const researchStages = [
+  {
+    icon: Target,
+    title: "Define one precise question",
+    description: "I narrowed the project to biochemical inhibition of human EGFR carrying L858R as its only named mutation.",
+    decision: "Keep other mutations, cellular experiments and binding measurements separate.",
+    result: "One target, one endpoint and one activity cutoff: 1,000 nM.",
+  },
+  {
+    icon: Database,
+    title: "Collect the source records",
+    description: "I started from a dated ChEMBL download containing 26,600 EGFR IC50 activity records.",
+    decision: "Preserve activity, assay, compound and source-document IDs instead of keeping only a final number.",
+    result: "A reproducible source snapshot with a recorded checksum.",
+  },
+  {
+    icon: ListChecks,
+    title: "Review the relevant experiments",
+    description: "The screen found 473 assay descriptions naming L858R. Forty-seven matched the exact biochemical question and were manually included.",
+    decision: "Exclude experiments involving other mutations, cells, growth, viability or a different measurement type.",
+    result: "343 eligible measurements after assay and activity-quality checks.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Build and validate the dataset",
+    description: "Measurements were grouped by compound and checked for readable structures, valid values and consistent labels.",
+    decision: "Call a compound active only when all eligible results were at or below 1,000 nM.",
+    result: "329 compounds: 281 active and 48 inactive, with no label conflicts.",
+  },
+  {
+    icon: GitBranch,
+    title: "Create a fair training and test split",
+    description: "Chemically related compounds and identical model inputs were kept together so close relatives could not leak across the split.",
+    decision: "Freeze the test set before model selection and keep it untouched during training.",
+    result: "263 training compounds and 66 test compounds with zero recorded leakage.",
+  },
+  {
+    icon: Activity,
+    title: "Train and select the model",
+    description: "Two Random Forest versions were compared using grouped validation inside the training set only.",
+    decision: "Select the class-balanced model because it produced the stronger mean validation ranking.",
+    result: "A saved 100-tree Random Forest with checksums for its data and model file.",
+  },
+  {
+    icon: FlaskConical,
+    title: "Evaluate the result",
+    description: "The frozen model scored the 66 compounds it had never seen during training.",
+    decision: "Report the baseline, class-specific errors and tied scores—not only overall accuracy.",
+    result: "58 of 66 classified correctly; 11 of the displayed Top 12 were historically active.",
+  },
+];
+
+function ResearchProcessPage() {
+  return <main className="subpage process-page">
+    <span className="plain-label"><ListChecks size={15} /> Research process</span>
+    <h1>How the project moved from raw records to a tested model</h1>
+    <p className="subpage-intro">Each stage had a different purpose: define the biological question, protect data quality, prevent an unfair test, and preserve enough evidence to check every result.</p>
+
+    <div className="process-summary">
+      <div><strong>26,600</strong><span>source activity records</span></div>
+      <i />
+      <div><strong>329</strong><span>validated L858R compounds</span></div>
+      <i />
+      <div><strong>263 + 66</strong><span>training and test compounds</span></div>
+      <i />
+      <div><strong>Top 12</strong><span>highest test-set scores</span></div>
+    </div>
+
+    <section className="process-timeline">
+      {researchStages.map((stage, index) => <article key={stage.title}>
+        <div className="stage-marker"><stage.icon /><span>{index + 1}</span></div>
+        <div className="stage-content">
+          <h2>{stage.title}</h2>
+          <p>{stage.description}</p>
+          <dl><div><dt>Key decision</dt><dd>{stage.decision}</dd></div><div><dt>Output</dt><dd>{stage.result}</dd></div></dl>
+        </div>
+      </article>)}
+    </section>
+
+    <section className="process-principles">
+      <h2>Rules that guided the work</h2>
+      <div><p><strong>Do not mix different biological questions.</strong> A biochemical enzyme test is not interchangeable with cell growth or patient response.</p><p><strong>Do not let the model study its final exam.</strong> The 66 test compounds remained outside training and model selection.</p><p><strong>Keep the path back to the source.</strong> Compound, assay, activity and document identifiers remain attached to the processed data.</p></div>
+    </section>
   </main>;
 }
 
