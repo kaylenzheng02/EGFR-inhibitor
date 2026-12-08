@@ -1,6 +1,8 @@
 # EGFRank
 
-EGFRank uses chemical structures to rank compounds by their likelihood of inhibiting human EGFR in laboratory assays. Non-small cell lung cancer (NSCLC) motivates the choice of target. The model learns from published EGFR measurements in ChEMBL, and its benchmark evaluates laboratory activity. Predicting patient response would require clinical data.
+EGFRank measures how much a structure-based model actually contributes to ranking compounds for EGFR inhibition, and where that contribution runs out. It learns from published EGFR measurements in ChEMBL, then tests the trained model against the baselines it has to beat: predicting the majority class, and copying the activity label of the nearest training compound. Non-small cell lung cancer (NSCLC) motivates the choice of target. The benchmark evaluates laboratory activity. Predicting patient response would require clinical data.
+
+The headline accuracy is not the result. Two measured limits are: a nearest-neighbour lookup reproduces the model's accuracy to within two compounds out of 320, and more than half the test set receives an identical score, so most of the ranking is produced by the sort tie-breaker rather than the model. Both are documented in [Measured limits](#measured-limits).
 
 ## Demo
 
@@ -17,14 +19,57 @@ RDKit represents each structure as a 2,048-bit Morgan fingerprint with radius 2 
 | Method | Correct predictions | Accuracy | ROC-AUC | Average precision (active class) |
 | --- | ---: | ---: | ---: | ---: |
 | Always predict active | 279 / 320 | 87.2% | 0.500 | 0.872 |
+| Copy the nearest training compound's label | 304 / 320 | 95.0% | — | — |
 | Random Forest | 306 / 320 | 95.6% | 0.929 | 0.981 |
+
+The third row is the result the model has to beat, and it beats it by two
+compounds. Copying the activity label of the single most structurally similar
+training compound — a nearest-neighbour lookup with no model at all — reproduces
+almost all of the Random Forest's accuracy. A label copy produces no ranking
+score, so it has no ROC-AUC or average precision. The
+[distance analysis](docs/research/egfr-general-distance-analysis.md) records this
+comparison and the measurements behind it.
 
 | Experimental label | Predicted inactive | Predicted active |
 | --- | ---: | ---: |
 | Inactive | 29 | 12 |
 | Active | 2 | 277 |
 
-The forest identified 29 of 41 inactive compounds while retaining 277 of 279 active compounds. For the active class, precision was 0.96, recall was 0.99, and F1 was 0.98. ROC-AUC and average precision summarize the ordering of the full test set by score. The number of experimentally active compounds among the top 12 remains to be calculated.
+The forest identified 29 of 41 inactive compounds while retaining 277 of 279 active compounds. For the active class, precision was 0.96, recall was 0.99, and F1 was 0.98. ROC-AUC and average precision summarize the ordering of the full test set by score.
+
+## Measured limits
+
+[`src/egfrank/analyze_distance.py`](src/egfrank/analyze_distance.py) scores each
+held-out compound by its highest Morgan-fingerprint Tanimoto similarity to any
+training compound, then compares the model against both baselines. Run it with
+`--target general` or `--target L858R`. Three findings follow.
+
+**The model is close to a nearest-neighbour lookup.** On the general model the
+1-NN label copy reaches 95.0% against the forest's 95.6%, and 0.8465 balanced
+accuracy against 0.8501 — two compounds out of 320. Median nearest-neighbour
+similarity in the test set is 0.793, so most held-out compounds have a close
+structural relative in training despite the scaffold split. The split separates
+scaffolds, not chemical similarity.
+
+**Rank order is mostly not the model's.** The 320 general-model test compounds
+take only 54 distinct scores at two decimal places, and the largest single tie
+covers 164 of them. Within a tie, position is decided by whatever the sort falls
+back on. For L858R, 27 distinct scores across 66 compounds, largest tie 7. Any
+"top N" drawn from these rankings inherits that tie-breaker.
+
+**Errors are concentrated in the minority class.** The general model predicts
+active for 289 of 320 compounds and L858R for 62 of 66. The gap between
+per-class recall is significant in both (p = 3.1e-10 and p = 1.2e-06, Fisher
+exact). Whether that gap widens with distance from the training set is *not*
+established: an apparent threshold at Tanimoto 0.70 in the 66-compound L858R
+test set (p = 0.033 across three tested splits) did not replicate on the general
+model's 41 held-out inactive compounds, where the equivalent tests give p =
+0.398, 0.694 and 0.730. Treat the L858R threshold as noise.
+
+Reports: [general EGFR](docs/research/egfr-general-distance-analysis.md) ·
+[L858R](docs/research/l858r-distance-analysis.md). The general-EGFR model
+predates the checksummed selection process, so its report does not verify
+provenance.
 
 ## Run the benchmark in PowerShell
 
@@ -92,7 +137,7 @@ The [split validation report](docs/research/l858r-split-validation.md) records a
 
 The L858R backend now includes grouped model selection, a saved model, held-out evaluation, and ranked CSV exports. Three training-only grouped folds selected a class-balanced 100-tree Random Forest by mean active-class average precision (0.9708 versus 0.9591 for the standard forest).
 
-On the 66-compound frozen test set, the model correctly classified 58 compounds (87.9%) against the always-active baseline's 56 (84.8%). It identified 55 of 56 active and three of ten inactive compounds. ROC-AUC was 0.7830 and average precision was 0.9453. The [benchmark report](docs/research/l858r-benchmark.md) documents the limitations of this small test set.
+On the 66-compound frozen test set, the model correctly classified 58 compounds (87.9%) against the always-active baseline's 56 (84.8%) — a margin of two compounds. It identified 55 of 56 active and three of ten inactive compounds. ROC-AUC was 0.7830 and average precision was 0.9453. Here the nearest-neighbour lookup scores 83.3%, below the always-active baseline, so on this target the forest does beat a label copy; with ten held-out inactive compounds, one error moves inactive recall by ten percentage points. The [benchmark report](docs/research/l858r-benchmark.md) documents the limitations of this small test set, and the [distance analysis](docs/research/l858r-distance-analysis.md) adds the baseline comparison and score-resolution measurements.
 
 The twelve-compound benchmark shortlist includes eleven experimentally active compounds using ChEMBL ID to order tied scores. Seven compounds tie at the selection boundary, giving a possible eleven to twelve active compounds depending on tie selection. [Tie analysis](docs/research/l858r-shortlist.json)
 
