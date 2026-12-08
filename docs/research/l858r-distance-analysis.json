@@ -1,0 +1,292 @@
+{
+  "target": "single-mutant EGFR L858R",
+  "question": "Does held-out accuracy depend on distance from the training set?",
+  "verified_sha256": {
+    "data/processed/egfr_L858R_scaffold_split.csv": "cceeecf51f06ee9a28282b5a57a9db09414d79a1d397b030772349174290aef7",
+    "data/processed/egfr_L858R_fingerprints.npz": "ec96c0108b77c5eb1900daebbbddf6710fc830e28b61cf104bc774f11303def4",
+    "models\\egfr_L858R_random_forest.joblib": "6f1895a58a5e203c2109c8f7b8f899c7eb5b72e9a577ca10e81471f1815c15e5"
+  },
+  "fingerprint": {
+    "type": "ECFP4",
+    "bits": 2048
+  },
+  "counts": {
+    "train": 263,
+    "test": 66,
+    "test_active": 56,
+    "test_inactive": 10
+  },
+  "nearest_neighbour_similarity": {
+    "min": 0.2926829159259796,
+    "median": 0.7593799829483032,
+    "max": 0.9902912378311157,
+    "mean": 0.7133778929710388
+  },
+  "overall": {
+    "model_accuracy": 0.8787878787878788,
+    "model_balanced_accuracy": 0.6410714285714285,
+    "model_roc_auc": 0.7830357142857143,
+    "majority_baseline_accuracy": 0.8484848484848485,
+    "nearest_neighbour_accuracy": 0.8333333333333334,
+    "nearest_neighbour_balanced_accuracy": 0.5321428571428571,
+    "compounds_model_beats_majority_by": 2
+  },
+  "class_asymmetry_fisher_p": 1.1778384354996139e-06,
+  "threshold_tests": [
+    {
+      "threshold": 0.4,
+      "active": {
+        "at_or_above": {
+          "correct": 52,
+          "total": 53
+        },
+        "below": {
+          "correct": 3,
+          "total": 3
+        },
+        "fisher_p": 1.0
+      },
+      "inactive": {
+        "at_or_above": {
+          "correct": 3,
+          "total": 9
+        },
+        "below": {
+          "correct": 0,
+          "total": 1
+        },
+        "fisher_p": 1.0
+      }
+    },
+    {
+      "threshold": 0.55,
+      "active": {
+        "at_or_above": {
+          "correct": 46,
+          "total": 47
+        },
+        "below": {
+          "correct": 9,
+          "total": 9
+        },
+        "fisher_p": 1.0
+      },
+      "inactive": {
+        "at_or_above": {
+          "correct": 3,
+          "total": 8
+        },
+        "below": {
+          "correct": 0,
+          "total": 2
+        },
+        "fisher_p": 1.0
+      }
+    },
+    {
+      "threshold": 0.7,
+      "active": {
+        "at_or_above": {
+          "correct": 39,
+          "total": 39
+        },
+        "below": {
+          "correct": 16,
+          "total": 17
+        },
+        "fisher_p": 0.30357142857142855
+      },
+      "inactive": {
+        "at_or_above": {
+          "correct": 3,
+          "total": 4
+        },
+        "below": {
+          "correct": 0,
+          "total": 6
+        },
+        "fisher_p": 0.03333333333333333
+      }
+    }
+  ],
+  "score_resolution": {
+    "distinct_scores_2dp": 27,
+    "largest_tie": 7,
+    "compounds_in_ties": 54,
+    "tied_scores": {
+      "0.5": 2,
+      "0.86": 4,
+      "0.87": 2,
+      "0.88": 2,
+      "0.89": 2,
+      "0.9": 4,
+      "0.92": 4,
+      "0.93": 2,
+      "0.94": 3,
+      "0.95": 7,
+      "0.96": 3,
+      "0.97": 4,
+      "0.98": 7,
+      "0.99": 3,
+      "1.0": 5
+    }
+  },
+  "bands": [
+    {
+      "similarity_range": [
+        0.0,
+        0.4
+      ],
+      "compounds": 4,
+      "actual_active": 3,
+      "actual_inactive": 1,
+      "model_correct": 3,
+      "model_accuracy": 0.75,
+      "accuracy_ci95": [
+        0.3006360524426366,
+        0.9544139373553637
+      ],
+      "per_class": {
+        "active": {
+          "compounds": 3,
+          "correct": 3,
+          "recall": 1.0,
+          "recall_ci95": [
+            0.43849391955098227,
+            1.0
+          ]
+        },
+        "inactive": {
+          "compounds": 1,
+          "correct": 0,
+          "recall": 0.0,
+          "recall_ci95": [
+            0.0,
+            0.7934567085261071
+          ]
+        }
+      },
+      "predicted_active": 4,
+      "nearest_neighbour_correct": 3,
+      "nearest_neighbour_accuracy": 0.75,
+      "mean_active_score": 0.818125
+    },
+    {
+      "similarity_range": [
+        0.4,
+        0.55
+      ],
+      "compounds": 7,
+      "actual_active": 6,
+      "actual_inactive": 1,
+      "model_correct": 6,
+      "model_accuracy": 0.8571428571428571,
+      "accuracy_ci95": [
+        0.48686549668097007,
+        0.9743210440510253
+      ],
+      "per_class": {
+        "active": {
+          "compounds": 6,
+          "correct": 6,
+          "recall": 1.0,
+          "recall_ci95": [
+            0.6096569663469354,
+            0.9999999999999999
+          ]
+        },
+        "inactive": {
+          "compounds": 1,
+          "correct": 0,
+          "recall": 0.0,
+          "recall_ci95": [
+            0.0,
+            0.7934567085261071
+          ]
+        }
+      },
+      "predicted_active": 7,
+      "nearest_neighbour_correct": 6,
+      "nearest_neighbour_accuracy": 0.8571428571428571,
+      "mean_active_score": 0.8735714285714286
+    },
+    {
+      "similarity_range": [
+        0.55,
+        0.7
+      ],
+      "compounds": 12,
+      "actual_active": 8,
+      "actual_inactive": 4,
+      "model_correct": 7,
+      "model_accuracy": 0.5833333333333334,
+      "accuracy_ci95": [
+        0.3195073356553728,
+        0.8067425380947535
+      ],
+      "per_class": {
+        "active": {
+          "compounds": 8,
+          "correct": 7,
+          "recall": 0.875,
+          "recall_ci95": [
+            0.5291051942301386,
+            0.9775830911367038
+          ]
+        },
+        "inactive": {
+          "compounds": 4,
+          "correct": 0,
+          "recall": 0.0,
+          "recall_ci95": [
+            0.0,
+            0.48990002040399916
+          ]
+        }
+      },
+      "predicted_active": 11,
+      "nearest_neighbour_correct": 8,
+      "nearest_neighbour_accuracy": 0.6666666666666666,
+      "mean_active_score": 0.8525
+    },
+    {
+      "similarity_range": [
+        0.7,
+        1.0
+      ],
+      "compounds": 43,
+      "actual_active": 39,
+      "actual_inactive": 4,
+      "model_correct": 42,
+      "model_accuracy": 0.9767441860465116,
+      "accuracy_ci95": [
+        0.8794073213878312,
+        0.9958830188225801
+      ],
+      "per_class": {
+        "active": {
+          "compounds": 39,
+          "correct": 39,
+          "recall": 1.0,
+          "recall_ci95": [
+            0.9103301463997611,
+            1.0
+          ]
+        },
+        "inactive": {
+          "compounds": 4,
+          "correct": 3,
+          "recall": 0.75,
+          "recall_ci95": [
+            0.3006360524426366,
+            0.9544139373553637
+          ]
+        }
+      },
+      "predicted_active": 40,
+      "nearest_neighbour_correct": 38,
+      "nearest_neighbour_accuracy": 0.8837209302325582,
+      "mean_active_score": 0.8818632336655592
+    }
+  ]
+}
