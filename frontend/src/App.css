@@ -371,39 +371,82 @@
 /* --- The compound map ----------------------------------------------------- */
 
 .map-figure {
-  margin: 1.75rem 0 0; padding: 0 0 1.25rem;
+  margin: 1.75rem 0 0; padding: 0 0 1.5rem;
   border-bottom: 1px solid var(--rule);
 }
+
+.map-controls {
+  display: flex; align-items: baseline; justify-content: space-between;
+  gap: 1.5rem; flex-wrap: wrap;
+  max-width: 62rem; margin: 0 0 0.5rem;
+}
+.map-hint {
+  margin: 0; font-family: var(--mono); font-size: var(--t1); color: var(--faint);
+}
+.map-views { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.map-views button {
+  font-family: var(--mono); font-size: var(--t1);
+  padding: 0.3rem 0.6rem; border-radius: var(--radius);
+  color: var(--muted); background: none; border: 1px solid var(--rule);
+}
+.map-views button:hover {
+  color: var(--accent); border-color: var(--accent); background: var(--accent-wash);
+}
+
+/* 820 user units inside a 62rem box, so one unit is about 1.2 screen pixels
+   and the text sizes below land near 11px. */
 .map {
-  display: block; width: 100%; height: auto;
+  display: block; width: 100%; max-width: 62rem; height: auto;
   background: var(--wash); border-radius: var(--radius);
+  cursor: grab; touch-action: none;
+}
+.map:active { cursor: grabbing; }
+
+/* The field the compounds form out of, standing in for the frontispiece. */
+.map-field circle { fill: var(--accent); opacity: 0.3; }
+
+/* The t-SNE plane: present so the height has something to be measured from,
+   faint so it never competes with the one real axis. */
+.map-floor line { stroke: var(--rule); stroke-width: 0.5; }
+
+.map-axis line { stroke: var(--rule-firm); stroke-width: 1; }
+.map-axis .tick { stroke: var(--rule-firm); }
+.map-axis text {
+  font-family: var(--mono); font-size: 9px; fill: var(--faint);
+}
+.map-axis .axis-title {
+  font-size: 9.5px; font-weight: 600; fill: var(--ink);
+  text-transform: uppercase; letter-spacing: 0.06em;
 }
 
 .map-edges .edge { stroke: var(--accent); }
 .map-edges .edge.is-dim { stroke: var(--ink); }
 
-/* Stagger is set per node in App.tsx. Edges are drawn at final coordinates,
-   so they wait for the nodes to arrive. */
-.map-node {
-  transform: translate(0, 0);
-  transition: transform 1050ms cubic-bezier(0.22, 0.72, 0.16, 1);
-}
-.map-edges { opacity: 0; transition: opacity 650ms ease 850ms; }
-.map.is-settled .map-edges { opacity: 1; }
+.map-drop { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 3; }
 
 .map-node .dot { fill: var(--ink); stroke: none; }
 .map-node .ring { fill: none; stroke: none; }
 .map-node .hit { fill: transparent; cursor: pointer; }
 
-.map-node.is-inactive .dot { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+/* Measured active is filled, measured inactive hollow: the label the lab
+   established reads as presence or absence of ink. */
+.map-node.is-inactive .dot {
+  fill: var(--paper); stroke: var(--ink); stroke-width: 1.5;
+}
+/* A ring marks the model's errors, in the one accent colour the site uses to
+   mean "this is the thing being measured". */
 .map-node.is-wrong .ring { stroke: var(--accent); stroke-width: 1.5; }
 
-.map-node.is-dim { opacity: 0.2; }
+.map-node.is-dim { opacity: 0.18; }
+/* Everything standing at the same height as the compound being read. This is
+   the shelf, made visible by pointing at any one compound on it. */
+.map-node.is-tied .dot { fill: var(--accent); }
+.map-node.is-tied.is-inactive .dot { fill: var(--paper); stroke: var(--accent); }
 .map-node.is-current .dot { fill: var(--accent); stroke: var(--accent); }
-.map-node.is-current .ring { stroke: var(--accent); stroke-width: 1; }
+.map-node.is-current .ring { stroke: var(--accent); stroke-width: 1.2; }
 
 .map-readout {
-  margin: 0.8rem 0 0; min-height: 1.3rem;
+  margin: 0.8rem 0 0; max-width: 62rem; min-height: 1.3rem;
   font-family: var(--mono); font-size: var(--t1); color: var(--muted);
 }
 .map-readout b { color: var(--ink); }
@@ -420,11 +463,6 @@
   color: var(--ink); margin-right: 0.5rem;
 }
 .map-figure figcaption strong { color: var(--ink); font-weight: 600; }
-
-@media (prefers-reduced-motion: reduce) {
-  .map-node { transition: none; }
-  .map-edges { opacity: 1; transition: none; }
-}
 
 /* --- The register table --------------------------------------------------- */
 

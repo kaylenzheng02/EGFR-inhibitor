@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   HashRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate,
 } from "react-router-dom";
@@ -850,11 +850,83 @@ function ChemblLinks({ kind, ids }: { kind: "compound" | "assay" | "document"; i
 }
 
 /* === Compound map =========================================================
-   Edges are measured Tanimoto similarity; positions are a seeded t-SNE and
-   carry no distance meaning. The settling animation is a CSS transition, so
-   `prefers-reduced-motion` can turn it off in one rule. */
+   The same 66 compounds as a rotatable three-dimensional scatter.
 
-const MAP = { width: 760, height: 430, pad: 30, cols: 11, rows: 6 };
+   WHAT EACH DIRECTION MEANS, because this is the whole reason the view is
+   defensible:
+
+   - HEIGHT is the model's activity score. A measurement, with a labelled,
+     zero-based axis and ticks. Rotating to a side view is the point of the
+     whole thing: compounds that share a score sit at exactly one height, so
+     the ties stop being a number in a caption and become a visible shelf.
+   - The FLOOR is the seeded t-SNE in the export. Layout only. t-SNE keeps
+     which compounds are near each other and destroys everything else:
+     cluster sizes and the gaps between clusters are artifacts of the method.
+     So the floor carries no axis and no ticks, because there is no quantity
+     there to tick.
+   - EDGES are nearest-neighbour Tanimoto similarity on Morgan fingerprints,
+     which is measured. Line weight is that number.
+
+   Labelling the score axis and deliberately NOT labelling the floor is the
+   honest arrangement: the reader can see which directions are claims.
+
+   The view forms the way the frontispiece does. A halftone dot field fills
+   the frame, the compounds rise out of it to their scores in a sweep across
+   the plane, the field fades, and the links draw in once everything has
+   landed. Positions have to be projected every frame, so this is a
+   requestAnimationFrame loop rather than a CSS transition. */
+
+const MAP = {
+  width: 820, height: 520,
+  scale: 258, cx: 410, cy: 268,
+  floor: -0.5, // model-space height of the t-SNE plane
+};
+
+/* Stagger, rise, then links. The sweep is keyed to a compound's floor
+   position, so the formation reads as a wave crossing the plane. */
+const FORM = { sweep: 420, rise: 900, links: 520 };
+const FORM_TOTAL = FORM.sweep + FORM.rise + FORM.links;
+
+const VIEWS = {
+  default: { yaw: -0.62, pitch: 0.42 },
+  side: { yaw: -0.1, pitch: 0.035 },
+  top: { yaw: 0, pitch: 1.5 },
+};
+
+type View = { yaw: number; pitch: number };
+
+const clamp = (value: number, low: number, high: number) =>
+  Math.min(high, Math.max(low, value));
+const easeOut = (value: number) => 1 - (1 - value) ** 3;
+
+/** Yaw about the vertical axis, then pitch towards the viewer, then a weak
+ *  perspective divide. `toward` is positive for points nearer the camera.
+ *
+ *  The perspective is deliberately slight. Perspective projects equal heights
+ *  to unequal screen positions, which is exactly the error the side view
+ *  exists to avoid: at a realistic 0.24 the seven compounds tied at 0.98
+ *  spread over 15 screen pixels and stopped looking like one shelf. At 0.12
+ *  that is about 3 pixels. The depth cue moved into `size` instead, which is
+ *  honest because every compound is drawn the same size — the radius encodes
+ *  nothing, so letting it grow towards the viewer costs no accuracy. */
+function project(px: number, py: number, pz: number, view: View) {
+  const cosYaw = Math.cos(view.yaw), sinYaw = Math.sin(view.yaw);
+  const rx = px * cosYaw - pz * sinYaw;
+  const rz = px * sinYaw + pz * cosYaw;
+  const cosPitch = Math.cos(view.pitch), sinPitch = Math.sin(view.pitch);
+  const ry = py * cosPitch - rz * sinPitch;
+  const toward = py * sinPitch + rz * cosPitch;
+  const persp = 1 / (1 - toward * 0.12);
+  return {
+    x: MAP.cx + rx * MAP.scale * persp,
+    y: MAP.cy - ry * MAP.scale * persp,
+    toward,
+    size: 1 + toward * 0.34,
+  };
+}
+
+const SCORE_TICKS = [0, 0.25, 0.5, 0.75, 1];
+const FLOOR_DIVISIONS = 6;
 
 function CompoundMap({ data, shown, selectedId, onSelect }: {
   data: Enriched[];
@@ -863,34 +935,47 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
   onSelect: (id: string) => void;
 }) {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const [settled, setSettled] = useState(reduceMotion);
+  const [elapsed, setElapsed] = useState(reduceMotion ? FORM_TOTAL : 0);
+  const [view, setView] = useState<View>(VIEWS.default);
   const [hoverId, setHoverId] = useState("");
+  const drag = useRef<
+    { id: number; x: number; y: number; yaw: number; pitch: number; moved: boolean } | null
+  >(null);
 
   useEffect(() => {
     if (reduceMotion) return;
-    // Two frames: the first lets the lattice positions paint, the second
-    // starts the transition towards the real ones. Setting it a single frame
-    // later can be coalesced into the same style recalculation, which would
-    // skip the animation and snap the nodes into place.
-    let second = 0;
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => setSettled(true));
-    });
-    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
+    let frame = 0;
+    const start = performance.now();
+    const step = (now: number) => {
+      const time = now - start;
+      setElapsed(Math.min(time, FORM_TOTAL));
+      if (time < FORM_TOTAL) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
   }, [reduceMotion]);
 
-  const inner = { w: MAP.width - MAP.pad * 2, h: MAP.height - MAP.pad * 2 };
-  // y is flipped: the export's 0 is the bottom of the plane, the SVG's is the top.
-  const place = (node: Enriched) => ({
-    x: MAP.pad + node.x * inner.w,
-    y: MAP.pad + (1 - node.y) * inner.h,
-  });
-  const lattice = (index: number) => ({
-    x: MAP.pad + ((index % MAP.cols) + 0.5) * (inner.w / MAP.cols),
-    y: MAP.pad + (Math.floor(index / MAP.cols) + 0.5) * (inner.h / MAP.rows),
-  });
+  /* The field the compounds come out of. Two interfering sine systems stand
+     in for the frontispiece's reaction-diffusion field: the same banded
+     blotches of a halftone, without running a simulation for two seconds of
+     decoration. Memoised as an element so React skips the whole subtree on
+     every animation frame instead of reconciling 1,300 unchanged circles. */
+  const halftone = useMemo(() => {
+    const dots: { key: string; x: number; y: number; r: number }[] = [];
+    const step = 18;
+    for (let y = step / 2; y < MAP.height; y += step) {
+      for (let x = step / 2; x < MAP.width; x += step) {
+        const field =
+          Math.sin(x * 0.028 + y * 0.013) * Math.cos(y * 0.031 - x * 0.009)
+          + 0.5 * Math.sin((x + y) * 0.018);
+        dots.push({ key: `${x}-${y}`, x, y, r: 1 + Math.max(0, field) * 2.5 });
+      }
+    }
+    return <g className="map-field">
+      {dots.map(dot => <circle key={dot.key} cx={dot.x} cy={dot.y} r={dot.r} />)}
+    </g>;
+  }, []);
 
-  // Dedupe mutual links; `neighbors` holds export positions (see exportIndex).
   const edges = useMemo(() => {
     const byExportIndex = new Map(data.map(node => [node.exportIndex, node]));
     const seen = new Set<string>();
@@ -911,80 +996,212 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
     return list;
   }, [data]);
 
-  const wrong = data.filter(node => node.predictedLabel !== node.label).length;
   const currentId = hoverId || selectedId;
-  const reading = data.find(node => node.id === currentId);
+  const current = data.find(node => node.id === currentId);
+  // Hovering a compound lights everything at its score, which is the finding:
+  // the shelf it is standing on is usually not one compound wide.
+  const tieKey = current ? current.score.toFixed(2) : "";
+
+  const fieldOpacity = 1 - clamp((elapsed - 260) / 560, 0, 1);
+  const linkOpacity = clamp((elapsed - FORM.sweep - FORM.rise) / FORM.links, 0, 1);
+
+  /* Model space: the floor is x,z in -0.5..0.5 from the t-SNE, height is the
+     score lifted so 0 sits on the floor. During the formation the height is
+     scaled by this compound's own progress, so it grows out of the plane. */
+  const heightOf = (node: Enriched) => {
+    const delay = node.x * FORM.sweep;
+    const grown = easeOut(clamp((elapsed - delay) / FORM.rise, 0, 1));
+    return MAP.floor + node.score * grown;
+  };
+  const screenOf = (node: Enriched) =>
+    project(node.x - 0.5, heightOf(node), node.y - 0.5, view);
+  const floorOf = (node: Enriched) =>
+    project(node.x - 0.5, MAP.floor, node.y - 0.5, view);
+
+  // Painter's algorithm: far first, so near compounds sit on top of the ones
+  // behind them and the cloud reads as having depth.
+  const painted = data
+    .map(node => ({ node, point: screenOf(node) }))
+    .sort((a, b) => a.point.toward - b.point.toward);
+
+  /* The score axis is pinned to whichever floor corner is currently furthest
+     left on screen, so rotating never buries the one labelled axis inside the
+     cloud. */
+  const corners: [number, number][] = [[-0.5, -0.5], [-0.5, 0.5], [0.5, -0.5], [0.5, 0.5]];
+  const axisCorner = corners
+    .map(([px, pz]) => ({ px, pz, at: project(px, MAP.floor, pz, view) }))
+    .reduce((best, item) => (item.at.x < best.at.x ? item : best));
+  const axisTop = project(axisCorner.px, MAP.floor + 1, axisCorner.pz, view);
+
+  const applyView = (next: View) => setView({
+    yaw: next.yaw,
+    pitch: clamp(next.pitch, -0.12, 1.5),
+  });
+
+  const onPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = {
+      id: event.pointerId, x: event.clientX, y: event.clientY,
+      yaw: view.yaw, pitch: view.pitch, moved: false,
+    };
+  };
+  const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    const from = drag.current;
+    if (!from || from.id !== event.pointerId) return;
+    const dx = event.clientX - from.x, dy = event.clientY - from.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) from.moved = true;
+    applyView({ yaw: from.yaw + dx * 0.009, pitch: from.pitch - dy * 0.007 });
+  };
+  const endDrag = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (drag.current?.id === event.pointerId) drag.current = null;
+  };
+
+  // Arrow keys orbit, so the view is reachable without a pointer. The 66
+  // compounds themselves are not tab stops: the register below is the
+  // keyboard and screen-reader path to the same data.
+  const onKeyDown = (event: React.KeyboardEvent<SVGSVGElement>) => {
+    const step = event.shiftKey ? 0.26 : 0.09;
+    const moves: Record<string, View> = {
+      ArrowLeft: { yaw: view.yaw - step, pitch: view.pitch },
+      ArrowRight: { yaw: view.yaw + step, pitch: view.pitch },
+      ArrowUp: { yaw: view.yaw, pitch: view.pitch + step },
+      ArrowDown: { yaw: view.yaw, pitch: view.pitch - step },
+    };
+    const next = moves[event.key];
+    if (!next) return;
+    event.preventDefault();
+    applyView(next);
+  };
+
+  const wrong = data.filter(node => node.predictedLabel !== node.label).length;
 
   return <figure className="map-figure">
-    <svg className={settled ? "map is-settled" : "map"} role="img"
-      viewBox={`0 0 ${MAP.width} ${MAP.height}`}
-      aria-label={`Similarity map of ${data.length} held-out compounds joined by ${edges.length} nearest-neighbour links. The register below holds the same data as a table.`}>
-      <g className="map-edges">
-        {edges.map(edge => {
-          const from = place(edge.a), to = place(edge.b);
-          const lit = shown.has(edge.a.id) && shown.has(edge.b.id);
-          return <line key={edge.key} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
-            strokeWidth={0.4 + edge.similarity * 1.6}
-            className={lit ? "edge" : "edge is-dim"}
-            style={{ opacity: lit ? 0.14 + edge.similarity * 0.42 : 0.06 }} />;
+    <div className="map-controls">
+      <p className="map-hint">Drag to rotate · arrow keys when focused</p>
+      <div className="map-views">
+        <button onClick={() => applyView(VIEWS.default)}>Three-quarter</button>
+        <button onClick={() => applyView(VIEWS.side)}>Side on — read the ties</button>
+        <button onClick={() => applyView(VIEWS.top)}>Top down — layout only</button>
+      </div>
+    </div>
+
+    <svg className="map" viewBox={`0 0 ${MAP.width} ${MAP.height}`} role="img"
+      tabIndex={0}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+      onPointerUp={endDrag} onPointerCancel={endDrag} onKeyDown={onKeyDown}
+      aria-label={`Rotatable three-dimensional scatter of ${data.length} held-out compounds. Height is the model's activity score; the floor is a t-SNE layout; ${edges.length} links are nearest-neighbour Tanimoto similarities. The register below holds the same data as a table.`}>
+
+      {fieldOpacity > 0.001 && <g style={{ opacity: fieldOpacity }}>{halftone}</g>}
+
+      {/* The t-SNE plane. Deliberately unlabelled and unticked: there is no
+          quantity along it to tick. */}
+      <g className="map-floor">
+        {Array.from({ length: FLOOR_DIVISIONS + 1 }, (_, index) => {
+          const at = -0.5 + index / FLOOR_DIVISIONS;
+          const alongX = [
+            project(at, MAP.floor, -0.5, view), project(at, MAP.floor, 0.5, view),
+          ];
+          const alongZ = [
+            project(-0.5, MAP.floor, at, view), project(0.5, MAP.floor, at, view),
+          ];
+          return <g key={index}>
+            <line x1={alongX[0].x} y1={alongX[0].y} x2={alongX[1].x} y2={alongX[1].y} />
+            <line x1={alongZ[0].x} y1={alongZ[0].y} x2={alongZ[1].x} y2={alongZ[1].y} />
+          </g>;
         })}
       </g>
+
+      {/* The one labelled axis. */}
+      <g className="map-axis">
+        <line x1={axisCorner.at.x} y1={axisCorner.at.y} x2={axisTop.x} y2={axisTop.y} />
+        {SCORE_TICKS.map(tick => {
+          const at = project(axisCorner.px, MAP.floor + tick, axisCorner.pz, view);
+          return <g key={tick}>
+            <line className="tick" x1={at.x - 5} y1={at.y} x2={at.x} y2={at.y} />
+            <text x={at.x - 9} y={at.y + 3} textAnchor="end">{tick.toFixed(2)}</text>
+          </g>;
+        })}
+        <text className="axis-title" x={axisTop.x - 9} y={axisTop.y - 10} textAnchor="end">
+          model score ↑
+        </text>
+      </g>
+
+      <g className="map-edges" style={{ opacity: linkOpacity }}>
+        {edges.map(edge => {
+          const from = screenOf(edge.a), to = screenOf(edge.b);
+          const lit = shown.has(edge.a.id) && shown.has(edge.b.id);
+          return <line key={edge.key} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
+            className={lit ? "edge" : "edge is-dim"}
+            strokeWidth={0.4 + edge.similarity * 1.5}
+            style={{ opacity: lit ? 0.12 + edge.similarity * 0.4 : 0.05 }} />;
+        })}
+      </g>
+
+      {/* A drop line only for the compound being read, so height stays
+          legible without 66 verticals through the cloud. */}
+      {current && <line className="map-drop"
+        x1={screenOf(current).x} y1={screenOf(current).y}
+        x2={floorOf(current).x} y2={floorOf(current).y}
+        style={{ opacity: linkOpacity }} />}
+
       <g className="map-nodes">
-        {data.map((node, index) => {
-          const target = place(node), start = lattice(index);
+        {painted.map(({ node, point }) => {
           const classes = ["map-node", `is-${node.label}`];
           if (node.predictedLabel !== node.label) classes.push("is-wrong");
           if (!shown.has(node.id)) classes.push("is-dim");
           if (node.id === currentId) classes.push("is-current");
+          else if (tieKey && node.score.toFixed(2) === tieKey) classes.push("is-tied");
           return <g key={node.id} className={classes.join(" ")}
-            style={{
-              transform: settled
-                ? `translate(${target.x}px, ${target.y}px)`
-                : `translate(${start.x}px, ${start.y}px)`,
-              transitionDelay: `${index * 9}ms`,
-            }}>
+            transform={`translate(${point.x} ${point.y})`}>
             <title>
-              {node.id} · measured {node.label} · score {node.score.toFixed(2)}
+              {node.id} · score {node.score.toFixed(2)} · measured {node.label}
               {node.predictedLabel !== node.label ? " · model wrong" : ""}
             </title>
-            <circle className="ring" r={9} />
-            <circle className="dot" r={5} />
-            <circle className="hit" r={14}
-              onMouseEnter={() => setHoverId(node.id)}
-              onMouseLeave={() => setHoverId("")}
-              onClick={() => onSelect(node.id)} />
+            <circle className="ring" r={9 * point.size} />
+            <circle className="dot" r={5 * point.size} />
+            <circle className="hit" r={13 * point.size}
+              onPointerEnter={() => setHoverId(node.id)}
+              onPointerLeave={() => setHoverId("")}
+              onClick={() => { if (!drag.current?.moved) onSelect(node.id); }} />
           </g>;
         })}
       </g>
     </svg>
 
     <p className="map-readout" aria-live="polite">
-      {reading
+      {current
         ? <>
-            <b>{reading.id}</b>
-            <span className="sep">·</span>measured {reading.label}
-            <span className="sep">·</span>model said {reading.predictedLabel}
-            {reading.predictedLabel !== reading.label && <i> (wrong)</i>}
-            <span className="sep">·</span>score {reading.score.toFixed(2)}
+            <b>{current.id}</b>
+            <span className="sep">·</span>score {current.score.toFixed(2)}
             <span className="sep">·</span>
-            nearest training compound {reading.nearest.similarity.toFixed(3)}
-            <span className="sep">·</span>rank {reading.rank}
+            {current.tieCount > 1
+              ? <i>sharing this height with {current.tieCount - 1} others</i>
+              : "the only compound at this height"}
+            <span className="sep">·</span>measured {current.label}
+            <span className="sep">·</span>model said {current.predictedLabel}
+            {current.predictedLabel !== current.label && <i> (wrong)</i>}
+            <span className="sep">·</span>
+            nearest training compound {current.nearest.similarity.toFixed(3)}
           </>
-        : "Point at a compound to read it, or click one to open its row below."}
+        : "Point at a compound to read it and light up everything at its score. Click to open its row below."}
     </p>
 
     <figcaption>
       <b>Compound map</b>
-      The {data.length} held-out compounds, each joined to its four nearest
-      neighbours by Tanimoto similarity on Morgan fingerprints. Line weight is
-      that similarity, and it is a measurement. <strong>Position is not.</strong>{" "}
-      The coordinates are a seeded t-SNE: it preserves which compounds are near
-      each other, but cluster sizes and the distances between clusters are
-      artifacts of the method, so read the links rather than the gaps. Filled
-      circles are measured actives, hollow ones inactives, and a ring marks
-      the {wrong} compounds the model called wrong. Filters apply — anything
-      excluded is dimmed rather than hidden, so you can see where your subset
-      sits. The register below carries the same data as a table.
+      The {data.length} held-out compounds in three dimensions.{" "}
+      <strong>Height is the model's activity score</strong> — a measurement, on
+      the labelled zero-based axis. Turn the view side on and the ties become
+      what they are: a shelf of compounds at one height, which no amount of
+      ranking can order. <strong>The floor is not a measurement</strong> and
+      carries no axis for that reason: it is the seeded t-SNE from the export,
+      which preserves which compounds are near each other and makes cluster
+      sizes and the gaps between clusters artifacts of the method. The{" "}
+      {edges.length} links are nearest-neighbour Tanimoto similarity on Morgan
+      fingerprints, with line weight showing that similarity. Filled circles
+      are measured actives, hollow ones inactives, and an accent ring marks
+      the {wrong} compounds the model called wrong. Filters dim rather than
+      hide. The register below carries the same data as a table, which is the
+      keyboard and screen-reader path to it.
     </figcaption>
   </figure>;
 }
