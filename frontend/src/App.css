@@ -360,6 +360,72 @@
   text-decoration: underline; text-underline-offset: 0.18em;
 }
 
+.map-button {
+  font-family: var(--mono); font-size: var(--t1); font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  padding: 0.5rem 0.9rem; border-radius: var(--radius);
+  color: var(--accent); background: none; border: 1px solid var(--rule-firm);
+}
+.map-button:hover { border-color: var(--accent); background: var(--accent-wash); }
+
+/* --- The compound map ----------------------------------------------------- */
+
+.map-figure {
+  margin: 1.75rem 0 0; padding: 0 0 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+.map {
+  display: block; width: 100%; height: auto;
+  background: var(--wash); border-radius: var(--radius);
+}
+
+.map-edges .edge { stroke: var(--accent); }
+.map-edges .edge.is-dim { stroke: var(--ink); }
+
+/* Stagger is set per node in App.tsx. Edges are drawn at final coordinates,
+   so they wait for the nodes to arrive. */
+.map-node {
+  transform: translate(0, 0);
+  transition: transform 1050ms cubic-bezier(0.22, 0.72, 0.16, 1);
+}
+.map-edges { opacity: 0; transition: opacity 650ms ease 850ms; }
+.map.is-settled .map-edges { opacity: 1; }
+
+.map-node .dot { fill: var(--ink); stroke: none; }
+.map-node .ring { fill: none; stroke: none; }
+.map-node .hit { fill: transparent; cursor: pointer; }
+
+.map-node.is-inactive .dot { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+.map-node.is-wrong .ring { stroke: var(--accent); stroke-width: 1.5; }
+
+.map-node.is-dim { opacity: 0.2; }
+.map-node.is-current .dot { fill: var(--accent); stroke: var(--accent); }
+.map-node.is-current .ring { stroke: var(--accent); stroke-width: 1; }
+
+.map-readout {
+  margin: 0.8rem 0 0; min-height: 1.3rem;
+  font-family: var(--mono); font-size: var(--t1); color: var(--muted);
+}
+.map-readout b { color: var(--ink); }
+.map-readout i { color: var(--accent); font-style: normal; }
+.map-readout .sep { color: var(--rule-firm); margin: 0 0.5rem; }
+
+.map-figure figcaption {
+  max-width: 54rem; margin: 0.5rem 0 0;
+  font-size: var(--t1); line-height: 1.6; color: var(--muted);
+}
+.map-figure figcaption b {
+  font-family: var(--mono); font-size: var(--t1); font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.07em;
+  color: var(--ink); margin-right: 0.5rem;
+}
+.map-figure figcaption strong { color: var(--ink); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .map-node { transition: none; }
+  .map-edges { opacity: 1; transition: none; }
+}
+
 /* --- The register table --------------------------------------------------- */
 
 .register { width: 100%; border-collapse: collapse; }

@@ -849,6 +849,148 @@ function ChemblLinks({ kind, ids }: { kind: "compound" | "assay" | "document"; i
   </span>;
 }
 
+/* === Compound map =========================================================
+   Edges are measured Tanimoto similarity; positions are a seeded t-SNE and
+   carry no distance meaning. The settling animation is a CSS transition, so
+   `prefers-reduced-motion` can turn it off in one rule. */
+
+const MAP = { width: 760, height: 430, pad: 30, cols: 11, rows: 6 };
+
+function CompoundMap({ data, shown, selectedId, onSelect }: {
+  data: Enriched[];
+  shown: Set<string>;
+  selectedId: string;
+  onSelect: (id: string) => void;
+}) {
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const [settled, setSettled] = useState(reduceMotion);
+  const [hoverId, setHoverId] = useState("");
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    // Two frames: the first lets the lattice positions paint, the second
+    // starts the transition towards the real ones. Setting it a single frame
+    // later can be coalesced into the same style recalculation, which would
+    // skip the animation and snap the nodes into place.
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setSettled(true));
+    });
+    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
+  }, [reduceMotion]);
+
+  const inner = { w: MAP.width - MAP.pad * 2, h: MAP.height - MAP.pad * 2 };
+  // y is flipped: the export's 0 is the bottom of the plane, the SVG's is the top.
+  const place = (node: Enriched) => ({
+    x: MAP.pad + node.x * inner.w,
+    y: MAP.pad + (1 - node.y) * inner.h,
+  });
+  const lattice = (index: number) => ({
+    x: MAP.pad + ((index % MAP.cols) + 0.5) * (inner.w / MAP.cols),
+    y: MAP.pad + (Math.floor(index / MAP.cols) + 0.5) * (inner.h / MAP.rows),
+  });
+
+  /* Each pair appears once even though both ends usually list the other, so a
+     mutual link is not drawn twice at double opacity. `neighbors` holds export
+     positions, which is why enrich carries exportIndex — see analysis.ts. */
+  const edges = useMemo(() => {
+    const byExportIndex = new Map(data.map(node => [node.exportIndex, node]));
+    const seen = new Set<string>();
+    const list: { key: string; a: Enriched; b: Enriched; similarity: number }[] = [];
+    for (const node of data) {
+      node.neighbors.forEach((target, position) => {
+        const other = byExportIndex.get(target);
+        if (!other || other.id === node.id) return;
+        const key = [node.id, other.id].sort().join(" ");
+        if (seen.has(key)) return;
+        seen.add(key);
+        list.push({
+          key, a: node, b: other,
+          similarity: node.neighborSimilarities[position],
+        });
+      });
+    }
+    return list;
+  }, [data]);
+
+  const wrong = data.filter(node => node.predictedLabel !== node.label).length;
+  const currentId = hoverId || selectedId;
+  const reading = data.find(node => node.id === currentId);
+
+  return <figure className="map-figure">
+    <svg className={settled ? "map is-settled" : "map"} role="img"
+      viewBox={`0 0 ${MAP.width} ${MAP.height}`}
+      aria-label={`Similarity map of ${data.length} held-out compounds joined by ${edges.length} nearest-neighbour links. The register below holds the same data as a table.`}>
+      <g className="map-edges">
+        {edges.map(edge => {
+          const from = place(edge.a), to = place(edge.b);
+          const lit = shown.has(edge.a.id) && shown.has(edge.b.id);
+          return <line key={edge.key} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
+            strokeWidth={0.4 + edge.similarity * 1.6}
+            className={lit ? "edge" : "edge is-dim"}
+            style={{ opacity: lit ? 0.14 + edge.similarity * 0.42 : 0.06 }} />;
+        })}
+      </g>
+      <g className="map-nodes">
+        {data.map((node, index) => {
+          const target = place(node), start = lattice(index);
+          const classes = ["map-node", `is-${node.label}`];
+          if (node.predictedLabel !== node.label) classes.push("is-wrong");
+          if (!shown.has(node.id)) classes.push("is-dim");
+          if (node.id === currentId) classes.push("is-current");
+          return <g key={node.id} className={classes.join(" ")}
+            style={{
+              transform: settled
+                ? `translate(${target.x}px, ${target.y}px)`
+                : `translate(${start.x}px, ${start.y}px)`,
+              transitionDelay: `${index * 9}ms`,
+            }}>
+            <title>
+              {node.id} · measured {node.label} · score {node.score.toFixed(2)}
+              {node.predictedLabel !== node.label ? " · model wrong" : ""}
+            </title>
+            <circle className="ring" r={9} />
+            <circle className="dot" r={5} />
+            <circle className="hit" r={14}
+              onMouseEnter={() => setHoverId(node.id)}
+              onMouseLeave={() => setHoverId("")}
+              onClick={() => onSelect(node.id)} />
+          </g>;
+        })}
+      </g>
+    </svg>
+
+    <p className="map-readout" aria-live="polite">
+      {reading
+        ? <>
+            <b>{reading.id}</b>
+            <span className="sep">·</span>measured {reading.label}
+            <span className="sep">·</span>model said {reading.predictedLabel}
+            {reading.predictedLabel !== reading.label && <i> (wrong)</i>}
+            <span className="sep">·</span>score {reading.score.toFixed(2)}
+            <span className="sep">·</span>
+            nearest training compound {reading.nearest.similarity.toFixed(3)}
+            <span className="sep">·</span>rank {reading.rank}
+          </>
+        : "Point at a compound to read it, or click one to open its row below."}
+    </p>
+
+    <figcaption>
+      <b>Compound map</b>
+      The {data.length} held-out compounds, each joined to its four nearest
+      neighbours by Tanimoto similarity on Morgan fingerprints. Line weight is
+      that similarity, and it is a measurement. <strong>Position is not.</strong>{" "}
+      The coordinates are a seeded t-SNE: it preserves which compounds are near
+      each other, but cluster sizes and the distances between clusters are
+      artifacts of the method, so read the links rather than the gaps. Filled
+      circles are measured actives, hollow ones inactives, and a ring marks
+      the {wrong} compounds the model called wrong. Filters apply — anything
+      excluded is dimmed rather than hidden, so you can see where your subset
+      sits. The register below carries the same data as a table.
+    </figcaption>
+  </figure>;
+}
+
 function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
   const [query, setQuery] = useState("");
   const [outcome, setOutcome] = useState("all");
@@ -858,6 +1000,7 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
   const [grade, setGrade] = useState("all");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "rank", dir: 1 });
   const [openId, setOpenId] = useState("");
+  const [mapOpen, setMapOpen] = useState(false);
 
   const grades = useMemo(
     () => [...new Set(data.map(item => item.evidenceGrade))].sort(),
@@ -906,6 +1049,21 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
     disagreements: filtered.filter(item => item.nearest.label !== item.predictedLabel).length,
     inactives: filtered.filter(item => item.label === "inactive").length,
   }), [filtered]);
+
+  // The map dims rather than hides filtered-out compounds, so it needs the
+  // set of what passed rather than the filtered rows themselves.
+  const shownIds = useMemo(() => new Set(filtered.map(item => item.id)), [filtered]);
+
+  /* Picking a compound in the map opens its row and brings it into view. The
+     register can be 66 rows long, so opening a row the reader cannot see would
+     look like nothing happening. */
+  const revealCompound = (id: string) => {
+    setOpenId(id);
+    window.requestAnimationFrame(() => {
+      document.getElementById(`compound-${id}`)
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    });
+  };
 
   const toggleSort = (key: SortKey) => setSort(current =>
     current.key === key ? { key, dir: current.dir === 1 ? -1 : 1 } : { key, dir: 1 });
@@ -1008,12 +1166,21 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
       </p>
       <div className="result-actions">
         {filtersOn && <button className="link-button" onClick={reset}>clear filters</button>}
+        <button className="map-button" aria-expanded={mapOpen}
+          onClick={() => setMapOpen(open => !open)}>
+          {mapOpen ? "Hide compound map" : "View compound map"}
+        </button>
         <button className="export-button" disabled={filtered.length === 0}
           onClick={() => exportCsv(filtered)}>
           Export {filtered.length} rows as CSV ↓
         </button>
       </div>
     </div>
+
+    {/* Mounted only while open, so the settling animation runs each time it is
+        opened rather than once per page load. */}
+    {mapOpen && <CompoundMap data={data} shown={shownIds}
+      selectedId={openId} onSelect={revealCompound} />}
 
     {filtered.length === 0
       ? <p className="empty-state" role="status">
@@ -1056,7 +1223,8 @@ function CompoundRow({ candidate, open, setOpen }: {
   const correct = candidate.predictedLabel === candidate.label;
   const disagrees = candidate.nearest.label !== candidate.predictedLabel;
 
-  return <tbody className={open ? "compound is-open" : "compound"}>
+  return <tbody id={`compound-${candidate.id}`}
+    className={open ? "compound is-open" : "compound"}>
     <tr className="summary-row">
       <td className="numeric"><span className="rank">{candidate.rank}</span></td>
       <td>
