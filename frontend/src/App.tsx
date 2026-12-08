@@ -890,9 +890,7 @@ function CompoundMap({ data, shown, selectedId, onSelect }: {
     y: MAP.pad + (Math.floor(index / MAP.cols) + 0.5) * (inner.h / MAP.rows),
   });
 
-  /* Each pair appears once even though both ends usually list the other, so a
-     mutual link is not drawn twice at double opacity. `neighbors` holds export
-     positions, which is why enrich carries exportIndex — see analysis.ts. */
+  // Dedupe mutual links; `neighbors` holds export positions (see exportIndex).
   const edges = useMemo(() => {
     const byExportIndex = new Map(data.map(node => [node.exportIndex, node]));
     const seen = new Set<string>();
@@ -1050,13 +1048,8 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
     inactives: filtered.filter(item => item.label === "inactive").length,
   }), [filtered]);
 
-  // The map dims rather than hides filtered-out compounds, so it needs the
-  // set of what passed rather than the filtered rows themselves.
   const shownIds = useMemo(() => new Set(filtered.map(item => item.id)), [filtered]);
 
-  /* Picking a compound in the map opens its row and brings it into view. The
-     register can be 66 rows long, so opening a row the reader cannot see would
-     look like nothing happening. */
   const revealCompound = (id: string) => {
     setOpenId(id);
     window.requestAnimationFrame(() => {
