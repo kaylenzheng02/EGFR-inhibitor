@@ -754,7 +754,11 @@ function BackgroundPage() {
       time.
     </p>
 
-    <table className="data-table">
+    {/* Five columns, four of them measured values. At the 38rem reading
+        measure the mono headers crowd into each other, so this one breaks out
+        to the wide column — the opposite of Findings' baseline table, which
+        has four short columns and sprawls if it is given the room. */}
+    <table className="data-table wide">
       <caption>
         <b>Table 1</b>
         What the model scores, what guessing the commoner class scores, and the
@@ -764,10 +768,10 @@ function BackgroundPage() {
       <thead>
         <tr>
           <th scope="col">Cutoff</th>
-          <th scope="col">Active</th>
-          <th scope="col">Model</th>
-          <th scope="col">Guessing</th>
-          <th scope="col">Margin</th>
+          <th scope="col" className="numeric">Active</th>
+          <th scope="col" className="numeric">Model</th>
+          <th scope="col" className="numeric">Guessing</th>
+          <th scope="col" className="numeric">Margin</th>
         </tr>
       </thead>
       <tbody>
@@ -777,10 +781,10 @@ function BackgroundPage() {
             {row.cutoff.toLocaleString()} nM
             {row.cutoff === CUTOFF_NM && <span className="tie-note">shipped</span>}
           </th>
-          <td>{row.active}</td>
-          <td>{row.model.toFixed(3)}</td>
-          <td>{row.majority.toFixed(3)}</td>
-          <td className={row.margin > 0 ? "margin-up" : "margin-down"}>
+          <td className="numeric">{row.active}</td>
+          <td className="numeric">{row.model.toFixed(3)}</td>
+          <td className="numeric">{row.majority.toFixed(3)}</td>
+          <td className={`numeric ${row.margin > 0 ? "margin-up" : "margin-down"}`}>
             {row.margin > 0 ? "+" : "−"}{Math.abs(row.margin).toFixed(3)}
           </td>
         </tr>)}
@@ -1420,7 +1424,10 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
       forest's 95.6%, two compounds out of 320.
     </p>
 
-    <table className="data-table wide">
+    {/* Not .wide: four columns, three of them two or three characters long.
+        Given the 68rem column the row label and its numbers end up a thousand
+        pixels apart and the eye cannot carry one to the other. */}
+    <table className="data-table">
       <caption>
         <b>Table 1</b>
         Each predictor on the same {summary.total} compounds. The two baselines

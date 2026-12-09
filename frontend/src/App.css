@@ -200,11 +200,13 @@
    because the row is the reader's reference point, not an alert. */
 .data-table tr.is-shipped { background: var(--wash); }
 .data-table tr.is-shipped th[scope="row"] { font-weight: 600; }
-.margin-up { color: var(--accent); }
+/* Scoped to the cell so these outrank .data-table .numeric, which sets the
+   colour of every measured value. */
+.data-table td.margin-up { color: var(--accent); }
 /* A negative margin means guessing beat the model. Left in the body colour on
    purpose: it is a finding, not an error, and a red number would read as a bug
    in the table rather than a result in it. */
-.margin-down { color: var(--ink); }
+.data-table td.margin-down { color: var(--ink); }
 
 /* Numbered section rule — replaces an uppercase kicker above every block. */
 .section-mark {
@@ -302,6 +304,13 @@
 .data-table td { font-size: var(--t2); color: var(--muted); }
 .data-table .numeric { font-family: var(--mono); text-align: right; color: var(--ink); }
 .data-table thead th.numeric { color: var(--faint); }
+/* Letter-spacing puts a trailing space after the final letter, so a
+   right-aligned header sits that much further right than the numbers under it
+   — and in the last column, past the table's own edge. The empty inline's
+   left margin restores the width the tracking stole. */
+.data-table thead th.numeric::after {
+  content: ""; margin-left: 0.07em;
+}
 .data-table tbody tr:last-child th,
 .data-table tbody tr:last-child td { border-bottom: none; }
 .data-table .is-highlight td, .data-table .is-highlight th { background: var(--accent-wash); }
