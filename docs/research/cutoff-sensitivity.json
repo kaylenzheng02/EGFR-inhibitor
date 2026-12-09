@@ -1,0 +1,197 @@
+{
+  "question": "How much of the headline result is a consequence of where the activity cutoff was drawn?",
+  "target": "EGFR L858R",
+  "compounds": 329,
+  "shipped_cutoff_nm": 1000,
+  "labelling_rule": "active only when every eligible measurement was at or below the cutoff, i.e. max_ic50_nm <= cutoff",
+  "settings": {
+    "cutoffs_nm": [
+      50,
+      100,
+      250,
+      500,
+      1000,
+      2500,
+      5000,
+      10000
+    ],
+    "draws": 100,
+    "test_fraction": 0.2,
+    "min_class": 10,
+    "forest": {
+      "n_estimators": 100,
+      "random_state": 42,
+      "class_weight": "balanced"
+    },
+    "sklearn_version": "1.9.1"
+  },
+  "results": [
+    {
+      "cutoff_nm": 50,
+      "active": 169,
+      "inactive": 160,
+      "active_fraction": 0.513677811550152,
+      "scored": {
+        "draws_used": 100,
+        "model": {
+          "mean": 0.756927071225268,
+          "sd": 0.05697915061039001
+        },
+        "majority": {
+          "mean": 0.5573968112904784,
+          "sd": 0.04634993629694026
+        },
+        "inactive_recall": {
+          "mean": 0.6428724206125719,
+          "sd": 0.13295256712810247
+        },
+        "margin": 0.19953025993478968
+      }
+    },
+    {
+      "cutoff_nm": 100,
+      "active": 203,
+      "inactive": 126,
+      "active_fraction": 0.6170212765957447,
+      "scored": {
+        "draws_used": 100,
+        "model": {
+          "mean": 0.7662669887439496,
+          "sd": 0.06044872946688103
+        },
+        "majority": {
+          "mean": 0.6174523944182885,
+          "sd": 0.06866330889720676
+        },
+        "inactive_recall": {
+          "mean": 0.6161328918630634,
+          "sd": 0.1353075750046528
+        },
+        "margin": 0.14881459432566113
+      }
+    },
+    {
+      "cutoff_nm": 250,
+      "active": 234,
+      "inactive": 95,
+      "active_fraction": 0.7112462006079028,
+      "scored": {
+        "draws_used": 100,
+        "model": {
+          "mean": 0.8241027821702741,
+          "sd": 0.050402931692983675
+        },
+        "majority": {
+          "mean": 0.7068537483287208,
+          "sd": 0.06873990640454752
+        },
+        "inactive_recall": {
+          "mean": 0.5828036206162792,
+          "sd": 0.15575578619647915
+        },
+        "margin": 0.11724903384155327
+      }
+    },
+    {
+      "cutoff_nm": 500,
+      "active": 266,
+      "inactive": 63,
+      "active_fraction": 0.8085106382978723,
+      "scored": {
+        "draws_used": 100,
+        "model": {
+          "mean": 0.85096798824471,
+          "sd": 0.04691596449622241
+        },
+        "majority": {
+          "mean": 0.8058541618472365,
+          "sd": 0.06308922796224543
+        },
+        "inactive_recall": {
+          "mean": 0.5727120758825248,
+          "sd": 0.2247669949669179
+        },
+        "margin": 0.04511382639747352
+      }
+    },
+    {
+      "cutoff_nm": 1000,
+      "active": 281,
+      "inactive": 48,
+      "active_fraction": 0.8541033434650456,
+      "scored": {
+        "draws_used": 100,
+        "model": {
+          "mean": 0.8652635893906323,
+          "sd": 0.054425032885913174
+        },
+        "majority": {
+          "mean": 0.8518205191364359,
+          "sd": 0.06020884420017078
+        },
+        "inactive_recall": {
+          "mean": 0.5166375632638252,
+          "sd": 0.2631678356537615
+        },
+        "margin": 0.013443070254196443
+      }
+    },
+    {
+      "cutoff_nm": 2500,
+      "active": 296,
+      "inactive": 33,
+      "active_fraction": 0.8996960486322189,
+      "scored": {
+        "draws_used": 100,
+        "model": {
+          "mean": 0.8515483896459126,
+          "sd": 0.0621527507432851
+        },
+        "majority": {
+          "mean": 0.9016508953232192,
+          "sd": 0.04696280289041198
+        },
+        "inactive_recall": {
+          "mean": 0.18852877841113133,
+          "sd": 0.2481912154410601
+        },
+        "margin": -0.050102505677306564
+      }
+    },
+    {
+      "cutoff_nm": 5000,
+      "active": 308,
+      "inactive": 21,
+      "active_fraction": 0.9361702127659575,
+      "scored": {
+        "draws_used": 96,
+        "model": {
+          "mean": 0.8998053526245101,
+          "sd": 0.05624256409568131
+        },
+        "majority": {
+          "mean": 0.9360554611679751,
+          "sd": 0.03933110870272581
+        },
+        "inactive_recall": {
+          "mean": 0.005465367965367965,
+          "sd": 0.030881517346358345
+        },
+        "margin": -0.036250108543465
+      }
+    },
+    {
+      "cutoff_nm": 10000,
+      "active": 324,
+      "inactive": 5,
+      "active_fraction": 0.9848024316109423,
+      "skipped": "only 5 compounds in the smaller class"
+    }
+  ],
+  "margin_over_majority": {
+    "best_cutoff_nm": 50,
+    "worst_cutoff_nm": 2500,
+    "at_shipped_cutoff": 0.013443070254196443,
+    "range": 0.24963276561209624
+  }
+}
