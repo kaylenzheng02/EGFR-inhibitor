@@ -2,7 +2,7 @@
 
 **Research question.** Can the chemical structure of a compound help us prioritize it for an experiment measuring inhibition of human EGFR kinase?
 
-**Abstract.** I used previously reported experiments to construct a dataset for answering this question. A pilot of 100 measurements exposed a central problem: the same compound can give different results when scientists measure different biological events. I traced those measurements to their experiments, built a small explorer, and applied an assay selection and quality screen to a larger download. From 26,600 records, I obtained 1,600 compounds with consistent labels under a project cutoff of 1,000 nM. I generated molecular fingerprints for all 1,600 compounds and reserved 320 compounds for testing, keeping each chemical scaffold entirely on one side of the split. A Random Forest trained on the other 1,280 compounds correctly classified 306 of the 320 held-out compounds and achieved a ROC-AUC of 0.929. Measured against the baselines it has to beat, that number is smaller than it looks: copying the activity label of the nearest training compound classifies 304 of the same 320, and 164 of the compounds receive an identical score, leaving most of the ranking to the sort tie-breaker. What the project ends up measuring is less how well structure predicts EGFR inhibition than how little of this model's output is attributable to the model.
+**Abstract.** I used previously reported experiments to construct a dataset for answering this question. A pilot of 100 measurements exposed a central problem: the same compound can give different results when scientists measure different biological events. I traced those measurements to their experiments, built a small explorer, and applied an assay selection and quality screen to a larger download. From 26,600 records, I obtained 1,600 compounds with consistent labels under a project cutoff of 1,000 nM. I generated molecular fingerprints for all 1,600 compounds and reserved 320 compounds for testing, keeping each chemical scaffold entirely on one side of the split. A Random Forest trained on the other 1,280 compounds correctly classified 306 of the 320 held-out compounds and achieved a ROC-AUC of 0.929. Measured against the baselines it has to beat, that number is smaller than it looks: copying the activity label of the nearest training compound classifies 304 of the same 320, and 164 of the compounds receive an identical score, leaving most of the ranking to the sort tie-breaker. Two later experiments found the same pattern in the project's own method: dividing the data at random rather than by scaffold overstates inactive recall by 21.7 percentage points, and at the 1,000 nM cutoff this project adopted, the model beats a constant guess by 1.3 percentage points — a margin that turns negative if the cutoff is loosened past 2,500 nM. What the project ends up measuring is less how well structure predicts EGFR inhibition than how little of this model's output is attributable to the model.
 
 ## Step 1. Research question and project setup
 
@@ -230,6 +230,50 @@ These averages are calculated from the observed test labels. They quantify the b
 
 I added a prediction command accepting a CSV with compound IDs and SMILES structures. It validates required fields and unique IDs, generates the same Morgan fingerprints, verifies the saved model checksum, and exports scores, predicted labels, shared score ranks, and tie sizes. Running it from the 66 held-out SMILES reproduced every benchmark score and classification. Input structures must follow the chemistry conventions of the training data, and scores require experimental interpretation. [Prediction script](src/egfrank/predict_l858r.py)
 
+## Step 20. Test whether the split rule was doing the work
+
+Steps 9 and 16 both split the data by scaffold, on the stated grounds that a
+random split would let near-duplicate compounds sit on both sides. That reason
+was taken from the literature; nothing measured here supported it. So I measured
+it. [`compare_splits.py`](src/egfrank/compare_splits.py) holds the 329 L858R
+compounds, the fingerprints and the balanced forest fixed and changes only the
+rule that decides what is held out, over 200 draws of each kind.
+
+A random split reports 0.899 accuracy against the grouped split's 0.862. On
+inactive recall — the measure that decides whether a testing slot is wasted — it
+reports 0.747 against 0.530, an overstatement of **21.7 percentage points**.
+Headline accuracy moves 3.7 points, so a result published as accuracy alone
+conceals almost the whole difference. One complication I could not resolve in my
+favour: a 2024 preprint argues scaffold splits are optimistic too, which would
+make this project's own figures a floor rather than a correction. ·
+[Output](docs/research/split-comparison.json)
+
+## Step 21. Test whether the activity cutoff was doing the work
+
+The 1,000 nM cutoff has been in this project since Step 6, and I had never
+checked what it decided. Looking for a source defending the number rather than
+merely using it, I found none — ChEMBL stores measurements, not verdicts, and
+each project draws its own line. So this is the second inherited assumption I
+turned into an experiment. [`compare_cutoffs.py`](src/egfrank/compare_cutoffs.py)
+re-derives the labels at seven cutoffs from the stored IC50 values and re-trains
+at each, over 100 draws. It refuses to run unless re-deriving at 1,000 nM
+reproduces the shipped 281/48 split.
+
+The result changed how I read the whole benchmark. The margin over a constant
+guess is +0.013 at the shipped 1,000 nM cutoff, +0.200 at 50 nM, and **negative
+at 2,500 nM and above** — past that point the model is beaten by guessing. The
+headline margin is therefore a consequence of where an undefended line was
+drawn. Two things I cannot claim from this: the negative margins come from
+datasets with 21 and 33 inactive compounds, so they are thin as well as bad, and
+a stricter cutoff would discard compounds that genuinely inhibit at micromolar
+concentrations. The narrow conclusion is the defensible one. ·
+[Output](docs/research/cutoff-sensitivity.json)
+
+Steps 20 and 21 are a different kind of step from the eighteen before them. Those
+built the thing; these two test assumptions the building rested on. Both were
+prompted by writing the site's Background page, where every claim had to carry a
+source — and these two had none to carry.
+
 ## Reproduce the work in PowerShell
 
 From the repository root, run the following with the project environment installed. The first command refreshes the demo. The second rebuilds the labels from the dated snapshot above. The final two start the website. To download a **new** dated snapshot, run the downloader separately with the same Python interpreter. A new download may reflect a later ChEMBL release.
@@ -242,9 +286,15 @@ From the repository root, run the following with the project environment install
 .\.venv\Scripts\python.exe src/egfrank/train.py
 .\.venv\Scripts\python.exe src/egfrank/evaluate.py
 .\.venv\Scripts\python.exe src/egfrank/export_map.py
+.\.venv\Scripts\python.exe src/egfrank/compare_splits.py
+.\.venv\Scripts\python.exe src/egfrank/compare_cutoffs.py
 cd frontend
 npm.cmd run dev
 ```
+
+The last two are the Step 20 and 21 experiments. They read the frozen split and
+write only into `docs/research/`, so they can be run in any order and change
+nothing the model depends on.
 
 ## Resources
 

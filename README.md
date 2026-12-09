@@ -1,8 +1,19 @@
 # EGFRank
 
-EGFRank measures how much a structure-based model actually contributes to ranking compounds for EGFR inhibition, and where that contribution runs out. It learns from published EGFR measurements in ChEMBL, then tests the trained model against the baselines it has to beat: predicting the majority class, and copying the activity label of the nearest training compound. Non-small cell lung cancer (NSCLC) motivates the choice of target. The benchmark evaluates laboratory activity. Predicting patient response would require clinical data.
+**A model flags 200 drug candidates for lung cancer. A lab can test twelve. This project asks whether the model can choose which twelve — it cannot.**
 
-The headline accuracy is not the result. Two measured limits are: a nearest-neighbour lookup reproduces the model's accuracy to within two compounds out of 320, and more than half the test set receives an identical score, so most of the ranking is produced by the sort tie-breaker rather than the model. Both are documented in [Measured limits](#measured-limits).
+That is the scenario the whole project answers. A screening system flags 200 promising compounds overnight, the lab can afford to test **twelve**, and someone has to choose those twelve. EGFRank asks what a prediction tool can honestly contribute to that choice, and how much trust it has earned.
+
+It learns from published EGFR measurements in ChEMBL, then tests the trained model against the baselines it has to beat: predicting the majority class, and copying the activity label of the nearest training compound. Non-small cell lung cancer (NSCLC) motivates the choice of target. The benchmark evaluates laboratory activity. Predicting patient response would require clinical data.
+
+**The headline accuracy is not the result.** Four measured limits are, and each has a script behind it:
+
+- **A lookup does the same job.** A nearest-neighbour label copy reproduces the model's accuracy to within two compounds out of 320.
+- **There is no top twelve.** More than half the test set receives an identical score, so most of the ranking is produced by the sort tie-breaker rather than by the model.
+- **The split rule moves the result more than the chemistry does.** Dividing the data at random instead of by scaffold overstates inactive recall by 21.7 percentage points.
+- **The activity cutoff decides whether the model is worth having.** At the 1,000 nM line this project uses, it beats a constant guess by 1.3 percentage points; loosen the line past 2,500 nM and guessing wins.
+
+All four are documented in [Measured limits](#measured-limits). The first two were measured for the benchmark; the last two were measured to test assumptions the project had inherited rather than established — see [Inherited assumptions, tested](#inherited-assumptions-tested).
 
 ## Demo
 
@@ -73,12 +84,69 @@ Reports: [general EGFR](docs/research/egfr-general-distance-analysis.md) ·
 predates the checksummed selection process, so its report does not verify
 provenance.
 
+## Inherited assumptions, tested
+
+Two decisions underneath every number here were taken from other people's
+practice rather than established by this project: splitting by scaffold, and
+calling a compound active at 1,000 nM. Neither had a figure in this repository
+behind it. Both now do. Each script holds everything else fixed — same
+compounds, same fingerprints, same forest — and changes one thing.
+
+**A random split overstates the result, and hides it in the headline.**
+[`src/egfrank/compare_splits.py`](src/egfrank/compare_splits.py) draws 200
+random splits and 200 scaffold-grouped splits of the same 329 L858R compounds.
+
+| Split rule | Accuracy | Inactive recall |
+| --- | ---: | ---: |
+| Grouped by scaffold and fingerprint | 0.862 | 0.530 |
+| Random, stratified by label | 0.899 | 0.747 |
+
+Headline accuracy moves 3.7 points; inactive recall — the measure that decides
+whether a testing slot is wasted — moves **21.7 points**. A result reported only
+as accuracy conceals almost all of the difference. Output:
+[`docs/research/split-comparison.json`](docs/research/split-comparison.json).
+
+**The activity cutoff decides whether the model beats guessing at all.** No
+database sets 1,000 nM; ChEMBL stores measurements, not verdicts, and a search
+for a source defending the number rather than merely using it found none.
+[`src/egfrank/compare_cutoffs.py`](src/egfrank/compare_cutoffs.py) re-derives the
+labels at seven cutoffs and re-trains at each, over 100 draws.
+
+| Cutoff | Active | Model | Guessing | Margin |
+| ---: | ---: | ---: | ---: | ---: |
+| 50 nM | 169 | 0.757 | 0.557 | **+0.200** |
+| 100 nM | 203 | 0.766 | 0.617 | +0.149 |
+| 250 nM | 234 | 0.824 | 0.707 | +0.117 |
+| 500 nM | 266 | 0.851 | 0.806 | +0.045 |
+| **1,000 nM** (shipped) | 281 | 0.865 | 0.852 | **+0.013** |
+| 2,500 nM | 296 | 0.852 | 0.902 | **−0.050** |
+| 5,000 nM | 308 | 0.900 | 0.936 | −0.036 |
+
+The margin over guessing is the only thing the model contributes, and at the
+shipped cutoff it is 1.3 percentage points. At 50 nM it is fifteen times that.
+Above 2,500 nM it is negative. Two qualifications: loosening the cutoff leaves
+very few inactive compounds — 21 at 5,000 nM, five at 10,000 nM, which the
+script records as skipped — so the negative margins reflect thin data as well as
+a harder task; and a stricter cutoff would discard compounds that are genuinely
+useful inhibitors at micromolar concentrations. The narrow conclusion holds
+regardless: the headline margin is a consequence of an undefended convention.
+Output:
+[`docs/research/cutoff-sensitivity.json`](docs/research/cutoff-sensitivity.json).
+
+The script refuses to run unless re-deriving labels at 1,000 nM reproduces the
+shipped 281/48 split, so the rule it tests is the rule the pipeline used.
+
 ## The twelve slots
 
-The scenario this project was designed around: a screening system flags 200
-promising compounds overnight, and the lab can afford to test **twelve**.
-Someone has to choose those twelve. EGFRank asks what a prediction tool can
-honestly contribute to that choice, and how much trust it has earned.
+Twelve is not a pessimistic guess. A survey of published virtual-screening
+studies found 75% of them tested fewer than 20 compounds and nearly half fewer
+than ten, while a 318-target industrial study tested 440 compounds per target
+internally against 85 per academic project. Twelve sits inside published
+practice, and the tie argument applies hardest to the smallest lab — the one
+with the least room to waste a slot. Both sources are cited on the site's
+Background page.
+
+Two longer documents work through what follows:
 
 - [**Four measured reasons the ranking cannot choose the twelve**](docs/worldbuilding/bottlenecks.md)
   — each traced to the script that measures it. There is no top twelve, only a
@@ -127,37 +195,46 @@ To rebuild the labels, run `src/egfrank/review_assays.py` with the project Pytho
 
 ## Explore the data
 
-The React app has three parts, deliberately built differently.
+The React app has five pages, grouped by what each one is answerable for. The
+masthead carries the same one-sentence premise on all of them.
 
-**The argument.** `/` is the project itself, not a landing page. Six sections:
-what the model adds, measured against the baseline it has to beat; why there is
-no top twelve, only a 164-way tie; the Monday-morning scenario; what fills the
-gap when a score cannot choose, including the common-cancer and rare-disease
-candidates; the two central questions about access and profitability; and what
-all of that asks of a ranking tool. A notice near the top marks where
-measurement stops, and each speculative section is labelled in the text,
-because a project about confidence outrunning evidence does not get to
-extrapolate quietly. The longer versions live in
-[`docs/worldbuilding`](docs/worldbuilding/).
+**Not measured here.** `/background` is the biology and the literature: what
+EGFR does, how it breaks in NSCLC, what L858R changes structurally, and why the
+drugs that work against it stop working after a median 17.2 months. Then what
+computational drug discovery has actually delivered, the argument for this
+target, and the four inherited choices — each external claim numbered and linked
+to a source listed in full at the foot, with a note on how far that source can
+be trusted. `/futures` is the near-future scenario: when the score cannot
+choose, something else does, and in a world allocating research this way that
+something is often commercial expectation. It covers the two central questions,
+about access and about profitability. It is a separate page so that nothing on
+it has to be marked speculative sentence by sentence — the route says it once.
+The longer versions live in [`docs/worldbuilding`](docs/worldbuilding/), which
+predates the page and uses the older naming.
 
-**The paper.** `/findings` and `/method` read as a short working paper: a reading
-measure, numbered sections, and three figures with captions. Figure 1 puts the
-random forest on the same axis as the two baselines it has to beat, Figure 2
+**The study.** `/` is the overview and the argument in three sections: what the
+model adds against the baseline it has to beat, why there is no top twelve, and
+what that asks of a ranking tool. `/findings` and `/method` read as a short
+working paper, with a reading measure, numbered sections and three figures.
+Figure 1 puts the random forest on the same axis as the two baselines, Figure 2
 breaks accuracy down by distance from the training set, and Figure 3 shows how
-few distinct scores the model actually produces. `/method` traces the work from
-the 26,600-record ChEMBL snapshot through assay review, dataset validation,
-scaffold-grouped splitting, training, and evaluation. The pages label the result
-a retrospective benchmark, so it is not mistaken for a prospective candidate
+few distinct scores the model produces. `/method` traces the work from the
+26,600-record ChEMBL snapshot through assay review, dataset validation,
+scaffold-grouped splitting, training and evaluation, and labels the result a
+retrospective benchmark so it is not mistaken for a prospective candidate
 library.
 
 **The workspace.** `/data` is an application rather than something to read: all
 66 held-out L858R compounds in one sortable table, filterable by predicted
-outcome, measured outcome, model–lookup agreement, distance band, and evidence
-grade. Expanding a row gives the RDKit structure depiction, the IC50 range, the
-Murcko scaffold and canonical SMILES with copy buttons, and the nearest training
-analogues. Every ChEMBL identifier — compound, assay, document — links to
-ChEMBL, so any label can be audited at its source. The current filter selection
-exports as a 19-column CSV.
+outcome, measured outcome, model–lookup agreement, distance band and evidence
+grade. Every row states in one sentence why that compound did or did not make
+the twelve — and for the seven tied at the cut, whether it is in or out on its
+ChEMBL identifier alone. Opening a row gives the structure depiction, the
+evidence in plain words, the nearest training analogue, the three ChEMBL links
+and the SMILES. The compound map is a flat scatter: model score against
+similarity to the nearest training compound, both measured, with the twelve-slot
+cut drawn as one line and tied compounds joined along it. Clicking a dot opens
+that compound's row. The current filter selection exports as a CSV.
 
 Every number stated in the prose is derived from the export at render time, and
 [`frontend/src/analysis.test.ts`](frontend/src/analysis.test.ts) pins those
@@ -165,9 +242,12 @@ derivations against the real data, so a retrain that changes the result fails
 the test rather than silently re-rendering the argument around new numbers. Run
 it with `npm.cmd test` from `frontend`.
 
-The frontispiece is the MIT-licensed ASCII Magic transverse/longitudinal science
-animation, vendored into `frontend/public/vendor/ascii-magic` so the page makes
-no third-party request. The fonts are self-hosted for the same reason. From the
+The frontispiece is the MIT-licensed ASCII Magic reaction-diffusion field,
+vendored into `frontend/public/vendor/ascii-magic` so the page makes no
+third-party request. That piece is used because it contains no text at all, so
+no setting can make stray words appear in it, and because a continuous field
+cannot be cropped wrongly — the labelled diagram it replaced had a top half, a
+bottom half and captions, which a 108-pixel window cut into nonsense. The fonts are self-hosted for the same reason. From the
 repository root:
 
 ```powershell
