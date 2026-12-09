@@ -1396,6 +1396,9 @@ function FuturesPage({ summary }: { summary: Summary }) {
 
 function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
   const margin = summary.model - summary.majority;
+  // The loosened line from the cutoff sweep. Found rather than hard-coded so
+  // this paragraph cannot drift from the table on Background that it cites.
+  const loosened = CUTOFF_RUNS.rows.find(row => row.cutoff === 2500)!;
 
   return <main className="paper">
     <p className="running-head">
@@ -1422,6 +1425,21 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
       the forest does beat a label copy. On the larger 320-compound
       general-EGFR model it does not: the lookup reaches 95.0% against the
       forest's 95.6%, two compounds out of 320.
+    </p>
+    {/* The cutoff sweep is derived on Background, where the convention it
+        tests is introduced. The result belongs here too: it is a measurement
+        about this model, and a reader who only opens Findings would otherwise
+        never learn how little of the margin survives a different line. */}
+    <p>
+      That margin also depends on where the activity line is drawn, which is a
+      convention rather than a measurement. Re-deriving the labels at a looser
+      cutoff and re-training gives the model{" "}
+      <N accent>+{CUTOFF_RUNS.shippedMargin.toFixed(3)}</N> over the constant
+      guess at the <N>{CUTOFF_NM.toLocaleString()} nM</N> line this project
+      ships, but <N>−{Math.abs(loosened.margin).toFixed(3)}</N> at{" "}
+      <N>{loosened.cutoff.toLocaleString()} nM</N>, where guessing wins
+      outright. All seven lines are tabulated on{" "}
+      <NavLink to="/background">Background</NavLink>.
     </p>
 
     {/* Not .wide: four columns, three of them two or three characters long.
