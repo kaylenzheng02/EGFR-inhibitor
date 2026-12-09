@@ -406,6 +406,9 @@ describe("the pipeline counts the prose quotes", () => {
     expect(l858r.inactive_compounds).toBe(48);
     expect(l858r.active_compounds + l858r.inactive_compounds)
       .toBe(l858r.labeled_compounds);
+    // Background's section 01 is built around this number (as CUTOFF_NM in
+    // App.tsx), and that whole section's argument depends on it: a re-run that
+    // moved the cutoff would leave the page claiming the wrong line was drawn.
     expect(l858r.cutoff_nm).toBe(1000);
   });
 

@@ -33,7 +33,17 @@
 .masthead .wordmark svg .bar { fill: var(--rule-firm); }
 .masthead .wordmark svg .bar.is-model { fill: var(--accent); }
 
-.masthead nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+/* Two groups, divided by what each page is answerable for: Background and
+   Future worlds are not measured here, the other three are the study. A hairline
+   carries that, where two visible group labels in a masthead would not be worth
+   the room they cost. */
+.masthead nav {
+  display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: baseline;
+}
+.nav-group { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+.nav-group + .nav-group {
+  padding-left: 1.25rem; border-left: 1px solid var(--rule-firm);
+}
 .masthead nav a {
   font-family: var(--mono); font-size: var(--t1);
   text-transform: uppercase; letter-spacing: 0.08em;
@@ -138,6 +148,23 @@
 /* The in-text "near-future scenario from here" markers that used to sit three
    times on the overview are gone with the split: the running head on
    /futures says it once, for a whole page. */
+
+/* A source the Background page does not have yet. Dashed, where every other
+   bordered block on this site is a finished statement: an outline reads as
+   unfinished without the alarm colour that would make a known gap look like a
+   fault. No accent either — these are not warnings, they are the to-do list. */
+.gap {
+  margin: 1.5rem 0 2.25rem;
+  padding: 0.9rem 1.1rem;
+  border: 1px dashed var(--rule-firm);
+  background: var(--wash);
+}
+.gap .gap-head {
+  margin: 0 0 0.5rem;
+  font-family: var(--mono); font-size: 0.62rem;
+  text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint);
+}
+.gap p:last-child { margin: 0; font-size: var(--t2); color: var(--muted); }
 
 /* Numbered section rule — replaces an uppercase kicker above every block. */
 .section-mark {
@@ -728,6 +755,11 @@
   /* Four entries, one of them two words: they wrap to a second row here
      rather than squeezing the wordmark. */
   .masthead nav { gap: 0.4rem 1rem; }
+  /* Once the row wraps, the group rule can land at the start of a line with
+     nothing to its left. The home page's closing section names both groups in
+     words, so dropping it here loses nothing. */
+  .nav-group { gap: 0.4rem 1rem; }
+  .nav-group + .nav-group { padding-left: 0; border-left: 0; }
 
   /* The band keeps its 108px here. Shortening it would crop a composition
      that currently fits exactly, which is the mistake this replaced. */

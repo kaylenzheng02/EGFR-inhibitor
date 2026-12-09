@@ -281,11 +281,22 @@ function Shell() {
         <Wordmark summary={summary} />
         EGFRank
       </NavLink>
+      {/* Five pages needs grouping, and the honest grouping is by what the
+          page is answerable for. Background is what was known before this
+          project and Future worlds is what follows after it: neither is
+          measured here. Findings, Method and Data are the study itself, and
+          every number in them is derived and pinned. The rule between the two
+          groups says that, without spending two labels on saying it. */}
       <nav aria-label="Main navigation">
-        <NavLink to="/futures">Future worlds</NavLink>
-        <NavLink to="/findings">Findings</NavLink>
-        <NavLink to="/method">Method</NavLink>
-        <NavLink to="/data">Data</NavLink>
+        <span className="nav-group">
+          <NavLink to="/background">Background</NavLink>
+          <NavLink to="/futures">Future worlds</NavLink>
+        </span>
+        <span className="nav-group">
+          <NavLink to="/findings">Findings</NavLink>
+          <NavLink to="/method">Method</NavLink>
+          <NavLink to="/data">Data</NavLink>
+        </span>
       </nav>
     </header>
 
@@ -313,6 +324,7 @@ function Shell() {
         </p></main>
       : <Routes>
           <Route path="/" element={<HomePage summary={summary} />} />
+          <Route path="/background" element={<BackgroundPage />} />
           <Route path="/findings" element={<FindingsPage data={data} summary={summary} />} />
           <Route path="/method" element={<MethodPage summary={summary} />} />
           {/* The scenario moved on and off the overview before landing here.
@@ -333,6 +345,195 @@ function NotFound() {
       <p>That page does not exist.</p>
       <button onClick={() => navigate("/")}>Back to the overview →</button>
     </div>
+  </main>;
+}
+
+/* === Background ===========================================================
+   The literature half, and the one page on the site that cannot be pinned.
+
+   Every other page states numbers that are derived from a file on disk, and
+   analysis.test.ts fails if a re-run moves one. A citation has no equivalent:
+   nothing on this machine can check that a paper says what a sentence claims
+   it says. So this page is built around that weakness rather than hiding it.
+   Each section states an inherited choice, and each ends with a <Gap> naming
+   the source it does not yet have AND what would change if that source
+   contradicted the claim. An uncited claim with its stakes written down is
+   honest; an uncited claim dressed as settled is not.
+
+   The one number here, the 1,000 nM activity cutoff, is read from
+   egfr_L858R_summary.json's `cutoff_nm` through CUTOFF_NM and pinned in
+   analysis.test.ts, so the prose cannot drift from the pipeline that used it.
+
+   Only three links are live, and all three are tool documentation — what
+   ChEMBL, Morgan fingerprints and a random forest ARE. No empirical or
+   literature claim on this page is linked, because none has been read.
+   ========================================================================= */
+
+/* Pinned in analysis.test.ts against data/processed/egfr_L858R_summary.json. */
+const CUTOFF_NM = 1000;
+
+/* A citation this page does not have. It is a box rather than a footnote on
+   purpose: a footnote marker implies the source exists. */
+function Gap({ children }: { children: React.ReactNode }) {
+  return <div className="gap" role="note">
+    <p className="gap-head">Not yet cited</p>
+    <p>{children}</p>
+  </div>;
+}
+
+function BackgroundPage() {
+  return <main className="paper">
+    <p className="running-head">
+      Background · Prior work · Five inherited choices
+    </p>
+    <h1>The choices this project did not invent</h1>
+
+    <p className="lede">
+      Five decisions sit underneath every number on this site: what counts as
+      active, how the data was split, which model is the one to beat, how many
+      compounds a lab can test, and where the bottleneck actually is. None of
+      them originated here. This page records where each came from — and, where
+      the source has not been read yet, says so in place of pretending.
+    </p>
+
+    <SectionMark ordinal="01" title={`Why ${CUTOFF_NM.toLocaleString()} nM counts as active`} id="cutoff" />
+
+    <p>
+      The validation stage calls a compound active only when every eligible
+      measurement of it was at or below <N>{CUTOFF_NM.toLocaleString()} nM</N>.
+      That threshold is a convention borrowed from published kinase-activity
+      datasets, adopted so that a label here means roughly what the same label
+      means elsewhere. It is not a measurement and not a biological constant: it
+      is a line drawn through a continuous quantity.
+    </p>
+
+    <p>
+      It also does more work than any other choice on this list.{" "}
+      <N>281</N> of the <N>329</N> validated compounds fall on the active side
+      of it, and that imbalance is the entire reason a constant guess already
+      scores <N>87.2%</N> — the baseline the model has to beat is a consequence
+      of where this line was drawn. Move the cutoff and both the baseline and
+      the model's apparent contribution move with it.
+    </p>
+
+    <Gap>
+      The source that established a micromolar cutoff as standard for IC50
+      activity classification, and whether anyone defends the number or merely
+      repeats it. If it turns out to be convention with no argument behind it,
+      that is itself the finding, and this section should say so plainly rather
+      than cite around it. What would settle it: a sensitivity check at 100 nM
+      and 10,000 nM, which this project could run and has not.
+    </Gap>
+
+    <SectionMark ordinal="02" title="Why the split is by scaffold" id="split" />
+
+    <p>
+      A random train/test split would let two compounds differing by a single
+      methyl group sit on opposite sides of the division, so the model would be
+      scored partly on compounds it had effectively already seen. The split here
+      instead groups compounds by their Murcko scaffold — the ring system left
+      after the side chains are stripped — and keeps whole groups together, so
+      the held-out compounds are structurally unfamiliar.
+    </p>
+
+    <p>
+      The reason to prefer that is inherited rather than measured. This project
+      never ran a random split, so it has no in-house figure for how much one
+      would have flattered the model.
+    </p>
+
+    <Gap>
+      The work that first showed random splits overstate performance on
+      structure-activity data, and by how much on datasets of this size. This is
+      the most checkable gap on the page: running the same training code against
+      a random split would produce the comparison directly, and until that is
+      run the argument for the scaffold split is borrowed.
+    </Gap>
+
+    <SectionMark ordinal="03" title="Why a forest over fingerprints is the thing to beat" id="model" />
+
+    <p>
+      The model is a random forest over Morgan fingerprints: each compound's
+      substructures are hashed into a fixed-length bit vector, and an ensemble of
+      decision trees learns from those vectors. Both halves are standard, and
+      deliberately unambitious — the project's claim is about what a ranking can
+      and cannot decide, so the model needs to be representative rather than
+      competitive.
+    </p>
+
+    <p className="sources">
+      <a className="text-link" href="https://www.ebi.ac.uk/chembl/"
+        target="_blank" rel="noreferrer">ChEMBL ↗</a>
+      <a className="text-link" href="https://www.rdkit.org/docs/"
+        target="_blank" rel="noreferrer">RDKit fingerprints ↗</a>
+      <a className="text-link"
+        href="https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html"
+        target="_blank" rel="noreferrer">scikit-learn forest ↗</a>
+      <span className="sources-note">
+        what these are · not evidence that they are the right choice
+      </span>
+    </p>
+
+    <Gap>
+      The benchmark comparisons that put fingerprints and forests against
+      message-passing graph networks on datasets of a few thousand compounds,
+      and the training-set size at which the newer models start to win. The case
+      for the simple model rests entirely on <N>1,280</N> being small, and that
+      is an assertion here, not a citation.
+    </Gap>
+
+    <SectionMark ordinal="04" title="Why twelve slots" id="slots" />
+
+    <p>
+      Two hundred compounds flagged and twelve testable is the premise the whole
+      site answers, and it is a stated assumption rather than a figure taken
+      from anywhere. It was chosen because it is the regime where ties matter:
+      with twelve slots and a <N>164</N>-way tie at the top score, the model is
+      not ranking, it is shuffling.
+    </p>
+
+    <Gap>
+      What a biochemical IC50 confirmation actually costs a mid-size academic
+      lab in reagent spend, instrument time and person-weeks, and how many
+      compounds a published campaign of this kind typically tests. This gap has
+      a direction: if the real capacity is fifty, the tie argument weakens
+      considerably; if it is four, it gets sharper. The premise should be
+      replaced with a sourced number or restated explicitly as a scenario.
+    </Gap>
+
+    <SectionMark ordinal="05" title="What the bottleneck is said to be" id="bottleneck" />
+
+    <p>
+      The project's framing is that the limit on computational drug discovery is
+      not model accuracy but everything around it: how many compounds can be
+      confirmed, how traceable the labels are, and whether a researcher can
+      disagree with a score. That framing decided what this site measures, which
+      makes it the most consequential uncited claim here.
+    </p>
+
+    <Gap>
+      The published arguments about where the real constraint sits — assay
+      throughput, data quality, or predictive accuracy — including at least one
+      that disagrees with the answer above. A background section that cites only
+      agreement is advocacy with references attached.
+    </Gap>
+
+    <SectionMark ordinal="→" title="How to read a gap" />
+    <p>
+      Every box above names a source this page does not have and what it would
+      change. They are deliberately unlike the rest of the site: each number
+      elsewhere is derived from a file in this repository, and a test fails if a
+      re-run moves it, so the prose cannot quietly go stale. Nothing can do that
+      for a citation. These boxes mark exactly where that guarantee stops, and
+      the page is more useful listing five real gaps than twenty references
+      nobody opened.
+    </p>
+
+    <nav className="read-on" aria-label="Continue">
+      <NavLink to="/">Overview →</NavLink>
+      <NavLink to="/method">Method →</NavLink>
+      <NavLink to="/findings">Findings →</NavLink>
+    </nav>
   </main>;
 }
 
@@ -478,23 +679,35 @@ function HomePage({ summary }: { summary: Summary }) {
 
     <SectionMark ordinal="→" title="Where the rest of it is" />
     <p>
-      <strong><NavLink className="text-link" to="/futures">Future
-      worlds</NavLink></strong> takes the three sections above past what was
-      measured: who ends up choosing the twelve once the score has stopped
-      choosing, and what that does to which diseases get worked on. It is a
-      near-future scenario and it is kept on its own page for that reason.
+      The other four pages come in two groups, and the division is what each one
+      is answerable for.
     </p>
     <p>
-      <strong>Findings and Method</strong> report the measurements behind
-      sections 01 and 02 in full, with the limits of each claim and how it was
-      produced. <strong>Data</strong> is the working half: all {summary.total}{" "}
-      held-out L858R compounds, sortable and filterable, with every ChEMBL
-      compound, assay and source-publication identifier linked, and a CSV export
-      of whatever you have filtered to. Start there to check a specific compound
-      rather than read the argument.
+      <strong>Not measured here.</strong>{" "}
+      <NavLink className="text-link" to="/background">Background</NavLink> is
+      what was decided before this project started — the activity cutoff, the
+      split, the model, the twelve slots — with the source for each, or an
+      explicit note where there is not one yet.{" "}
+      <NavLink className="text-link" to="/futures">Future worlds</NavLink> is
+      what follows after: who ends up choosing the twelve once the score has
+      stopped choosing, and what that does to which diseases get worked on. It
+      is a near-future scenario, and it is a separate page for that reason.
+    </p>
+    <p>
+      <strong>The study itself.</strong>{" "}
+      <NavLink className="text-link" to="/findings">Findings</NavLink> and{" "}
+      <NavLink className="text-link" to="/method">Method</NavLink> report the
+      measurements behind sections 01 and 02 in full, with the limits of each
+      claim and how it was produced.{" "}
+      <NavLink className="text-link" to="/data">Data</NavLink> is the working
+      half: all {summary.total} held-out L858R compounds, sortable and
+      filterable, with every ChEMBL compound, assay and source-publication
+      identifier linked, and a CSV export of whatever you have filtered to.
+      Start there to check a specific compound rather than read the argument.
     </p>
 
     <nav className="read-on" aria-label="Continue">
+      <NavLink to="/background">Background →</NavLink>
       <NavLink to="/futures">Future worlds →</NavLink>
       <NavLink to="/findings">Findings →</NavLink>
       <NavLink to="/method">Method →</NavLink>
