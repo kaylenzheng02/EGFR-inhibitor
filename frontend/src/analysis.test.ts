@@ -677,3 +677,37 @@ describe("the second target narrows the split-rule claim", () => {
     expect(here).toBeGreaterThan(there * 8);
   });
 });
+
+/* Findings quotes four p-values in prose and nothing held them. They are the
+   only measured numbers on that page not derived from the export, so a re-run
+   of analyze_distance.py could change them and leave the sentence standing. */
+describe("the p-values Findings quotes", () => {
+  const read = (name: string) => JSON.parse(readFileSync(fileURLToPath(
+    new URL(`../../docs/research/${name}`, import.meta.url)), "utf8"));
+  const l858r = read("l858r-distance-analysis.json");
+  const general = read("egfr-general-distance-analysis.json");
+
+  const exponential = (value: number) => value.toExponential(1);
+
+  it("quotes the class-asymmetry test on both EGFR benchmarks", () => {
+    expect(exponential(l858r.class_asymmetry_fisher_p)).toBe("1.2e-6");
+    expect(exponential(general.class_asymmetry_fisher_p)).toBe("3.1e-10");
+    // The page calls both significant; that is only true well below 0.05.
+    expect(l858r.class_asymmetry_fisher_p).toBeLessThan(0.001);
+    expect(general.class_asymmetry_fisher_p).toBeLessThan(0.001);
+  });
+
+  it("quotes the 0.398 that failed to replicate on the general benchmark", () => {
+    const at = (threshold: number) =>
+      general.threshold_tests.find((row: { threshold: number }) =>
+        row.threshold === threshold);
+    expect(at(0.4).inactive.fisher_p.toFixed(3)).toBe("0.398");
+    // The page's claim is that none of the general-benchmark thresholds clear
+    // the Bonferroni-corrected 0.017, which is why the L858R result is read as
+    // noise. If a re-run ever produced one that did, the sentence would be
+    // wrong in the other direction.
+    for (const row of general.threshold_tests) {
+      expect(row.inactive.fisher_p).toBeGreaterThan(0.017);
+    }
+  });
+});

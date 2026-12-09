@@ -1556,8 +1556,8 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
       <N accent>{summary.inactiveRecall}</N> of <N>{summary.inactiveTotal}</N>{" "}
       inactive ones. It is far better at agreeing that a compound is active
       than at ruling one out. The gap between per-class recall is significant
-      on both targets — <N>p = 1.2e-06</N> for L858R and{" "}
-      <N>p = 3.1e-10</N> for general EGFR, by Fisher's exact test.
+      on both of this project's EGFR benchmarks — <N>p = 1.2e-06</N> for L858R
+      and <N>p = 3.1e-10</N> for general EGFR, by Fisher's exact test.
     </p>
 
     <table className="data-table wide">
@@ -2403,7 +2403,16 @@ const definitions = [
   },
 ];
 
-const stages = [
+/* Built from the summary rather than written down. Four of these cells used
+   to be literals — "329 validated compounds — 281 active, 48 inactive", "263
+   training compounds", "58 of 66 correct, against 56" — which meant a retrain
+   could change the Findings table beside them and leave this one asserting the
+   old figures, with nothing to fail. Every number here now comes from the same
+   export Findings reads, or from a constant the tests pin. */
+function stagesFor(summary: Summary) {
+  const validated = SPLIT_GAP.compounds;
+  const active = SHIPPED_CUTOFF.active;
+  return [
   {
     title: "Data",
     action: "Start from a dated ChEMBL snapshot and fix one question: biochemical inhibition of human EGFR carrying L858R.",
@@ -2414,25 +2423,26 @@ const stages = [
   {
     title: "Validation",
     action: "Review eligible experiments, group measurements by compound, and check structures, values and label consistency.",
-    decision: "Call a compound active only when every eligible result was at or below 1,000 nM.",
-    output: "329 validated compounds — 281 active, 48 inactive.",
+    decision: `Call a compound active only when every eligible result was at or below ${CUTOFF_NM.toLocaleString()} nM.`,
+    output: `${validated} validated compounds — ${active} active, ${validated - active} inactive.`,
     script: "validate_l858r_dataset.py",
   },
   {
     title: "Split and training",
     action: "Keep chemically related compounds together, freeze the test set, and compare models using grouped training-only validation.",
     decision: "Select the class-balanced random forest without touching the held-out compounds.",
-    output: "263 training compounds and a saved, checksummed model.",
+    output: `${validated - summary.total} training compounds and a saved, checksummed model.`,
     script: "split_data.py · train.py",
   },
   {
     title: "Evaluation",
     action: "Score the held-out compounds once with the frozen model, alongside both baselines.",
     decision: "Report the margin over each baseline, the class-specific errors and the score ties — not overall accuracy alone.",
-    output: "58 of 66 correct, against 56 for predicting active every time.",
+    output: `${summary.model} of ${summary.total} correct, against ${summary.majority} for predicting active every time.`,
     script: "evaluate.py · analyze_distance.py",
   },
-];
+  ];
+}
 
 function MethodPage({ summary }: { summary: Summary }) {
   return <main className="paper">
@@ -2481,7 +2491,7 @@ function MethodPage({ summary }: { summary: Summary }) {
         </tr>
       </thead>
       <tbody>
-        {stages.map((stage, index) => <tr key={stage.title}>
+        {stagesFor(summary).map((stage, index) => <tr key={stage.title}>
           <th scope="row">
             <span className="rank">{String(index + 1).padStart(2, "0")}</span>{" "}
             {stage.title}
