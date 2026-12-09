@@ -33,6 +33,15 @@
 .masthead .wordmark svg .bar { fill: var(--rule-firm); }
 .masthead .wordmark svg .bar.is-model { fill: var(--accent); }
 
+/* The project in one sentence, on every page. It takes the whole masthead
+   width below the wordmark and nav, because the point is that a reader never
+   has to hunt for what the site is: it is the same sentence in the same place
+   on all five pages, including the data page. */
+.tagline {
+  flex-basis: 100%; margin: 0.85rem 0 0; max-width: 62ch;
+  font-size: var(--t2); color: var(--muted);
+}
+
 /* Two groups, divided by what each page is answerable for: Background and
    Future worlds are not measured here, the other three are the study. A hairline
    carries that, where two visible group labels in a masthead would not be worth

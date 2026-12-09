@@ -56,6 +56,14 @@ function N({ children, accent }: { children: React.ReactNode; accent?: boolean }
   return <span className={accent ? "num accent" : "num"}>{children}</span>;
 }
 
+/* The whole project in one sentence. It sits in the masthead, so it is on
+   every page, identical, and nobody has to read a lede to find out what they
+   are looking at. Defined once as a constant for that reason: five pages
+   paraphrasing the same claim five ways is what made the site confusing. */
+const WHAT_THIS_IS =
+  "A model flags 200 drug candidates for lung cancer. A lab can test twelve. "
+  + "This site asks whether the model can choose which twelve — it cannot.";
+
 function SectionMark({ ordinal, title, id }: { ordinal: string; title: string; id?: string }) {
   return <div className="section-mark">
     <span className="ordinal" aria-hidden="true">{ordinal}</span>
@@ -298,6 +306,7 @@ function Shell() {
           <NavLink to="/data">Data</NavLink>
         </span>
       </nav>
+      <p className="tagline">{WHAT_THIS_IS}</p>
     </header>
 
     {/* Only the reading half gets the frontispiece. The application does not
@@ -432,16 +441,17 @@ const JIANG = "https://pmc.ncbi.nlm.nih.gov/articles/PMC7888189";
 function BackgroundPage() {
   return <main className="paper">
     <p className="running-head">
-      Background · EGFR · Non-small cell lung cancer · Sources cited inline
+      Background · The biology, and where this project's choices came from
     </p>
-    <h1>What EGFR is, and why a ranking model for it is worth doubting</h1>
+    <h1>EGFR, lung cancer, and the decisions behind the numbers</h1>
 
     <p className="lede">
-      The target first: what this protein does, how it breaks in lung cancer,
-      what the L858R mutation changes about it, and why the drugs that work
-      against it stop working. Then what computational drug discovery has
-      actually delivered, why this project exists, and the decisions it
-      inherited from other people's work.
+      Before the measurements: what EGFR is, how it breaks in lung cancer, what
+      the L858R mutation changes, and why the drugs that work against it stop
+      working. Then what computational drug discovery has actually delivered so
+      far, and the four decisions this project took from other people's work.
+      Nothing on this page is measured here — every outside claim links to its
+      source, listed in full at the foot.
     </p>
 
     <SectionMark ordinal="01" title="What EGFR does when nothing is wrong" id="egfr" />
@@ -952,15 +962,17 @@ function HomePage({ summary }: { summary: Summary }) {
   const margin = summary.model - summary.majority;
   return <main className="paper">
     <p className="running-head">
-      EGFRank · A near-future study · EGFR inhibition · Biochemical IC50
+      Overview · The argument, in three sections
     </p>
     <h1>Two hundred candidates, twelve testing slots</h1>
 
     <p className="lede">
       A screening system flags 200 promising compounds overnight. The lab can
-      afford to test twelve. Someone has to choose those twelve — and this
-      project measures how much of that choice a prediction model can actually
-      take off their hands.
+      afford to test twelve. Someone has to choose those twelve, and this
+      project measures how much of that choice a prediction model can take off
+      their hands. The answer is less than it appears: on this target{" "}
+      <N>164</N> compounds tie for first place, so the model narrows the field
+      but cannot pick the twelve.
     </p>
 
     <SectionMark ordinal="01" title="What the model adds" id="measurement" />
@@ -1122,7 +1134,7 @@ function HomePage({ summary }: { summary: Summary }) {
 function FuturesPage({ summary }: { summary: Summary }) {
   return <main className="paper">
     <p className="running-head">
-      Future worlds · Near-future scenario · Not measured
+      Future worlds · A near-future scenario, not a measurement
     </p>
     <h1>Who chooses the twelve once the score has stopped choosing</h1>
 
@@ -1245,11 +1257,13 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
   const margin = summary.model - summary.majority;
 
   return <main className="paper">
-    <p className="running-head">Findings · {summary.total} held-out compounds</p>
+    <p className="running-head">
+      Findings · Four measurements, each against its baseline
+    </p>
     <h1>What the model adds, and where it stops</h1>
     <p className="lede">
-      Four measurements on the frozen L858R test set, each compared against the
-      baseline it has to beat.
+      Four measurements on the {summary.total} held-out compounds, each compared
+      against the baseline it has to beat.
     </p>
 
     <SectionMark ordinal="01" title="The margin over guessing" />
@@ -1935,7 +1949,7 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
     <div className="bench-head">
       <div>
         <p className="running-head">
-          Dataset · frozen L858R test partition · {summary.total} compounds
+          Data · Every compound, with the reason it was or was not chosen
         </p>
         <h1>Compound register</h1>
       </div>
@@ -2217,7 +2231,9 @@ const stages = [
 
 function MethodPage({ summary }: { summary: Summary }) {
   return <main className="paper">
-    <p className="running-head">Method · frozen split, checksummed model</p>
+    <p className="running-head">
+      Method · How the model was built, and frozen
+    </p>
     <h1>From source data to a tested model</h1>
     <p className="lede">
       What the target is, what the numbers describe, and the four stages that
