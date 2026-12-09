@@ -662,41 +662,33 @@
   padding: 0.9rem 1.1rem;
   background: var(--wash);
 }
-/* Why this compound was or was not chosen. First in the panel, because with
-   twelve slots that is the question the row was opened to ask, and set at
-   reading size rather than in the panel's mono because it is an explanation
-   and not a field. */
+/* Why this compound was or was not chosen: one sentence, first in the panel,
+   set at reading size rather than in the panel's mono because it is the
+   answer to a question and not a field. One sentence is the whole design — a
+   reader scanning a table wants the reason, not a paragraph about it. */
 .choice {
+  max-width: 44rem;
   margin: 0 0 0.9rem; padding: 0 0 0.8rem 0.85rem;
   border-left: 2px solid var(--rule-firm);
   border-bottom: 1px solid var(--rule);
-  max-width: 44rem;
+  font-size: var(--t2); line-height: 1.55; color: var(--ink);
 }
-.choice.is-tied { border-left-color: var(--accent); }
-.choice-head {
-  margin: 0 0 0.3rem;
-  font-family: var(--mono); font-size: var(--t1); font-weight: 600;
-  text-transform: uppercase; letter-spacing: 0.06em;
-  color: var(--ink);
-}
-.choice.is-tied .choice-head { color: var(--accent); }
-.choice.is-out .choice-head { color: var(--muted); }
-.choice-why {
-  margin: 0; font-size: var(--t2); line-height: 1.55; color: var(--muted);
-}
-/* What the measured label makes of the choice — the slot wasted, or the
-   active compound left untested. */
-.choice-why b { color: var(--ink); font-weight: 600; }
+/* The tie takes the accent: it is the one case where the model has stopped
+   deciding and an accession number has taken over. */
+.choice.is-tied { border-left-color: var(--accent); color: var(--accent); }
+.choice.is-out { color: var(--muted); }
+/* What the measurement makes of the choice — the slot wasted, or the active
+   compound left untested. */
+.choice b { color: var(--ink); font-weight: 600; }
 
-/* The one sentence that says what every link under it is for. It sits on the
-   compound rather than in a figure caption, because this is what a reader can
-   actually act on. */
-.trail {
-  max-width: 40rem; margin: 0 0 0.9rem; padding-bottom: 0.7rem;
-  border-bottom: 1px solid var(--rule);
-  font-size: var(--t1); line-height: 1.55; color: var(--muted);
+/* The three ChEMBL records behind the label, on one line with one caption
+   under them, where they used to be three labelled rows. */
+.sources { display: flex; flex-wrap: wrap; gap: 0 0.9rem; align-items: baseline; }
+.sources-note {
+  flex-basis: 100%;
+  font-family: var(--mono); font-size: 0.62rem;
+  text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint);
 }
-.trail b { color: var(--ink); font-weight: 600; }
 
 .detail-panel dl {
   display: grid; grid-template-columns: 8.5rem 1fr;
@@ -710,7 +702,6 @@
 .detail-panel dd {
   margin: 0; font-family: var(--mono); font-size: var(--t1); color: var(--ink);
 }
-.detail-panel dd.stack { display: flex; flex-direction: column; gap: 0.2rem; }
 .detail-panel dd.smiles {
   display: flex; align-items: flex-start; gap: 0.6rem;
   word-break: break-all; font-size: 0.7rem; line-height: 1.5;

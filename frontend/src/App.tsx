@@ -1621,69 +1621,44 @@ function CompoundRow({ candidate, cut, open, setOpen }: {
     {open && <tr className="detail-row">
       <td colSpan={7}>
         <div className="detail-panel">
-          {/* Why this compound was or was not chosen, before any of the
-              evidence about it: with twelve slots, that is the question a
-              reader opened the row to ask. */}
-          {standing && <div className={`choice is-${standing.kind}`}>
-            <p className="choice-head">{standing.headline}</p>
-            <p className="choice-why">
-              {standing.why}
-              {standing.cost && <> <b>{standing.cost}</b></>}
-            </p>
-          </div>}
+          {/* Why this compound was or was not chosen: one sentence carrying
+              its own numbers, first, because with twelve slots that is the
+              question the row was opened to ask. */}
+          {standing && <p className={`choice is-${standing.kind}`}>
+            {standing.sentence}
+            {standing.cost && <b> {standing.cost}</b>}
+          </p>}
 
-          <p className="trail">
-            This site asserts none of this. The <b>{candidate.label}</b> label
-            rests on {candidate.measurements} eligible IC50{" "}
-            measurement{candidate.measurements === 1 ? "" : "s"} — run in the
-            assay listed below, reported in the publication listed below it.
-            Open them and check it.
-          </p>
+          {/* Four blocks used to sit here that the collapsed row already
+              shows: the model's score and prediction, the measured label and
+              IC50, a standing paragraph repeated from the page note below the
+              table, and the full analogue list. What is left is what the row
+              cannot say — where the label comes from, and how to check it. */}
           <dl>
-            <dt>Measured</dt>
+            <dt>Evidence</dt>
             <dd>
-              {candidate.label} · IC50 {formatIC50(candidate)} · evidence grade{" "}
-              {candidate.evidenceGrade} · {candidate.measurements} eligible
+              {candidate.measurements} eligible IC50{" "}
               measurement{candidate.measurements === 1 ? "" : "s"}
+              {candidate.measurements === 1
+                ? " — one paper, so nothing corroborates it"
+                : ", which agree on the 1,000 nM cutoff"}
             </dd>
 
-            <dt>Model</dt>
+            <dt>Nearest match</dt>
             <dd>
-              predicted {candidate.predictedLabel} at score{" "}
-              {candidate.score.toFixed(2)} ({correct ? "correct" : "incorrect"})
+              {candidate.nearest.similarity.toFixed(2)} similar to{" "}
+              <a href={chemblUrl("compound", candidate.nearest.id)}
+                target="_blank" rel="noreferrer">{candidate.nearest.id}</a>{" "}
+              in training, which is {candidate.nearest.label}
+              {disagrees ? " — so a plain lookup would disagree" : ""}
             </dd>
 
-            <dt>1-NN lookup</dt>
-            <dd>
-              predicts {candidate.nearest.label} from {candidate.nearest.id} at{" "}
-              {candidate.nearest.similarity.toFixed(3)} Tanimoto{" "}
-              ({disagrees ? "disagrees with the model" : "agrees with the model"})
-            </dd>
-
-            <dt>Compound</dt>
-            <dd><ChemblLinks kind="compound" ids={[candidate.id]} /></dd>
-
-            <dt>Assay</dt>
-            <dd><ChemblLinks kind="assay" ids={candidate.assayIds} /></dd>
-
-            <dt>Publication</dt>
-            <dd><ChemblLinks kind="document" ids={candidate.documentIds} /></dd>
-
-            <dt>Analogues</dt>
-            <dd className="stack">
-              {candidate.trainingAnalogues.map(item => <span key={item.id}>
-                <a href={chemblUrl("compound", item.id)} target="_blank" rel="noreferrer">
-                  {item.id}
-                </a>
-                {" · "}{item.similarity.toFixed(3)}{" · "}{item.label}
-                {" · training"}
-              </span>)}
-            </dd>
-
-            <dt>Scaffold</dt>
-            <dd className="smiles">
-              {candidate.scaffold}
-              <CopyButton value={candidate.scaffold} label={`scaffold of ${candidate.id}`} />
+            <dt>Check it</dt>
+            <dd className="sources">
+              <ChemblLinks kind="compound" ids={[candidate.id]} />
+              <ChemblLinks kind="assay" ids={candidate.assayIds} />
+              <ChemblLinks kind="document" ids={candidate.documentIds} />
+              <span className="sources-note">compound · assay · paper</span>
             </dd>
 
             <dt>SMILES</dt>
