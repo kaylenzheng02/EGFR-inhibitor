@@ -618,3 +618,62 @@ describe("the cutoff sensitivity backs the Background table", () => {
     expect(at(5000).inactive).toBe(21);
   });
 });
+
+/* The second target. This block exists to keep a negative result from being
+   quietly rounded up: the headline 21.7-point overstatement on L858R does not
+   appear on ABL1, and the Background page says so. If a re-run ever made the
+   two agree, the page's sentence would be wrong and these tests would fail. */
+describe("the second target narrows the split-rule claim", () => {
+  const report = JSON.parse(readFileSync(fileURLToPath(
+    new URL("../../docs/research/second-target-split-comparison.json", import.meta.url)),
+    "utf8"));
+  const egfr = JSON.parse(readFileSync(fileURLToPath(
+    new URL("../../docs/research/split-comparison.json", import.meta.url)), "utf8"));
+
+  it("ran ABL1 through the same procedure as L858R", () => {
+    // Not the same curation — the page says so too — but the same settings.
+    // If these ever diverge the comparison is between two different things.
+    expect(report.target).toBe("ABL1");
+    expect(report.target_chembl_id).toBe("CHEMBL1862");
+    expect(report.settings.cutoff_nm).toBe(1000);
+    expect(report.settings.draws).toBe(egfr.settings.draws);
+    expect(report.settings.test_fraction).toBe(egfr.settings.test_fraction);
+    expect(report.settings.forest).toEqual(egfr.settings.forest);
+  });
+
+  it("holds the 2,087 compounds the page quotes", () => {
+    expect(report.compounds).toBe(2087);
+    expect(report.active).toBe(1608);
+    expect(report.inactive).toBe(479);
+    expect(report.active + report.inactive).toBe(report.compounds);
+    expect(report.connected_groups).toBe(891);
+  });
+
+  it("does not reproduce the inactive-recall overstatement", () => {
+    // The whole point of the second target. On L858R a random split overstates
+    // inactive recall by 21.7 points; here it understates it by 0.4, which is
+    // noise. The page reports this as a failure to generalise.
+    const points = report.overstatement.inactive_recall * 100;
+    expect(points.toFixed(1)).toBe("-0.4");
+    expect(Math.abs(points)).toBeLessThan(1);
+    expect(egfr.overstatement.inactive_recall * 100).toBeGreaterThan(20);
+  });
+
+  it("prints the other two gaps the page quotes, to one place", () => {
+    expect((report.overstatement.accuracy * 100).toFixed(1)).toBe("1.8");
+    expect((report.overstatement.balanced_accuracy * 100).toFixed(1)).toBe("1.2");
+    expect((egfr.overstatement.accuracy * 100).toFixed(1)).toBe("3.7");
+    expect((egfr.overstatement.balanced_accuracy * 100).toFixed(1)).toBe("11.3");
+  });
+
+  it("backs the page's explanation with the minority-class sizes", () => {
+    // The page attributes the difference to how many inactive compounds a test
+    // set holds, not to chemistry. That claim is only honest if the two numbers
+    // really are an order of magnitude apart.
+    const here = report.rules.grouped.mean_test_inactive;
+    const there = egfr.rules.grouped.mean_test_inactive;
+    expect(here.toFixed(1)).toBe("95.4");
+    expect(there.toFixed(1)).toBe("10.1");
+    expect(here).toBeGreaterThan(there * 8);
+  });
+});

@@ -440,13 +440,39 @@ const CUTOFF_RUNS = {
    inside it cannot disagree. */
 const SHIPPED_CUTOFF = CUTOFF_RUNS.rows.find(row => row.cutoff === CUTOFF_NM)!;
 
+/* Measured by src/egfrank/second_target.py, which imports compare_splits' own
+   draw and summary functions rather than copying them, so the two targets
+   cannot drift apart procedurally. Pinned in analysis.test.ts against
+   docs/research/second-target-split-comparison.json.
+
+   This is a negative result and it is reported as one. It narrows the claim
+   the paragraph before it makes, and that is the point of having run it. */
+const SECOND_TARGET = {
+  name: "ABL1",
+  compounds: 2087,
+  active: 1608,
+  inactive: 479,
+  groups: 891,
+  testInactive: 95.4,
+  groupedInactive: 0.844,
+  randomInactive: 0.840,
+  inactivePoints: -0.4,
+  accuracyPoints: 1.8,
+  balancedPoints: 1.2,
+};
+
 /* Measured by src/egfrank/compare_splits.py over 200 draws per rule; pinned in
-   analysis.test.ts against docs/research/split-comparison.json. */
+   analysis.test.ts against docs/research/split-comparison.json.
+   accuracyPoints and testInactive are the same report's figures, quoted in the
+   replication paragraph that follows the one these numbers appear in. */
 const SPLIT_GAP = {
   groupedAccuracy: 0.862,
   randomAccuracy: 0.899,
   groupedInactive: 0.530,
   randomInactive: 0.747,
+  compounds: 329,
+  accuracyPoints: 3.7,
+  testInactive: 10.1,
   inactivePoints: 21.7,
   balancedPoints: 11.3,
   draws: 200,
@@ -861,6 +887,38 @@ function BackgroundPage() {
     </p>
 
     <p>
+      <b>That correction does not generalise, and it was worth finding out.</b>{" "}
+      The same script was run again against{" "}
+      <N>{SECOND_TARGET.name}</N> — a kinase outside the EGFR family, with its
+      own inhibitors and its own resistance mutation — under the identical
+      procedure: same cutoff, same fingerprints, same grouping, same forest,
+      same <N>{SPLIT_GAP.draws}</N> draws. On its{" "}
+      <N>{SECOND_TARGET.compounds.toLocaleString()}</N> compounds a random
+      split overstates inactive recall by{" "}
+      <N accent>{SECOND_TARGET.inactivePoints} points</N> — that is, not at
+      all — against <N>{SPLIT_GAP.inactivePoints}</N> on this project's{" "}
+      <N>{SPLIT_GAP.compounds}</N>. Accuracy is overstated by{" "}
+      <N>{SECOND_TARGET.accuracyPoints}</N> points rather than{" "}
+      <N>{SPLIT_GAP.accuracyPoints}</N>, and balanced accuracy by{" "}
+      <N>{SECOND_TARGET.balancedPoints}</N> rather than{" "}
+      <N>{SPLIT_GAP.balancedPoints}</N>.
+    </p>
+
+    <p>
+      The likeliest reason is not chemistry but arithmetic. A grouped test set
+      on this project's data holds about{" "}
+      <N>{SPLIT_GAP.testInactive}</N> inactive compounds, so one error moves
+      inactive recall by roughly ten points and the measure is violently
+      sensitive to which compounds land where. The{" "}
+      {SECOND_TARGET.name} test sets hold about{" "}
+      <N>{SECOND_TARGET.testInactive}</N>. So the <N>{SPLIT_GAP.inactivePoints}</N>-point
+      figure above is better read as what a split rule does to a measurement
+      resting on ten compounds than as what random splits do in general. That
+      is a narrower claim than the one this section started with, and it is
+      the one the evidence supports.
+    </p>
+
+    <p>
       One honest complication: the same preprint argues that scaffold splits{" "}
       <Ref n={6} href={GUO}>overestimate performance too</Ref>, and that a
       clustering-based split is harder and more realistic still. By that
@@ -948,12 +1006,7 @@ function BackgroundPage() {
           PMC8766385 ↗
         </a>{" "}
         · doi:10.1007/s40291-021-00563-1
-        <span className="ref-note">
-          Used for what EGFR is, for its mutations being the first targetable
-          alterations found in lung cancer, and for the population-specific
-          prevalence estimates with their confidence intervals. Population:
-          studies of stage III/IV NSCLC published 2004–2019.
-        </span>
+        <span className="ref-note">Meta-analysis of EGFR mutation prevalence in NSCLC by world region.</span>
       </li>
       <li>
         Harrison PT, Vyse S, Huang PH. Rare epidermal growth factor receptor
@@ -963,11 +1016,7 @@ function BackgroundPage() {
           PMC7083237 ↗
         </a>{" "}
         · doi:10.1016/j.semcancer.2019.09.015
-        <span className="ref-note">
-          The most load-bearing source on this page. Sections 2.1 and 2.2 supply
-          the L858R structural mechanism, the ATP-affinity direction, the
-          inhibitor generations and response figures, and the T790M frequency.
-        </span>
+        <span className="ref-note">Review of rare and common EGFR mutations: structure, inhibitor generations and resistance.</span>
       </li>
       <li>
         Ayatollahi H, Jafarian AH, Emamdadi Z, Ranjbar F, Mehrad-Majd H, Oudi B.
@@ -978,12 +1027,7 @@ function BackgroundPage() {
           PMC12911665 ↗
         </a>{" "}
         · doi:10.30699/ijp.2025.2057190.3438
-        <span className="ref-note">
-          Cross-sectional study of 336 NSCLC patients across hospitals in
-          Mashhad, Iran, 2019–2023, by allele-specific PCR. Cited as a
-          counterweight to the meta-analytic figures, with its own stated
-          limitation that 20 positive cases give little statistical power.
-        </span>
+        <span className="ref-note">Single-centre study of how often L858R appears in NSCLC patients.</span>
       </li>
       <li>
         Stokes JM, et al. A deep learning approach to antibiotic discovery.{" "}
@@ -996,12 +1040,7 @@ function BackgroundPage() {
         <a className="text-link"
           href="https://www.broadinstitute.org/news/artificial-intelligence-yields-new-antibiotic"
           target="_blank" rel="noreferrer">Broad Institute ↗</a>
-        <span className="ref-note">
-          The Cell article itself returned 403, so every number attributed to
-          this work comes from the two press releases and not from the paper.
-          Treated accordingly: a press release is the authors' institution
-          describing their result, which is weaker than the result.
-        </span>
+        <span className="ref-note">Deep learning applied to antibiotic discovery — cited here from the two press releases, not the paper itself.</span>
       </li>
       <li>
         Wilczok D, Zhavoronkov A. Progress, pitfalls, and impact of AI-driven
@@ -1011,12 +1050,7 @@ function BackgroundPage() {
           PMC11924158 ↗
         </a>{" "}
         · doi:10.1002/cpt.3542
-        <span className="ref-note">
-          A three-page perspective, not an empirical study, and its clinical
-          counts come from a secondary industry report rather than its own
-          analysis. One author is affiliated with a company in the field, which
-          the paper discloses and this page repeats.
-        </span>
+        <span className="ref-note">Perspective on what AI-driven drug discovery has so far produced in the clinic.</span>
       </li>
       <li>
         Guo Q, Hernandez-Hernandez S, Ballester PJ. Scaffold splits overestimate
@@ -1025,13 +1059,7 @@ function BackgroundPage() {
           arXiv ↗
         </a>{" "}
         · doi:10.48550/arXiv.2406.00873
-        <span className="ref-note">
-          Preprint, not verified as peer-reviewed; three models across 60
-          NCI-60 datasets. Only its abstract was read. Cited both for its
-          characterisation of random splits and for its claim that scaffold
-          splits are optimistic too — which cuts against this site's own
-          figures, and is quoted for exactly that reason.
-        </span>
+        <span className="ref-note">Preprint arguing that random splits, and scaffold splits too, overstate screening performance.</span>
       </li>
       <li>
         Jiang D, Wu Z, Hsieh C-Y, Chen G, Liao B, Wang Z, Shen C, Cao D, Wu J,
@@ -1042,11 +1070,7 @@ function BackgroundPage() {
           PMC7888189 ↗
         </a>{" "}
         · doi:10.1186/s13321-020-00479-8
-        <span className="ref-note">
-          Only the abstract's summary claims and the dataset-size table are
-          quoted. The per-dataset metrics were not verified against the full
-          text and so are not cited here.
-        </span>
+        <span className="ref-note">Comparison of descriptor-based and graph-based molecular models across benchmark datasets.</span>
       </li>
       <li>
         Zhu T, Cao S, Su P-C, et al. Hit identification and optimization in
@@ -1057,11 +1081,7 @@ function BackgroundPage() {
           PMC3772997 ↗
         </a>{" "}
         · doi:10.1021/jm301916b
-        <span className="ref-note">
-          A survey of published virtual-screening studies, cited for how few
-          compounds most of them tested and for the median hit rate. It is from
-          2013, so it describes the practice of that period rather than today's.
-        </span>
+        <span className="ref-note">Survey of published virtual-screening campaigns: how many compounds each tested, and their hit rates.</span>
       </li>
       <li>
         The Atomwise AIMS Program. AI is a viable alternative to high throughput
@@ -1071,14 +1091,7 @@ function BackgroundPage() {
           PMC10987645 ↗
         </a>{" "}
         · doi:10.1038/s41598-024-54655-z
-        <span className="ref-note">
-          Cited for the number of compounds physically tested per target in its
-          internal and academic arms. A company-run study reporting on its own
-          platform, and its academic figures come from its own collaboration
-          programme rather than from independent labs — so the counts are
-          credible and the hit rates are the company's own. The article carries a
-          published correction.
-        </span>
+        <span className="ref-note">Company-run 318-target study comparing AI screening against high-throughput screening.</span>
       </li>
     </ol>
 

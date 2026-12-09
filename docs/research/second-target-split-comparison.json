@@ -1,0 +1,97 @@
+{
+  "question": "Does the overstatement a random split produces on EGFR L858R appear on an unrelated kinase under the same procedure?",
+  "limitation": "The EGFR L858R dataset was built from a hand-reviewed assay list; this one takes every human biochemical IC50 assay ChEMBL reports for the target, without that review. The two datasets are comparable in procedure, not in curation.",
+  "target": "ABL1",
+  "target_chembl_id": "CHEMBL1862",
+  "fetched": "2026-12-09",
+  "compounds": 2087,
+  "active": 1608,
+  "inactive": 479,
+  "active_fraction": 0.7704839482510781,
+  "connected_groups": 891,
+  "scaffolds": 891,
+  "excluded": {
+    "records_fetched": 5247,
+    "records_eligible": 3742,
+    "compounds_straddling_cutoff": 44,
+    "compounds_rdkit_could_not_read": 0,
+    "compounds_duplicate_structure": 0
+  },
+  "settings": {
+    "cutoff_nm": 1000,
+    "draws": 200,
+    "test_fraction": 0.2,
+    "forest": {
+      "n_estimators": 100,
+      "random_state": 42,
+      "class_weight": "balanced"
+    },
+    "sklearn_version": "1.9.1",
+    "rdkit_version": "2026.09.1"
+  },
+  "rules": {
+    "grouped": {
+      "draws_used": 200,
+      "draws_skipped": 0,
+      "accuracy": {
+        "mean": 0.860970176289862,
+        "sd": 0.035059440966611066,
+        "min": 0.7486772486772487,
+        "max": 0.9346733668341709
+      },
+      "balanced_accuracy": {
+        "mean": 0.8534618885847494,
+        "sd": 0.02574415014123125,
+        "min": 0.7834706072351421,
+        "max": 0.9188727227248092
+      },
+      "inactive_recall": {
+        "mean": 0.8443118401891302,
+        "sd": 0.05207368702625043,
+        "min": 0.7093023255813954,
+        "max": 0.9537037037037037
+      },
+      "mean_test_count": 419.245,
+      "mean_test_inactive": 95.445
+    },
+    "random": {
+      "draws_used": 200,
+      "draws_skipped": 0,
+      "accuracy": {
+        "mean": 0.8786722488038279,
+        "sd": 0.014589324820593485,
+        "min": 0.8325358851674641,
+        "max": 0.916267942583732
+      },
+      "balanced_accuracy": {
+        "mean": 0.8652105978260869,
+        "sd": 0.018986605057793426,
+        "min": 0.802924430641822,
+        "max": 0.9054412525879917
+      },
+      "inactive_recall": {
+        "mean": 0.8403125,
+        "sd": 0.03652161593284414,
+        "min": 0.7083333333333334,
+        "max": 0.9270833333333334
+      },
+      "mean_test_count": 418.0,
+      "mean_test_inactive": 96.0
+    }
+  },
+  "overstatement": {
+    "accuracy": 0.017702072513965827,
+    "balanced_accuracy": 0.01174870924133753,
+    "inactive_recall": -0.003999340189130174
+  },
+  "egfr_l858r": {
+    "target": "EGFR L858R",
+    "compounds": 329,
+    "active_fraction": 0.8541033434650456,
+    "overstatement": {
+      "accuracy": 0.03660075713310029,
+      "balanced_accuracy": 0.11257041209690999,
+      "inactive_recall": 0.21659428580964946
+    }
+  }
+}
