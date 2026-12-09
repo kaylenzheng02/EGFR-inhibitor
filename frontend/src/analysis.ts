@@ -175,64 +175,65 @@ export type Standing = {
   kind: "clear" | "tied" | "out";
   /** Four words for the collapsed row. */
   short: string;
-  /** The answer to "was this chosen, and what chose it". */
-  headline: string;
-  /** Why, in plain words, for a reader who has not read the overview. */
-  why: string;
-  /** What the measured label makes of that choice, where it says something.
-   *  Null when the choice and the measurement agree and there is nothing to
-   *  add — a note on every row would be noise rather than information. */
+  /** One sentence, carrying this compound's own numbers: the whole answer to
+   *  "why was this chosen", not an introduction to it. */
+  sentence: string;
+  /** What the measurement makes of that choice, in four words, where it
+   *  disputes it. Null otherwise — on every row it would be decoration. */
   cost: string | null;
 };
 
 /** Why one compound is or is not in the twelve. This is the question the
- *  premise asks of every row, and for a third of them the honest answer is
- *  that the model did not decide it. */
+ *  premise asks of every row, and for the ones at the cut the honest answer
+ *  is that the model did not decide it.
+ *
+ *  One sentence by design. The reader is looking at a row of a table and
+ *  wants the reason, not a paragraph about the reason — and it has to be
+ *  specific, so each sentence states this compound's own score against the
+ *  cut rather than describing the rule in general. */
 export function standingOf(item: Enriched, cut: Cut | null): Standing | null {
   if (!cut) return null;
   const score = item.score.toFixed(2);
-  const others = cut.tied - 1;
+  /* Whether it is actually in the twelve, which for a compound at the cut is
+     not the same question as whether it reached the cut: rank already carries
+     the tie-break, so some of the tied compounds are in and some are out. */
+  const inside = item.rank <= SLOTS;
+  /* What the measurement makes of the choice. Driven by in-or-out rather than
+     by which side of the line the score fell, so a compound seated at the cut
+     on its accession number still reports the slot it spends. */
+  const cost = inside && item.label === "inactive" ? "A slot spent on a dud."
+    : !inside && item.label === "active" ? "A compound that works, untested."
+    : null;
+
+  if (item.score === cut.score) {
+    const places = `${cut.tied} compounds scored ${cut.key} for ${cut.slots} `
+      + `${cut.slots === 1 ? "place" : "places"}`;
+    return {
+      kind: "tied",
+      short: inside ? "in, on its ID" : "out, on its ID",
+      sentence: inside
+        ? `In only because ${item.id} sorts early: ${places}.`
+        : `Out only because ${item.id} sorts late: ${places}.`,
+      cost,
+    };
+  }
 
   if (item.score > cut.score) {
     return {
       kind: "clear",
       short: `in the ${SLOTS}`,
-      headline: `In the ${SLOTS} — on its score`,
-      why: `It scored ${score}, above the ${cut.key} that the ${SLOTS}th place `
-        + `falls on, so it is one of the ${cut.above} compounds the model puts `
-        + `inside the shortlist outright.`,
-      cost: item.label === "inactive"
-        ? "It is measured inactive, so a slot spent here is a slot spent on a "
-          + "compound that does not work."
-        : null,
-    };
-  }
-
-  if (item.score === cut.score) {
-    return {
-      kind: "tied",
-      short: `tied at the cut`,
-      headline: "At the cut line — settled by its ID, not by the model",
-      why: `${cut.tied} compounds all scored ${cut.key}, and after the `
-        + `${cut.above} that scored higher there ${cut.slots === 1 ? "is" : "are"} `
-        + `${cut.slots} ${cut.slots === 1 ? "slot" : "slots"} left for them. `
-        + `Whether this one is tested comes down to where ${item.id} sorts `
-        + `against the other ${others} accession ${others === 1 ? "number" : "numbers"}. `
-        + `The model rates them identically and is not choosing between them.`,
-      cost: null,
+      sentence: `Chosen: it scored ${score}, above the ${cut.key} that `
+        + `${SLOTS}th place falls on.`,
+      cost,
     };
   }
 
   return {
     kind: "out",
     short: `not in the ${SLOTS}`,
-    headline: `Not in the ${SLOTS}`,
-    why: `It scored ${score}, below the ${cut.key} the ${SLOTS}th place falls `
-      + `on, so it is not on the shortlist.`,
-    cost: item.label === "active"
-      ? "It is measured active, so the shortlist leaves a compound that does "
-        + "work untested."
-      : null,
+    sentence: `Not chosen: it scored ${score}, below the ${cut.key} that `
+      + `${SLOTS}th place falls on.`,
+    cost,
   };
 }
 

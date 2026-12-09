@@ -175,29 +175,55 @@ describe("why each compound was or was not chosen", () => {
      prose that calls the choice arbitrary has to be reread. */
   it("leaves the last places to be settled by the ChEMBL identifier", () => {
     expect(of("tied").length).toBeGreaterThan(cut.slots);
-    expect(of("tied")[0].headline).toContain("not by the model");
+    for (const standing of of("tied")) {
+      expect(standing.sentence).toMatch(/sorts (early|late)/);
+    }
+  });
+
+  /* A compound at the cut can be in or out, and rank is what already decides
+     it. Reporting every tied compound the same way would have said "chosen
+     only if it sorts first" to a compound that had already been chosen. */
+  it("tells a tied compound that is in from one that is out", () => {
+    const tied = rows.filter(row => row.score === cut.score);
+    const seated = tied.filter(row => row.rank <= SLOTS);
+    expect(seated.length).toBe(cut.slots);
+    expect(tied.length - seated.length).toBe(cut.tied - cut.slots);
+    for (const row of tied) {
+      const standing = standingOf(row, cut)!;
+      const wording = row.rank <= SLOTS ? "In only because" : "Out only because";
+      expect(standing.sentence.startsWith(wording)).toBe(true);
+    }
+  });
+
+  /* The explanation is meant to be one short sentence, because it is read
+     inside a table row. Nothing enforces that but this. */
+  it("says it in one sentence of under twenty-five words", () => {
+    for (const standing of standings) {
+      expect(standing.sentence.split(" ").length).toBeLessThan(25);
+      // A full stop at a word boundary, so the decimals in "0.98" do not count.
+      expect(standing.sentence.match(/\.(\s|$)/g) ?? []).toHaveLength(1);
+      if (standing.cost) {
+        expect(standing.cost.split(" ").length).toBeLessThan(7);
+      }
+    }
   });
 
   it("names the cost only where the measurement disputes the choice", () => {
     for (const row of rows) {
       const standing = standingOf(row, cut)!;
-      if (standing.kind === "clear") {
-        // A slot spent on a compound measured inactive is a slot wasted.
-        expect(standing.cost === null).toBe(row.label === "active");
-      }
-      if (standing.kind === "out") {
-        // An active compound left off the shortlist is the other way round.
-        expect(standing.cost === null).toBe(row.label === "inactive");
-      }
-      if (standing.kind === "tied") expect(standing.cost).toBeNull();
+      const inside = row.rank <= SLOTS;
+      // A slot spent on a compound measured inactive is a slot wasted; an
+      // active compound left off the shortlist is the other way round.
+      const disputed = inside ? row.label === "inactive" : row.label === "active";
+      expect(standing.cost !== null).toBe(disputed);
     }
   });
 
   it("quotes the compound's own score and identifier, not another's", () => {
     for (const row of rows) {
       const standing = standingOf(row, cut)!;
-      if (standing.kind === "tied") expect(standing.why).toContain(row.id);
-      else expect(standing.why).toContain(row.score.toFixed(2));
+      if (standing.kind === "tied") expect(standing.sentence).toContain(row.id);
+      else expect(standing.sentence).toContain(row.score.toFixed(2));
     }
   });
 });
