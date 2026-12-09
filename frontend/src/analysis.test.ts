@@ -556,6 +556,25 @@ describe("the cutoff sensitivity backs the Background table", () => {
     }
   });
 
+  it("keeps the two benchmarks' constant-guess baselines apart", () => {
+    // Background's section 06 used to say that 281 active of 329 is what makes
+    // a constant guess score 87.2%. It is not: 87.2% is the broader model's
+    // baseline, 279 of 320, and this dataset's is 85.2%. The two numbers are
+    // close enough to look interchangeable in prose and are not, so this
+    // pins the gap rather than either value alone.
+    const broader: { label: string }[] = JSON.parse(
+      readFileSync(fileURLToPath(
+        new URL("../public/data/compound_map.json", import.meta.url)), "utf8"),
+    );
+    const broaderBaseline =
+      broader.filter(row => row.label === "active").length / broader.length;
+    const l858rBaseline = at(1000).scored.majority.mean;
+
+    expect(broaderBaseline.toFixed(3)).toBe("0.872");
+    expect(l858rBaseline.toFixed(3)).toBe("0.852");
+    expect(l858rBaseline).toBeLessThan(broaderBaseline);
+  });
+
   it("keeps the 10,000 nM line out of the table for having too few inactives", () => {
     // The page says "five at 10,000 nM, which is why that line is in the script
     // but not the table".

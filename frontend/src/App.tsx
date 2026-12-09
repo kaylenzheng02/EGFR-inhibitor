@@ -417,6 +417,10 @@ const CUTOFF_NM = 1000;
    against docs/research/cutoff-sensitivity.json. The 10,000 nM line the script
    also tries is omitted here: it leaves five inactive compounds, too few for a
    20% test draw to say anything, and the script records it as skipped. */
+/* The 1,000 nM row of the sweep below, pulled out because section 06 cites
+   its baseline twice in prose. It used to quote 87.2% there, which is the
+   *other* model's constant-guess score — 279 of 320 — and not this dataset's:
+   281 of 329 is 85.4%, and the measured baseline over draws is this. */
 const CUTOFF_RUNS = {
   draws: 100,
   shippedMargin: 0.013,
@@ -431,6 +435,10 @@ const CUTOFF_RUNS = {
     { cutoff: 5000, active: 308, model: 0.900, majority: 0.936, margin: -0.036 },
   ],
 };
+
+/* Found rather than written down, so the prose above the table and the row
+   inside it cannot disagree. */
+const SHIPPED_CUTOFF = CUTOFF_RUNS.rows.find(row => row.cutoff === CUTOFF_NM)!;
 
 /* Measured by src/egfrank/compare_splits.py over 200 draws per rule; pinned in
    analysis.test.ts against docs/research/split-comparison.json. */
@@ -703,16 +711,20 @@ function BackgroundPage() {
       holds tens of thousands of EGFR measurements, so there is enough to train
       on — and{" "}
       <N>281</N> of this project's <N>329</N> validated compounds are active,
-      because the literature remembers the compounds that worked. That imbalance
-      is what makes a constant guess score <N>87.2%</N>, and it is the single
-      most important thing a headline accuracy conceals.
+      because the literature remembers the compounds that worked. That
+      imbalance is what lets a constant guess score{" "}
+      <N>{(SHIPPED_CUTOFF.majority * 100).toFixed(1)}%</N> on this dataset
+      without a model at all, and it is the single most important thing a
+      headline accuracy conceals.
     </p>
 
     <p>
       <b>And the decision is small enough to look at closely.</b> Two hundred
       flagged, twelve testable. At that scale the question stops being how
-      accurate a model is and becomes whether it can choose — and on this target
-      it cannot, because <N>164</N> compounds tie at the top score. Every page on
+      accurate a model is and becomes whether it can choose — and on this
+      target it cannot, because on the broader EGFR benchmark <N>164</N> of{" "}
+      <N>320</N> held-out compounds tie at the top score, and the narrower
+      L858R benchmark ties at the same place on a smaller scale. Every page on
       this site exists to make that visible rather than to assert it.
     </p>
 
@@ -740,8 +752,10 @@ function BackgroundPage() {
       a pChEMBL threshold of 5.5, about 3.2 µM. So the line is convention, and it
       does more work than any other choice here. <N>281</N> of the <N>329</N>{" "}
       validated compounds fall on its active side, and that imbalance is the
-      entire reason a constant guess already scores <N>87.2%</N>: the baseline
-      the model has to beat is a consequence of where this line was drawn.
+      entire reason a constant guess already scores{" "}
+      <N>{(SHIPPED_CUTOFF.majority * 100).toFixed(1)}%</N> — the row the table
+      below marks as shipped. The baseline the model has to beat is a
+      consequence of where this line was drawn.
     </p>
 
     <p>
