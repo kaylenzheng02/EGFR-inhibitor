@@ -329,6 +329,34 @@ later snapshot, or `--target-chembl-id` and `--name` to try a third target.
 
 ## Resources
 
-- Experimental data and metadata: [ChEMBL EGFR target](https://www.ebi.ac.uk/chembl/explore/target/CHEMBL203) · [ChEMBL API documentation](https://www.ebi.ac.uk/chembl/api/data/docs)
+- Experimental data and metadata: [ChEMBL EGFR target CHEMBL203](https://www.ebi.ac.uk/chembl/explore/target/CHEMBL203) · [ChEMBL ABL1 target CHEMBL1862](https://www.ebi.ac.uk/chembl/explore/target/CHEMBL1862) · [ChEMBL API documentation](https://www.ebi.ac.uk/chembl/api/data/docs) · [What is ChEMBL?](https://www.ebi.ac.uk/training/online/courses/chembl-quick-tour/what-is-chembl/) · [How ChEMBL curates data](https://www.ebi.ac.uk/training/online/courses/chembl-quick-tour/what-is-chembl/how-is-chembl-data-curated/)
+- Target background: [UniProt P00533, human EGFR](https://www.uniprot.org/uniprotkb/P00533/entry) · [NCI definition of EGFR](https://www.cancer.gov/publications/dictionaries/cancer-terms/def/egfr) · [FDA approval of osimertinib for EGFR-mutated NSCLC](https://www.fda.gov/drugs/cancer-approvals/fda-approves-osimertinib-chemotherapy-egfr-mutated-non-small-cell-lung-cancer)
 - Table processing, logarithms, and structures: [pandas](https://pandas.pydata.org/docs/) · [NumPy](https://numpy.org/doc/stable/) · [RDKit](https://www.rdkit.org/docs/GettingStartedInPython.html)
+- Model: [scikit-learn `RandomForestClassifier`](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html)
 - Website tools: [React](https://react.dev/learn) · [TypeScript](https://www.typescriptlang.org/docs/) · [Vite](https://vite.dev/guide/)
+
+### Literature cited
+
+Nine sources carry every outside claim this project makes; they are numbered
+inline on the site's Background page and listed in full in the
+[README](README.md#references). Steps 20 to 22 exist because of what is *not*
+in this list.
+
+1. Melosky B, et al. Worldwide prevalence of EGFR mutations in NSCLC: a meta-analysis. *Molecular Diagnosis & Therapy* 2022;26(1):7–18. [PMC8766385](https://pmc.ncbi.nlm.nih.gov/articles/PMC8766385)
+2. Harrison PT, Vyse S, Huang PH. Rare EGFR mutations in non-small cell lung cancer. *Seminars in Cancer Biology* 2020;61:167–179. [PMC7083237](https://pmc.ncbi.nlm.nih.gov/articles/PMC7083237)
+3. Ayatollahi H, et al. Frequency of the L858R mutation in exon 21 of EGFR. *Iranian Journal of Pathology* 2025;21(1):3–10. [PMC12911665](https://pmc.ncbi.nlm.nih.gov/articles/PMC12911665)
+4. Stokes JM, et al. A deep learning approach to antibiotic discovery. *Cell* 2020. Cited from [MIT News](https://news.mit.edu/2020/artificial-intelligence-identifies-new-antibiotic-0220) and the [Broad Institute](https://www.broadinstitute.org/news/artificial-intelligence-yields-new-antibiotic), because the article itself returned 403.
+5. Wilczok D, Zhavoronkov A. Progress, pitfalls, and impact of AI-driven clinical trials. *Clinical Pharmacology & Therapeutics* 2024;117(4):887–890. [PMC11924158](https://pmc.ncbi.nlm.nih.gov/articles/PMC11924158/)
+6. Guo Q, Hernandez-Hernandez S, Ballester PJ. Scaffold splits overestimate virtual screening performance. [arXiv:2406.00873](https://arxiv.org/abs/2406.00873), 2024. Unreviewed preprint, quoted partly because it argues this project's own figures are optimistic.
+7. Jiang D, et al. Could graph neural networks learn better molecular representation for drug discovery? *Journal of Cheminformatics* 2021;13:12. [PMC7888189](https://pmc.ncbi.nlm.nih.gov/articles/PMC7888189)
+8. Zhu T, et al. Hit identification and optimization in virtual screening: practical recommendations based upon a critical literature analysis. *Journal of Medicinal Chemistry* 2013;56(17):6560–6572. [PMC3772997](https://pmc.ncbi.nlm.nih.gov/articles/PMC3772997)
+9. The Atomwise AIMS Program. AI is a viable alternative to high throughput screening: a 318-target study. *Scientific Reports* 2024;14:7526. [PMC10987645](https://pmc.ncbi.nlm.nih.gov/articles/PMC10987645)
+
+### Sources I looked for and could not use
+
+Worth recording, because in two cases the absence of a source is what produced
+an experiment.
+
+- **A defence of the 1,000 nM activity cutoff.** Many projects use a micromolar cutoff; I found none arguing for one. That is why Step 21 tested the convention instead of citing it.
+- **AI clinical success rates.** The "80–90% Phase I" figure in circulation traces to a review I could not reach through any of three routes, so it appears nowhere on the site rather than being quoted secondhand.
+- **A published cost per assay.** The fee schedule I tried timed out twice, so the twelve-slot premise rests on how many compounds published campaigns actually tested (source 8) rather than on what a test costs.

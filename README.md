@@ -347,3 +347,50 @@ Run the backend regression checks with:
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests
 ```
+
+## References
+
+Every external claim on the site's `/background` page is numbered and linked to
+one of these nine sources. Nothing else in this repository rests on outside
+literature: all other figures are measured here and pinned by tests.
+
+| # | Source | What it covers |
+| ---: | --- | --- |
+| 1 | Melosky B, et al. Worldwide prevalence of EGFR mutations in NSCLC: a meta-analysis. *Mol Diagn Ther* 2022;26(1):7–18. [PMC8766385](https://pmc.ncbi.nlm.nih.gov/articles/PMC8766385) | EGFR mutation prevalence in NSCLC by world region |
+| 2 | Harrison PT, Vyse S, Huang PH. Rare EGFR mutations in NSCLC. *Semin Cancer Biol* 2020;61:167–179. [PMC7083237](https://pmc.ncbi.nlm.nih.gov/articles/PMC7083237) | Structure, inhibitor generations and resistance — the most load-bearing source on the page |
+| 3 | Ayatollahi H, et al. Frequency of the L858R mutation in exon 21 of EGFR. *Iran J Pathol* 2025;21(1):3–10. [PMC12911665](https://pmc.ncbi.nlm.nih.gov/articles/PMC12911665) | A single-centre counterweight to the meta-analytic figures |
+| 4 | Stokes JM, et al. A deep learning approach to antibiotic discovery. *Cell* 2020. [MIT News](https://news.mit.edu/2020/artificial-intelligence-identifies-new-antibiotic-0220) · [Broad](https://www.broadinstitute.org/news/artificial-intelligence-yields-new-antibiotic) | **Cited from the press releases, not the paper — the article returned 403** |
+| 5 | Wilczok D, Zhavoronkov A. Progress, pitfalls, and impact of AI-driven clinical trials. *Clin Pharmacol Ther* 2024;117(4):887–890. [PMC11924158](https://pmc.ncbi.nlm.nih.gov/articles/PMC11924158/) | What AI drug discovery has so far produced in the clinic |
+| 6 | Guo Q, Hernandez-Hernandez S, Ballester PJ. Scaffold splits overestimate virtual screening performance. [arXiv:2406.00873](https://arxiv.org/abs/2406.00873) | **Unreviewed preprint.** Cited partly because it argues this project's own figures are optimistic |
+| 7 | Jiang D, et al. Could graph neural networks learn better molecular representation for drug discovery? *J Cheminform* 2021;13:12. [PMC7888189](https://pmc.ncbi.nlm.nih.gov/articles/PMC7888189) | Descriptor-based against graph-based models, and dataset sizes |
+| 8 | Zhu T, et al. Hit identification and optimization in virtual screening. *J Med Chem* 2013;56(17):6560–6572. [PMC3772997](https://pmc.ncbi.nlm.nih.gov/articles/PMC3772997) | How few compounds published campaigns tested — **this is what justifies the twelve-slot premise** |
+| 9 | The Atomwise AIMS Program. AI is a viable alternative to high throughput screening: a 318-target study. *Sci Rep* 2024;14:7526. [PMC10987645](https://pmc.ncbi.nlm.nih.gov/articles/PMC10987645) | Compounds physically tested per target. Company-run; carries a published correction |
+
+**Reference definitions**, linked from `/method`:
+[NCI definition of EGFR](https://www.cancer.gov/publications/dictionaries/cancer-terms/def/egfr) ·
+[UniProt P00533, human EGFR](https://www.uniprot.org/uniprotkb/P00533/entry) ·
+[FDA approval of osimertinib for EGFR-mutated NSCLC](https://www.fda.gov/drugs/cancer-approvals/fda-approves-osimertinib-chemotherapy-egfr-mutated-non-small-cell-lung-cancer)
+
+**Data.** [ChEMBL CHEMBL203, human EGFR](https://www.ebi.ac.uk/chembl/explore/target/CHEMBL203)
+is the target behind every compound here; ABL1 is `CHEMBL1862`, fetched by
+[`second_target.py`](src/egfrank/second_target.py). See the
+[ChEMBL API documentation](https://www.ebi.ac.uk/chembl/api/data/docs),
+[what ChEMBL is](https://www.ebi.ac.uk/training/online/courses/chembl-quick-tour/what-is-chembl/)
+and [how it curates data](https://www.ebi.ac.uk/training/online/courses/chembl-quick-tour/what-is-chembl/how-is-chembl-data-curated/).
+
+**Tools.**
+[scikit-learn `RandomForestClassifier`](https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html) ·
+[RDKit](https://www.rdkit.org/docs/GettingStartedInPython.html) ·
+[pandas](https://pandas.pydata.org/docs/) ·
+[NumPy](https://numpy.org/doc/stable/) ·
+[React](https://react.dev/learn) ·
+[TypeScript](https://www.typescriptlang.org/docs/) ·
+[Vite](https://vite.dev/guide/)
+
+### Sources looked for and not used
+
+Recorded because an absent source shaped the work as much as a present one.
+
+- **AI clinical success rates.** The widely repeated "80–90% Phase I" figure traces to a review that was paywalled by all three routes tried, so no version of it appears anywhere on the site.
+- **A cost per assay.** The fee schedule consulted timed out twice, so the twelve-slot premise is argued from how many compounds published studies tested (source 8), not from what a test costs.
+- **A defence of the 1,000 nM activity cutoff.** The search returned many projects using a micromolar cutoff and none arguing for one. That absence is why [`compare_cutoffs.py`](src/egfrank/compare_cutoffs.py) exists: the convention was tested here instead of cited.
