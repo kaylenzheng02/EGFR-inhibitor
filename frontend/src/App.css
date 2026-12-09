@@ -628,6 +628,16 @@
   padding: 0.9rem 1.1rem;
   background: var(--wash);
 }
+/* The one sentence that says what every link under it is for. It sits on the
+   compound rather than in a figure caption, because this is what a reader can
+   actually act on. */
+.trail {
+  max-width: 40rem; margin: 0 0 0.9rem; padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: var(--t1); line-height: 1.55; color: var(--muted);
+}
+.trail b { color: var(--ink); font-weight: 600; }
+
 .detail-panel dl {
   display: grid; grid-template-columns: 8.5rem 1fr;
   gap: 0.45rem 1.25rem; margin: 0;

@@ -35,9 +35,11 @@
   --accent-wash: rgba(38, 85, 255, 0.07);
   --paper: #ffffff;
 
-  /* One radius value for the whole interface. Editorial pages are built from
-     rules and white space, not rounded cards. */
-  --radius: 2px;
+  /* Square corners throughout. Editorial pages are built from rules and
+     white space, not rounded cards, and a 2px radius was neither one thing
+     nor the other. The token stays so every corner is still set in one
+     place. */
+  --radius: 0;
 
   /* Prose measure, and the wider column tables break out into. 38rem is about
      76 characters at this size: comfortable, and it does not leave a desktop
