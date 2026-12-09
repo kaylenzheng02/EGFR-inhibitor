@@ -7,7 +7,7 @@ import {
   BANDS, buildCsv, chemblUrl, enrich, formatIC50, percent, SLOTS, standingOf,
   summarise, twelveSlotCut,
 } from "./analysis";
-import type { Cut, Enriched, Standing, Summary } from "./analysis";
+import type { Cut, Enriched, Summary } from "./analysis";
 import "./App.css";
 
 /* ===========================================================================
