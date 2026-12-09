@@ -4,9 +4,10 @@ import {
 } from "react-router-dom";
 import type { Candidate } from "./types";
 import {
-  BANDS, buildCsv, chemblUrl, enrich, formatIC50, percent, summarise,
+  BANDS, buildCsv, chemblUrl, enrich, formatIC50, percent, SLOTS, standingOf,
+  summarise, twelveSlotCut,
 } from "./analysis";
-import type { Enriched, Summary } from "./analysis";
+import type { Cut, Enriched, Standing, Summary } from "./analysis";
 import "./App.css";
 
 /* ===========================================================================
@@ -943,10 +944,6 @@ const MAP = {
 const FORM = { sweep: 420, rise: 900, links: 520 };
 const FORM_TOTAL = FORM.sweep + FORM.rise + FORM.links;
 
-/** The scenario the whole project is built on: the screen flags far more
- *  candidates than the lab can run, and twelve is what it can run. */
-const SLOTS = 12;
-
 type Angles = { yaw: number; pitch: number };
 
 /* The only three states the camera has. Each carries the reason to look from
@@ -995,7 +992,9 @@ const SCORE_TICKS = [0, 0.25, 0.5, 0.75, 1];
 const FLOOR_DIVISIONS = 6;
 const FLOOR_RING: [number, number][] = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
 
-function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) {
+function CompoundMap({ data, shown, picked, onPick }: {
+  data: Enriched[]; shown: Set<string>; picked: string; onPick: (id: string) => void;
+}) {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [elapsed, setElapsed] = useState(reduceMotion ? FORM_TOTAL : 0);
   const [shot, setShot] = useState(0);
@@ -1082,21 +1081,8 @@ function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) 
     wrong: data.filter(node => node.predictedLabel !== node.label).length,
   }), [data]);
 
-  /* Where the twelve-slot line falls. enrich has already sorted by score with
-     the ChEMBL identifier as the tie-break, which is exactly the point: the
-     compounds at the cut are separated by their accession numbers and not by
-     the model. Derived rather than written down, so a retrain moves the plane
-     instead of leaving a false one drawn. */
-  const cut = useMemo(() => {
-    if (data.length < SLOTS) return null;
-    const score = data[SLOTS - 1].score;
-    const above = data.filter(node => node.score > score).length;
-    const level = data.filter(node => node.score === score);
-    return {
-      score, above, tied: level.length, slots: SLOTS - above,
-      key: score.toFixed(2),
-    };
-  }, [data]);
+  // Shared with the register, so the plane and every row's explanation agree.
+  const cut = useMemo(() => twelveSlotCut(data), [data]);
 
   const target = VIEWS[shot];
   const mix = glide && !reduceMotion
@@ -1115,16 +1101,13 @@ function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) 
     setShot(current => (current + delta + VIEWS.length) % VIEWS.length);
   };
 
-  /* Pointing at a compound is the one interaction left, because "what is
-     this dot" is the question the picture creates and cannot answer. */
-  const hovered = data.find(node => node.id === hoverId) ?? null;
-  const standing = hovered && cut
-    ? hovered.score > cut.score
-      ? `inside the ${SLOTS} slots`
-      : hovered.score === cut.score
-        ? `tied at the cut with ${cut.tied - 1} others for ${cut.slots} slots`
-        : `below the ${SLOTS}-slot line`
-    : null;
+  /* "What is this dot" is the question the picture creates and cannot answer,
+     so pointing at one reads it and clicking one opens its row in the
+     register below. A click also pins the readout, which is the only way this
+     works on a touch screen, where there is no hover to begin with. */
+  const activeId = hoverId || picked;
+  const hovered = data.find(node => node.id === activeId) ?? null;
+  const standing = hovered ? standingOf(hovered, cut) : null;
 
   const fieldOpacity = 1 - clamp((elapsed - 260) / 560, 0, 1);
   const lateOpacity = clamp((elapsed - FORM.sweep - FORM.rise) / FORM.links, 0, 1);
@@ -1173,7 +1156,8 @@ function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) 
     <p className="map-lede">
       Every dot is a compound the lab has measured and the model never saw.{" "}
       <b>Higher means a higher model score.</b> The dashed plane is the{" "}
-      {SLOTS} slots the lab actually has. Point at a compound to read it.
+      {SLOTS} slots the lab actually has. Point at a compound to read it, or{" "}
+      <b>click it to open its row below</b>.
     </p>
 
     <div className="map-nav">
@@ -1272,18 +1256,28 @@ function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) 
           if (cut && node.score === cut.score) classes.push("is-tied");
           if (hovered && node.id !== hovered.id
             && node.score === hovered.score) classes.push("is-peer");
-          if (node.id === hoverId) classes.push("is-current");
+          if (node.id === activeId) classes.push("is-current");
+          if (node.id === picked) classes.push("is-picked");
           return <g key={node.id} className={classes.join(" ")}
             transform={`translate(${point.x} ${point.y})`}>
-            <title>
-              {node.id} · score {node.score.toFixed(2)} · measured {node.label}
-              {node.predictedLabel !== node.label ? " · model wrong" : ""}
-            </title>
-            <circle className="ring" r={9 * point.size} />
-            <circle className="dot" r={5 * point.size} />
-            <circle className="hit" r={12 * point.size}
+            <circle className="ring" r={11 * point.size} />
+            <circle className="dot" r={6.5 * point.size} />
+            {/* The target, well clear of the dot so a small one is still
+                catchable, and a button rather than decoration because it now
+                does something: it opens the compound's row below. */}
+            <circle className="hit" r={15 * point.size}
+              role="button" tabIndex={0}
+              aria-label={`${node.id}, score ${node.score.toFixed(2)}, measured ${node.label}. Open its row in the register.`}
               onPointerEnter={() => setHoverId(node.id)}
-              onPointerLeave={() => setHoverId("")} />
+              onPointerLeave={() => setHoverId("")}
+              onFocus={() => setHoverId(node.id)}
+              onBlur={() => setHoverId("")}
+              onClick={() => onPick(node.id)}
+              onKeyDown={event => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                onPick(node.id);
+              }} />
           </g>;
         })}
       </g>
@@ -1343,7 +1337,12 @@ function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) 
           {hovered.nearest.similarity.toFixed(3)} · {hovered.nearest.id}
         </dd></div>
       </dl>
-      {standing && <p className="map-pop-stand">{standing}</p>}
+      {standing && <p className={`map-pop-stand is-${standing.kind}`}>
+        {standing.headline}
+      </p>}
+      <p className="map-pop-hint">
+        {hovered.id === picked ? "open below" : "click to open its row"}
+      </p>
     </div>}
     </div>
 
@@ -1374,6 +1373,9 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
   const [mapOpen, setMapOpen] = useState(false);
 
   const bandTest = (BANDS.find(item => item.key === band) ?? BANDS[0]).test;
+  // One definition of the twelve-slot line for the map's plane and every
+  // row's explanation of why it is or is not inside it.
+  const cut = useMemo(() => twelveSlotCut(data), [data]);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -1421,6 +1423,20 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
   const reset = () => {
     setQuery(""); setOutcome("all"); setAgreement("all");
     setMeasured("all"); setBand("all");
+  };
+
+  /* Clicking a dot on the map opens that compound's row. The filters dim
+     rather than hide on the map, so a clicked compound can be one the filters
+     have excluded from the table — in that case the filters are cleared,
+     because scrolling to a row that is not rendered would look broken. */
+  const pickFromMap = (id: string) => {
+    if (!shownIds.has(id)) reset();
+    setOpenId(id);
+    // After the row has been rendered and expanded, not before.
+    window.requestAnimationFrame(() => {
+      document.getElementById(`compound-${id}`)
+        ?.scrollIntoView({ block: "center", behavior: "smooth" });
+    });
   };
   const filtersOn = query !== "" || outcome !== "all" || agreement !== "all"
     || measured !== "all" || band !== "all";
@@ -1504,7 +1520,8 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
 
     {/* Mounted only while open, so the settling animation runs each time it is
         opened rather than once per page load. */}
-    {mapOpen && <CompoundMap data={data} shown={shownIds} />}
+    {mapOpen && <CompoundMap data={data} shown={shownIds}
+      picked={openId} onPick={pickFromMap} />}
 
     {filtered.length === 0
       ? <p className="empty-state" role="status">
@@ -1525,7 +1542,8 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
             </tr>
           </thead>
           {filtered.map(candidate => <CompoundRow key={candidate.id}
-            candidate={candidate} open={openId === candidate.id} setOpen={setOpenId} />)}
+            candidate={candidate} cut={cut}
+            open={openId === candidate.id} setOpen={setOpenId} />)}
         </table>}
 
     <p className="bench-foot">
@@ -1541,13 +1559,16 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
   </main>;
 }
 
-function CompoundRow({ candidate, open, setOpen }: {
-  candidate: Enriched; open: boolean; setOpen: (id: string) => void;
+function CompoundRow({ candidate, cut, open, setOpen }: {
+  candidate: Enriched; cut: Cut | null;
+  open: boolean; setOpen: (id: string) => void;
 }) {
   const correct = candidate.predictedLabel === candidate.label;
   const disagrees = candidate.nearest.label !== candidate.predictedLabel;
+  const standing = standingOf(candidate, cut);
 
-  return <tbody className={open ? "compound is-open" : "compound"}>
+  return <tbody id={`compound-${candidate.id}`}
+    className={open ? "compound is-open" : "compound"}>
     <tr className="summary-row">
       <td className="numeric"><span className="rank">{candidate.rank}</span></td>
       <td>
@@ -1560,11 +1581,15 @@ function CompoundRow({ candidate, open, setOpen }: {
               onClick={() => setOpen(open ? "" : candidate.id)}>
               {candidate.id}
             </button>
-            <span className="tie-note">
+            {/* Whether it made the twelve is the decision the whole project
+                is about, so it is the one thing the collapsed row says about
+                a compound beyond its numbers. The tie count it replaced is
+                still in the score column's tie note and in the panel. */}
+            {standing && <span className={`slot-note is-${standing.kind}`}>
+              {standing.short}
               {candidate.tieCount > 1
-                ? `tied with ${candidate.tieCount - 1} at ${candidate.score.toFixed(2)}`
-                : "unique score"}
-            </span>
+                && <i> · tied with {candidate.tieCount - 1} at {candidate.score.toFixed(2)}</i>}
+            </span>}
           </div>
         </div>
       </td>
@@ -1588,6 +1613,17 @@ function CompoundRow({ candidate, open, setOpen }: {
     {open && <tr className="detail-row">
       <td colSpan={7}>
         <div className="detail-panel">
+          {/* Why this compound was or was not chosen, before any of the
+              evidence about it: with twelve slots, that is the question a
+              reader opened the row to ask. */}
+          {standing && <div className={`choice is-${standing.kind}`}>
+            <p className="choice-head">{standing.headline}</p>
+            <p className="choice-why">
+              {standing.why}
+              {standing.cost && <> <b>{standing.cost}</b></>}
+            </p>
+          </div>}
+
           <p className="trail">
             This site asserts none of this. The <b>{candidate.label}</b> label
             rests on {candidate.measurements} eligible IC50{" "}

@@ -445,6 +445,14 @@
   font-family: var(--mono); font-size: var(--t1); font-weight: 600;
   color: var(--accent);
 }
+/* The tie is the one standing worth the accent: it is the case where the
+   model has stopped deciding. Clear and out are statements of fact. */
+.map-pop-stand.is-clear, .map-pop-stand.is-out { color: var(--ink); }
+.map-pop-hint {
+  margin: 0.3rem 0 0;
+  font-family: var(--mono); font-size: 0.62rem;
+  text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint);
+}
 
 /* The field the compounds form out of, standing in for the frontispiece. */
 .map-field circle { fill: var(--accent); opacity: 0.3; }
@@ -484,11 +492,23 @@
 .map-feet circle { fill: var(--ink); opacity: 0.22; }
 .map-feet circle.is-dim { opacity: 0.06; }
 
-.map-node .dot { fill: var(--ink); stroke: none; }
+/* A hairline of paper around every dot, so two overlapping compounds read as
+   two compounds rather than as one blob. At 66 dots in an 820-unit frame the
+   cloud is dense enough that this is what makes them countable. */
+.map-node .dot { fill: var(--ink); stroke: var(--paper); stroke-width: 1; }
 .map-node .ring { fill: none; stroke: none; }
-/* The hover target, larger than the dot so small ones are still catchable.
+/* The click target, well clear of the dot so a small one is still catchable.
    fill must be set: an SVG circle with no fill paints solid black. */
-.map-node .hit { fill: transparent; cursor: pointer; }
+.map-node .hit { fill: transparent; cursor: pointer; outline: none; }
+/* Clicking opens the compound's row below, so the dots take a hover state —
+   a figure that does something has to say so. */
+.map-node:hover .dot { fill: var(--accent); stroke: var(--paper); }
+.map-node:hover.is-inactive .dot { fill: var(--paper); stroke: var(--accent); }
+/* The ring is drawn before the hit circle, so this is the parent's :has and
+   not a sibling selector. */
+.map-node:has(.hit:focus-visible) .ring {
+  stroke: var(--accent); stroke-width: 2;
+}
 
 /* Measured active is filled, measured inactive hollow: the label the lab
    established reads as presence or absence of ink. */
@@ -508,6 +528,10 @@
 /* The shelf the twelve-slot line passes through. */
 .map-node.is-tied .dot { fill: var(--accent); }
 .map-node.is-tied.is-inactive .dot { fill: var(--paper); stroke: var(--accent); }
+/* The compound whose row is open below. It stays marked after the pointer
+   has left, because the readout it opened is no longer on the map. */
+.map-node.is-picked .ring { stroke: var(--ink); stroke-width: 2; }
+.map-node.is-picked { opacity: 1; }
 
 /* The key sits inside the frame, so it cannot drift away from what it
    explains. The panel is washed so it stays readable over the cloud. */
@@ -582,6 +606,20 @@
   font-family: var(--mono); font-size: 0.66rem; color: var(--faint);
 }
 
+/* Whether the compound made the twelve. Three states, told apart by weight
+   and not by hue alone: in is stated plainly, out recedes, and at the cut
+   takes the accent, because that is the one where the model has stopped
+   deciding and an accession number has taken over. */
+.identity .slot-note {
+  display: block; margin-top: 2px;
+  font-family: var(--mono); font-size: 0.66rem; color: var(--faint);
+}
+.identity .slot-note i {
+  font-style: normal; color: var(--faint); font-weight: 400;
+}
+.identity .slot-note.is-clear { color: var(--ink); font-weight: 600; }
+.identity .slot-note.is-tied { color: var(--accent); font-weight: 600; }
+
 .neighbour { font-family: var(--mono); font-size: var(--t2); color: var(--ink); }
 .mono-cell { font-family: var(--mono); font-size: var(--t1); color: var(--muted); }
 
@@ -624,6 +662,32 @@
   padding: 0.9rem 1.1rem;
   background: var(--wash);
 }
+/* Why this compound was or was not chosen. First in the panel, because with
+   twelve slots that is the question the row was opened to ask, and set at
+   reading size rather than in the panel's mono because it is an explanation
+   and not a field. */
+.choice {
+  margin: 0 0 0.9rem; padding: 0 0 0.8rem 0.85rem;
+  border-left: 2px solid var(--rule-firm);
+  border-bottom: 1px solid var(--rule);
+  max-width: 44rem;
+}
+.choice.is-tied { border-left-color: var(--accent); }
+.choice-head {
+  margin: 0 0 0.3rem;
+  font-family: var(--mono); font-size: var(--t1); font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--ink);
+}
+.choice.is-tied .choice-head { color: var(--accent); }
+.choice.is-out .choice-head { color: var(--muted); }
+.choice-why {
+  margin: 0; font-size: var(--t2); line-height: 1.55; color: var(--muted);
+}
+/* What the measured label makes of the choice — the slot wasted, or the
+   active compound left untested. */
+.choice-why b { color: var(--ink); font-weight: 600; }
+
 /* The one sentence that says what every link under it is for. It sits on the
    compound rather than in a figure caption, because this is what a reader can
    actually act on. */
