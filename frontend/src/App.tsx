@@ -1346,17 +1346,19 @@ function CompoundMap({ data, shown, picked, onPick }: {
     </div>}
     </div>
 
+    {/* What the lede does not say, and only what it does not say. Height,
+        the plane and the dots are all described up there in plain words, so
+        repeating them here in figure language was two captions for one
+        picture. The floor is what is left: the one direction a reader could
+        reasonably mistake for a measurement. */}
     <figcaption>
       <b>Compound map</b>
-      <strong>Height is the model's score</strong>, on the labelled axis.{" "}
-      <strong>The floor is not a measurement</strong> — a seeded t-SNE of
-      Tanimoto distances between Morgan fingerprints, which keeps what is near
-      what and makes cluster sizes and the gaps between them artifacts, so it
-      carries no axis. The {edges.length} links are nearest-neighbour
-      similarity, weighted by it.{" "}
+      <strong>The floor is not a measurement</strong> — a t-SNE of Tanimoto
+      distances between Morgan fingerprints. It keeps which compounds are near
+      each other and makes everything else, cluster sizes and the gaps between
+      them, an artifact. That is why it carries no axis.{" "}
       {cut && <>The plane sits at score {cut.key}: {cut.above} compounds clear
-      it and {cut.tied}, in accent, are tied on it for {cut.slots} slots the
-      sort settles by ChEMBL identifier. </>}
+      it, and {cut.tied} in accent are tied on it for {cut.slots} places. </>}
       Filters dim rather than hide.
     </figcaption>
   </figure>;
@@ -1449,19 +1451,25 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
         </p>
         <h1>Compound register</h1>
       </div>
+      {/* Three, in words a reader of this page can act on. "compounds" was
+          the same number as the running head directly above it; "vs lookup"
+          and "median sim." were terms of art explained nowhere here, and
+          both are still available — one as a filter with its own count, the
+          other on Findings, where there is room to say what it means. */}
       <dl className="bench-stats">
-        <div><dt>compounds</dt><dd>{summary.total}</dd></div>
         <div><dt>model errors</dt><dd>{summary.errors}</dd></div>
-        <div><dt>vs lookup</dt><dd>{summary.disagreements}</dd></div>
-        <div><dt>inactive</dt><dd>{summary.inactiveTotal}</dd></div>
-        <div><dt>median sim.</dt><dd>{summary.medianNearest.toFixed(3)}</dd></div>
+        <div><dt>measured inactive</dt><dd>{summary.inactiveTotal}</dd></div>
+        {cut && <div>
+          <dt>tied at the cut</dt><dd>{cut.tied}</dd>
+        </div>}
       </dl>
     </div>
 
     <p className="bench-note">
       Every held-out compound, with its measured IC50, the frozen model's score
-      and prediction, and the ChEMBL records behind each label. Filter and
-      sort, then export exactly what you see.
+      and prediction, and the ChEMBL records behind each label. Each row also
+      says whether it made the {SLOTS} slots the lab has — open one to read
+      what decided that. Filter and sort, then export exactly what you see.
     </p>
 
     <div className="controls">
