@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   ACTIVE_THRESHOLD, BANDS, buildCsv, csvCell, enrich, labelFromScore, median,
-  percent, scoredOutcome, summarise,
+  percent, scoredOutcome, SLOTS, standingOf, summarise, twelveSlotCut,
 } from "./analysis";
 import type { Candidate } from "./types";
 
@@ -122,24 +122,83 @@ describe("enrich", () => {
    numbers, so they are pinned like every other number the pages assert. The
    second test is the one that matters: it is the figure's whole claim. */
 describe("the twelve-slot cut drawn on the compound map", () => {
-  const SLOTS = 12;
-  const score = rows[SLOTS - 1].score;
-  const above = rows.filter(row => row.score > score);
-  const level = rows.filter(row => row.score === score);
+  const cut = twelveSlotCut(rows)!;
 
   it("falls at score 0.98, with 8 compounds above it and 7 tied on it", () => {
-    expect(score.toFixed(2)).toBe("0.98");
-    expect(above).toHaveLength(8);
-    expect(level).toHaveLength(7);
-    expect(SLOTS - above.length).toBe(4);
+    expect(SLOTS).toBe(12);
+    expect(cut.key).toBe("0.98");
+    expect(cut.above).toBe(8);
+    expect(cut.tied).toBe(7);
+    expect(cut.slots).toBe(4);
   });
 
   it("cuts through a tie rather than between two scores", () => {
     // Fewer compounds clear the line than there are slots, and more reach it
     // than there are slots left — so the last places are settled by the sort
     // tie-break, which is the ChEMBL identifier.
-    expect(above.length).toBeLessThan(SLOTS);
-    expect(above.length + level.length).toBeGreaterThan(SLOTS);
+    expect(cut.above).toBeLessThan(SLOTS);
+    expect(cut.above + cut.tied).toBeGreaterThan(SLOTS);
+  });
+
+  it("returns nothing when there are fewer compounds than slots", () => {
+    expect(twelveSlotCut(rows.slice(0, SLOTS - 1))).toBeNull();
+  });
+});
+
+/* The register tells every compound why it was or was not chosen. That text
+   is an assertion about the data like any other, so the partition it rests on
+   is pinned here: every compound gets exactly one standing, and the three
+   groups add up to the whole set. */
+describe("why each compound was or was not chosen", () => {
+  const cut = twelveSlotCut(rows)!;
+  const standings = rows.map(row => standingOf(row, cut)!);
+  const of = (kind: string) => standings.filter(item => item.kind === kind);
+
+  it("splits 66 compounds into 8 clear, 7 tied at the cut and 51 out", () => {
+    expect(of("clear")).toHaveLength(8);
+    expect(of("tied")).toHaveLength(7);
+    expect(of("out")).toHaveLength(51);
+    expect(standings).toHaveLength(rows.length);
+  });
+
+  it("agrees with rank: the clear ones are exactly the top 8", () => {
+    for (const row of rows) {
+      const kind = standingOf(row, cut)!.kind;
+      if (row.rank <= cut.above) expect(kind).toBe("clear");
+      if (kind === "clear") expect(row.rank).toBeLessThanOrEqual(cut.above);
+    }
+  });
+
+  /* The point of the whole page: more compounds reach the cut than there are
+     places left on it, so some of the twelve are chosen by accession number.
+     If a future model ever separated a clean top twelve this fails, and the
+     prose that calls the choice arbitrary has to be reread. */
+  it("leaves the last places to be settled by the ChEMBL identifier", () => {
+    expect(of("tied").length).toBeGreaterThan(cut.slots);
+    expect(of("tied")[0].headline).toContain("not by the model");
+  });
+
+  it("names the cost only where the measurement disputes the choice", () => {
+    for (const row of rows) {
+      const standing = standingOf(row, cut)!;
+      if (standing.kind === "clear") {
+        // A slot spent on a compound measured inactive is a slot wasted.
+        expect(standing.cost === null).toBe(row.label === "active");
+      }
+      if (standing.kind === "out") {
+        // An active compound left off the shortlist is the other way round.
+        expect(standing.cost === null).toBe(row.label === "inactive");
+      }
+      if (standing.kind === "tied") expect(standing.cost).toBeNull();
+    }
+  });
+
+  it("quotes the compound's own score and identifier, not another's", () => {
+    for (const row of rows) {
+      const standing = standingOf(row, cut)!;
+      if (standing.kind === "tied") expect(standing.why).toContain(row.id);
+      else expect(standing.why).toContain(row.score.toFixed(2));
+    }
   });
 });
 

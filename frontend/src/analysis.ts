@@ -131,6 +131,111 @@ export function summarise(data: Enriched[]) {
 
 export type Summary = ReturnType<typeof summarise>;
 
+/* === The twelve slots =====================================================
+   The project's premise: a screening run flags far more candidates than the
+   lab can run, and twelve is what it can run. Both the compound map's cut
+   plane and the register's per-compound explanation read from here, so there
+   is one definition of where the line falls and what it means for a compound
+   to be above or below it. */
+
+export const SLOTS = 12;
+
+export type Cut = {
+  /** The twelfth-placed score — the height the line is drawn at. */
+  score: number;
+  /** Compounds scoring strictly higher, so in on the model's say-so. */
+  above: number;
+  /** Compounds sharing the cut score, competing for what is left. */
+  tied: number;
+  /** Slots left for them once the clear ones are seated. */
+  slots: number;
+  key: string;
+};
+
+/** Where the twelve-slot line falls on a ranked set. enrich has already
+ *  sorted by score with the ChEMBL identifier as the tie-break, which is the
+ *  point: at the cut, position comes from an accession number. Derived rather
+ *  than written down, so a retrain moves the line instead of leaving a false
+ *  one drawn. */
+export function twelveSlotCut(data: Enriched[]): Cut | null {
+  if (data.length < SLOTS) return null;
+  const score = data[SLOTS - 1].score;
+  const above = data.filter(item => item.score > score).length;
+  return {
+    score,
+    above,
+    tied: data.filter(item => item.score === score).length,
+    slots: SLOTS - above,
+    key: score.toFixed(2),
+  };
+}
+
+export type Standing = {
+  /** "clear" above the line, "tied" on it, or "out" below it. */
+  kind: "clear" | "tied" | "out";
+  /** Four words for the collapsed row. */
+  short: string;
+  /** The answer to "was this chosen, and what chose it". */
+  headline: string;
+  /** Why, in plain words, for a reader who has not read the overview. */
+  why: string;
+  /** What the measured label makes of that choice, where it says something.
+   *  Null when the choice and the measurement agree and there is nothing to
+   *  add — a note on every row would be noise rather than information. */
+  cost: string | null;
+};
+
+/** Why one compound is or is not in the twelve. This is the question the
+ *  premise asks of every row, and for a third of them the honest answer is
+ *  that the model did not decide it. */
+export function standingOf(item: Enriched, cut: Cut | null): Standing | null {
+  if (!cut) return null;
+  const score = item.score.toFixed(2);
+  const others = cut.tied - 1;
+
+  if (item.score > cut.score) {
+    return {
+      kind: "clear",
+      short: `in the ${SLOTS}`,
+      headline: `In the ${SLOTS} — on its score`,
+      why: `It scored ${score}, above the ${cut.key} that the ${SLOTS}th place `
+        + `falls on, so it is one of the ${cut.above} compounds the model puts `
+        + `inside the shortlist outright.`,
+      cost: item.label === "inactive"
+        ? "It is measured inactive, so a slot spent here is a slot spent on a "
+          + "compound that does not work."
+        : null,
+    };
+  }
+
+  if (item.score === cut.score) {
+    return {
+      kind: "tied",
+      short: `tied at the cut`,
+      headline: "At the cut line — settled by its ID, not by the model",
+      why: `${cut.tied} compounds all scored ${cut.key}, and after the `
+        + `${cut.above} that scored higher there ${cut.slots === 1 ? "is" : "are"} `
+        + `${cut.slots} ${cut.slots === 1 ? "slot" : "slots"} left for them. `
+        + `Whether this one is tested comes down to where ${item.id} sorts `
+        + `against the other ${others} accession ${others === 1 ? "number" : "numbers"}. `
+        + `The model rates them identically and is not choosing between them.`,
+      cost: null,
+    };
+  }
+
+  return {
+    kind: "out",
+    short: `not in the ${SLOTS}`,
+    headline: `Not in the ${SLOTS}`,
+    why: `It scored ${score}, below the ${cut.key} the ${SLOTS}th place falls `
+      + `on, so it is not on the shortlist.`,
+    cost: item.label === "active"
+      ? "It is measured active, so the shortlist leaves a compound that does "
+        + "work untested."
+      : null,
+  };
+}
+
 /** RFC 4180 quoting. SMILES and scaffolds are written verbatim: mangling a
  *  structure to defend a spreadsheet would be the worse failure. */
 export function csvCell(value: unknown) {
