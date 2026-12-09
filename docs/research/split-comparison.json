@@ -1,0 +1,73 @@
+{
+  "question": "How much does a random train/test split flatter this model compared with the scaffold-separated split the project ships?",
+  "target": "EGFR L858R",
+  "compounds": 329,
+  "active": 281,
+  "inactive": 48,
+  "connected_groups": 156,
+  "settings": {
+    "draws": 200,
+    "test_fraction": 0.2,
+    "forest": {
+      "n_estimators": 100,
+      "random_state": 42,
+      "class_weight": "balanced"
+    },
+    "sklearn_version": "1.9.1"
+  },
+  "rules": {
+    "grouped": {
+      "draws_used": 200,
+      "draws_skipped": 0,
+      "accuracy": {
+        "mean": 0.8621113640790208,
+        "sd": 0.06246932500189251,
+        "min": 0.6875,
+        "max": 1.0
+      },
+      "balanced_accuracy": {
+        "mean": 0.7238313736173758,
+        "sd": 0.12190247943289265,
+        "min": 0.46875,
+        "max": 1.0
+      },
+      "inactive_recall": {
+        "mean": 0.5304057141903504,
+        "sd": 0.25920202237199647,
+        "min": 0.0,
+        "max": 1.0
+      },
+      "mean_test_count": 69.13,
+      "mean_test_inactive": 10.145
+    },
+    "random": {
+      "draws_used": 200,
+      "draws_skipped": 0,
+      "accuracy": {
+        "mean": 0.8987121212121211,
+        "sd": 0.031701312483449394,
+        "min": 0.803030303030303,
+        "max": 0.9696969696969697
+      },
+      "balanced_accuracy": {
+        "mean": 0.8364017857142858,
+        "sd": 0.06623255452354987,
+        "min": 0.6321428571428571,
+        "max": 0.9732142857142857
+      },
+      "inactive_recall": {
+        "mean": 0.7469999999999999,
+        "sd": 0.1310606135424009,
+        "min": 0.3,
+        "max": 1.0
+      },
+      "mean_test_count": 66.0,
+      "mean_test_inactive": 10.0
+    }
+  },
+  "overstatement": {
+    "accuracy": 0.03660075713310029,
+    "balanced_accuracy": 0.11257041209690999,
+    "inactive_recall": 0.21659428580964946
+  }
+}
