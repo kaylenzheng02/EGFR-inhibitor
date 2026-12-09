@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  HashRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate,
+  HashRouter, NavLink, Route, Routes, useLocation, useNavigate,
 } from "react-router-dom";
 import type { Candidate } from "./types";
 import {
@@ -283,6 +283,7 @@ function Shell() {
       <nav aria-label="Main navigation">
         <NavLink to="/findings">Findings</NavLink>
         <NavLink to="/method">Method</NavLink>
+        <NavLink to="/futures">Future worlds</NavLink>
         <NavLink to="/data">Data</NavLink>
       </nav>
     </header>
@@ -313,10 +314,11 @@ function Shell() {
           <Route path="/" element={<HomePage summary={summary} />} />
           <Route path="/findings" element={<FindingsPage data={data} summary={summary} />} />
           <Route path="/method" element={<MethodPage summary={summary} />} />
-          {/* The scenarios were briefly their own page before moving to the
-              overview, where they belong. Anything already linking to
-              /futures lands on them rather than on a 404. */}
-          <Route path="/futures" element={<Navigate to="/" replace />} />
+          {/* The scenario moved on and off the overview before landing here.
+              It is its own route because the overview was having to warn the
+              reader where measurement stopped — a page that needs a disclaimer
+              about its own structure is two pages. */}
+          <Route path="/futures" element={<FuturesPage summary={summary} />} />
           <Route path="/data" element={<DataPage data={data} summary={summary} />} />
           <Route path="*" element={<NotFound />} />
         </Routes>}
@@ -339,10 +341,11 @@ function NotFound() {
    lab can test twelve — so that is the headline, and the benchmark appears as
    the evidence that decides whether a ranking can answer it.
 
-   The ordering is deliberate. Measurement comes first (01, 02), because a
-   scenario opening on speculation has nothing holding it down. The rule about
-   where measurement stops is stated before any of it, because the project's
-   own finding is about confidence outrunning evidence.
+   Measurement comes first and stays here (01, 02), then what the measurements
+   ask of the tool (03). The near-future scenario those sections set up lives
+   on /futures: the overview was spending a whole framing block warning the
+   reader where measurement stopped, and the route boundary says it better than
+   the disclaimer did.
 
    Numbers from the loaded L858R export are derived through `summary`. The
    general-EGFR figures (320 compounds, the 164-way tie) are written as
@@ -364,18 +367,6 @@ function HomePage({ summary }: { summary: Summary }) {
       project measures how much of that choice a prediction model can actually
       take off their hands.
     </p>
-
-    <div className="notice">
-      <p>
-        <b>Where measurement stops.</b> Sections 01 and 02 are measured and
-        reproducible: published ChEMBL measurements, a model trained and frozen
-        before the test set was touched, every figure derived from the export
-        and pinned by a test. Sections 03 to 06 are a near-future scenario, and
-        say so where they extend past the evidence. The split is the point — a
-        project about confidence outrunning evidence does not get to
-        extrapolate quietly.
-      </p>
-    </div>
 
     <SectionMark ordinal="01" title="What the model adds" id="measurement" />
 
@@ -448,9 +439,106 @@ function HomePage({ summary }: { summary: Summary }) {
       each of these with its uncertainty.
     </p>
 
-    <SectionMark ordinal="03" title="Monday morning" id="scenario" />
+    <SectionMark ordinal="03" title="What this asks of the tool" id="asks" />
 
-    <p className="speculative-mark">Near-future scenario from here.</p>
+    <p>
+      The conclusion is not that ranking tools should not be built. It is a
+      short list of things one has to do before it is trusted with twelve slots.
+      Print the baseline beside the result, because 95.6% means nothing without
+      87.2% next to it. Show the ties, so a researcher can see that the twelfth
+      and thirteenth compounds scored the same. Report distance from the
+      evidence, because a prediction about unfamiliar chemistry is a different
+      object from one about a close analogue. Make the ground truth traceable to
+      the assay and the paper it came from. And keep what was measured visibly
+      apart from what was estimated — a scientist measured the IC50, the model
+      estimated a likelihood — because that is what lets a researcher disagree
+      with the model.
+    </p>
+
+    <p>
+      None of the five improves the prediction. All five preserve the
+      researcher's ability to make the decision, which, given a 164-way tie, is
+      where the decision actually lives. They are also the whole specification
+      for the <NavLink className="text-link" to="/data">Data</NavLink> page, and
+      the only claim this project can really support.
+    </p>
+
+    <p>
+      One limit worth stating plainly: this is early-stage research, and the
+      model answers one narrow question — whether a compound meets a laboratory
+      cutoff for EGFR inhibition. Whether it could help someone with NSCLC would
+      need evidence about its behaviour in cells, its safety, and its behaviour
+      in the body.
+    </p>
+
+    <SectionMark ordinal="→" title="Where the rest of it is" />
+    <p>
+      <strong>Findings and Method</strong> report the measurements behind
+      sections 01 and 02 in full, with the limits of each claim and how it was
+      produced. <strong>Data</strong> is the working half: all {summary.total}{" "}
+      held-out L858R compounds, sortable and filterable, with every ChEMBL
+      compound, assay and source-publication identifier linked, and a CSV export
+      of whatever you have filtered to. Start there to check a specific compound
+      rather than read the argument.
+    </p>
+    <p>
+      <strong><NavLink className="text-link" to="/futures">Future
+      worlds</NavLink></strong> takes the three sections above past what was
+      measured: who ends up choosing the twelve once the score has stopped
+      choosing, and what that does to which diseases get worked on. It is a
+      near-future scenario and it is kept on its own page for that reason.
+    </p>
+
+    <nav className="read-on" aria-label="Continue">
+      <NavLink to="/findings">Findings →</NavLink>
+      <NavLink to="/method">Method →</NavLink>
+      <NavLink to="/futures">Future worlds →</NavLink>
+      <NavLink to="/data">Data →</NavLink>
+      <a href="https://github.com/kaylenzheng02/EGFR-inhibitor"
+        target="_blank" rel="noreferrer">Source ↗</a>
+    </nav>
+  </main>;
+}
+
+/* === Future worlds ========================================================
+   The near-future half, and the only page on the site that argues past its
+   own measurements. That is why it is a page: on the overview it needed a
+   framing block to announce where the evidence stopped, and three separate
+   in-text markers to keep announcing it. A route says it once, in the running
+   head, and the reader knows what they opened.
+
+   Nothing here is derived from the export except through the overview's
+   sections, which are linked rather than restated. The general-EGFR literals
+   (164, 320) are pinned by analysis.test.ts against the export on disk.
+   ========================================================================= */
+
+function FuturesPage({ summary }: { summary: Summary }) {
+  return <main className="paper">
+    <p className="running-head">
+      Future worlds · Near-future scenario · Not measured
+    </p>
+    <h1>Who chooses the twelve once the score has stopped choosing</h1>
+
+    <p className="lede">
+      The measurements stop at a 164-way tie. The decision does not. This is
+      what moves into the space the score leaves, and what it does to which
+      diseases get worked on.
+    </p>
+
+    <div className="notice">
+      <p>
+        <b>This page is speculation, and rests on three measured results.</b>{" "}
+        The model beats a constant guess by{" "}
+        <N>{summary.model - summary.majority}</N> compounds; it produces a
+        164-way tie at its highest score; and it is least reliable about the
+        chemistry least like what it was trained on.{" "}
+        <NavLink className="text-link" to="/">The overview</NavLink> derives all
+        three, and <NavLink className="text-link" to="/findings">Findings</NavLink>{" "}
+        gives each its uncertainty. Everything below extends past them.
+      </p>
+    </div>
+
+    <SectionMark ordinal="01" title="Monday morning" id="scenario" />
 
     <p>
       A researcher opens her dashboard. Overnight the integrated system has
@@ -468,9 +556,7 @@ function HomePage({ summary }: { summary: Summary }) {
       invisible unless somebody builds an interface that admits it.
     </p>
 
-    <SectionMark ordinal="04" title="What fills the gap" id="gap" />
-
-    <p className="speculative-mark">Near-future scenario from here.</p>
+    <SectionMark ordinal="02" title="What fills the gap" id="gap" />
 
     <p>
       A tie of 164 does not stop a decision being made. Twelve compounds still
@@ -504,9 +590,7 @@ function HomePage({ summary }: { summary: Summary }) {
       mistaken for evidence.
     </p>
 
-    <SectionMark ordinal="05" title="The two questions" id="questions" />
-
-    <p className="speculative-mark">Near-future scenario from here.</p>
+    <SectionMark ordinal="03" title="The two questions" id="questions" />
 
     <p>
       <b>Will AI-driven discovery make healthcare more accessible?</b> Partly,
@@ -531,55 +615,19 @@ function HomePage({ summary }: { summary: Summary }) {
       disguise is the part worth refusing.
     </p>
 
-    <SectionMark ordinal="06" title="What this asks of the tool" id="asks" />
-
+    <SectionMark ordinal="→" title="Back to the evidence" />
     <p>
-      The conclusion is not that ranking tools should not be built. It is a
-      short list of things one has to do before it is trusted with twelve slots.
-      Print the baseline beside the result, because 95.6% means nothing without
-      87.2% next to it. Show the ties, so a researcher can see that the twelfth
-      and thirteenth compounds scored the same. Report distance from the
-      evidence, because a prediction about unfamiliar chemistry is a different
-      object from one about a close analogue. Make the ground truth traceable to
-      the assay and the paper it came from. And keep what was measured visibly
-      apart from what was estimated — a scientist measured the IC50, the model
-      estimated a likelihood — because that is what lets a researcher disagree
-      with the model.
-    </p>
-
-    <p>
-      None of the five improves the prediction. All five preserve the
-      researcher's ability to make the decision, which, given a 164-way tie, is
-      where the decision actually lives. They are also the whole specification
-      for the <NavLink className="text-link" to="/data">Data</NavLink> page, and
-      the only claim this project can really support.
-    </p>
-
-    <p>
-      One limit worth stating plainly: this is early-stage research, and the
-      model answers one narrow question — whether a compound meets a laboratory
-      cutoff for EGFR inhibition. Whether it could help someone with NSCLC would
-      need evidence about its behaviour in cells, its safety, and its behaviour
-      in the body.
-    </p>
-
-    <SectionMark ordinal="→" title="The evidence" />
-    <p>
-      <strong>Findings and Method</strong> report the measurements behind
-      sections 01 and 02 in full, with the limits of each claim and how it was
-      produced. <strong>Data</strong> is the working half: all {summary.total}{" "}
-      held-out L858R compounds, sortable and filterable, with every ChEMBL
-      compound, assay and source-publication identifier linked, and a CSV export
-      of whatever you have filtered to. Start there to check a specific compound
-      rather than read the argument.
+      None of this is a reason not to build the tool. The overview's section 03
+      lists what one has to do before it is trusted with twelve slots, and all
+      five are things this page's failure modes ask for: print the baseline,
+      show the ties, report the distance, keep the ground truth traceable, and
+      keep what was measured apart from what was estimated.
     </p>
 
     <nav className="read-on" aria-label="Continue">
+      <NavLink to="/">Overview →</NavLink>
       <NavLink to="/findings">Findings →</NavLink>
-      <NavLink to="/method">Method →</NavLink>
       <NavLink to="/data">Data →</NavLink>
-      <a href="https://github.com/kaylenzheng02/EGFR-inhibitor"
-        target="_blank" rel="noreferrer">Source ↗</a>
     </nav>
   </main>;
 }

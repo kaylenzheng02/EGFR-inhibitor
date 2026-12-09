@@ -33,10 +33,13 @@
 .masthead .wordmark svg .bar { fill: var(--rule-firm); }
 .masthead .wordmark svg .bar.is-model { fill: var(--accent); }
 
-.masthead nav { display: flex; gap: 1.5rem; }
+.masthead nav { display: flex; gap: 1.5rem; flex-wrap: wrap; }
 .masthead nav a {
   font-family: var(--mono); font-size: var(--t1);
   text-transform: uppercase; letter-spacing: 0.08em;
+  /* "Future worlds" is the one two-word entry: it breaks across two lines
+     before the row wraps, which puts the underline through the middle of it. */
+  white-space: nowrap;
   color: var(--muted); text-decoration: none;
   padding-bottom: 2px; border-bottom: 1px solid transparent;
 }
@@ -122,9 +125,8 @@
 .paper p { margin: 0 0 1.15rem; font-size: var(--t3); text-wrap: pretty; }
 
 /* A framing block, set apart by a rule on the accent side rather than by a
-   tinted card. Used where the reader needs to know what kind of claim they are
-   about to read: the premise on the overview, the limits of the speculation on
-   Futures. Not a callout for emphasis — if everything is marked, nothing is. */
+   tinted card. One use left: what Future worlds rests on, at the top of it.
+   Not a callout for emphasis — if everything is marked, nothing is. */
 .notice {
   margin: 0 0 2.25rem;
   padding: 0.1rem 0 0.1rem 1.25rem;
@@ -133,15 +135,9 @@
 .notice p { margin: 0 0 0.6rem; font-size: var(--t2); color: var(--muted); }
 .notice p:last-child { margin-bottom: 0; }
 .notice b { color: var(--ink); font-weight: 600; }
-/* Marks the point in a section where measurement stops and scenario begins.
-   Mono and faint, like a running head, because it is apparatus and not an
-   argument — but it sits in the text flow so it cannot be skipped. */
-.paper .speculative-mark {
-  font-family: var(--mono); font-size: var(--t1);
-  text-transform: uppercase; letter-spacing: 0.1em;
-  color: var(--faint);
-  margin: 0 0 1.15rem;
-}
+/* The in-text "near-future scenario from here" markers that used to sit three
+   times on the overview are gone with the split: the running head on
+   /futures says it once, for a whole page. */
 
 /* Numbered section rule — replaces an uppercase kicker above every block. */
 .section-mark {
@@ -693,6 +689,10 @@
 
 @media (max-width: 860px) {
   :root { --t6: 2rem; --t5: 1.5rem; --t4: 1.2rem; font-size: 16px; }
+
+  /* Four entries, one of them two words: they wrap to a second row here
+     rather than squeezing the wordmark. */
+  .masthead nav { gap: 0.4rem 1rem; }
 
   /* The band keeps its 108px here. Shortening it would crop a composition
      that currently fits exactly, which is the mistake this replaced. */
