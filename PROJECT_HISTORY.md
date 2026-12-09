@@ -2,7 +2,7 @@
 
 **Research question.** Can the chemical structure of a compound help us prioritize it for an experiment measuring inhibition of human EGFR kinase?
 
-**Abstract.** I used previously reported experiments to construct a dataset for answering this question. A pilot of 100 measurements exposed a central problem: the same compound can give different results when scientists measure different biological events. I traced those measurements to their experiments, built a small explorer, and applied an assay selection and quality screen to a larger download. From 26,600 records, I obtained 1,600 compounds with consistent labels under a project cutoff of 1,000 nM. I generated molecular fingerprints for all 1,600 compounds and reserved 320 compounds for testing, keeping each chemical scaffold entirely on one side of the split. A Random Forest trained on the other 1,280 compounds correctly classified 306 of the 320 held-out compounds and achieved a ROC-AUC of 0.929. Measured against the baselines it has to beat, that number is smaller than it looks: copying the activity label of the nearest training compound classifies 304 of the same 320, and 164 of the compounds receive an identical score, leaving most of the ranking to the sort tie-breaker. Two later experiments found the same pattern in the project's own method: dividing the data at random rather than by scaffold overstates inactive recall by 21.7 percentage points, and at the 1,000 nM cutoff this project adopted, the model beats a constant guess by 1.3 percentage points — a margin that turns negative if the cutoff is loosened past 2,500 nM. What the project ends up measuring is less how well structure predicts EGFR inhibition than how little of this model's output is attributable to the model.
+**Abstract.** I used previously reported experiments to construct a dataset for answering this question. A pilot of 100 measurements exposed a central problem: the same compound can give different results when scientists measure different biological events. I traced those measurements to their experiments, built a small explorer, and applied an assay selection and quality screen to a larger download. From 26,600 records, I obtained 1,600 compounds with consistent labels under a project cutoff of 1,000 nM. I generated molecular fingerprints for all 1,600 compounds and reserved 320 compounds for testing, keeping each chemical scaffold entirely on one side of the split. A Random Forest trained on the other 1,280 compounds correctly classified 306 of the 320 held-out compounds and achieved a ROC-AUC of 0.929. Measured against the baselines it has to beat, that number is smaller than it looks: copying the activity label of the nearest training compound classifies 304 of the same 320, and 164 of the compounds receive an identical score, leaving most of the ranking to the sort tie-breaker. Three later experiments found the same pattern in the project's own method: dividing the data at random rather than by scaffold overstates inactive recall by 21.7 percentage points; at the 1,000 nM cutoff this project adopted, the model beats a constant guess by 1.3 percentage points — a margin that turns negative if the cutoff is loosened past 2,500 nM; and repeating the split experiment on a second kinase, ABL1, does not reproduce the 21.7-point gap at all, which locates that result in a test set holding about ten inactive compounds rather than in the split rule. What the project ends up measuring is less how well structure predicts EGFR inhibition than how little of this model's output is attributable to the model — and, by the third experiment, how little a single target can establish about either.
 
 ## Step 1. Research question and project setup
 
@@ -269,10 +269,38 @@ a stricter cutoff would discard compounds that genuinely inhibit at micromolar
 concentrations. The narrow conclusion is the defensible one. ·
 [Output](docs/research/cutoff-sensitivity.json)
 
-Steps 20 and 21 are a different kind of step from the eighteen before them. Those
-built the thing; these two test assumptions the building rested on. Both were
-prompted by writing the site's Background page, where every claim had to carry a
-source — and these two had none to carry.
+## Step 22. Run the split experiment again on a different target
+
+Step 20 established that a random split flatters this model, and I wrote that up
+as though it were a fact about split rules. It is a fact about one dataset, and
+one target cannot tell the two apart. So I ran the same experiment again on a
+kinase outside the EGFR family. [`second_target.py`](src/egfrank/second_target.py)
+fetches ABL1 (CHEMBL1862) from ChEMBL, applies this project's own eligibility
+rules and its 1,000 nM cutoff, and then calls the draw and summary functions
+from `compare_splits.py` rather than copying them, so the two runs cannot drift
+apart. It yields 2,087 compounds — 1,608 active, 479 inactive, in 891 connected
+groups.
+
+**The result is negative, and it is the most useful thing in these three steps.**
+On ABL1 a random split overstates inactive recall by **−0.4 points**: not at all,
+against **+21.7** on L858R. Balanced accuracy moves 1.2 points instead of 11.3.
+The likeliest explanation is not chemistry but how many compounds the minority
+class holds. A grouped L858R test set contains about 10 inactive compounds, so a
+single error moves inactive recall by roughly ten points; the ABL1 test sets
+contain about 95. The honest reading of Step 20 is therefore narrower than what I
+first wrote: it measures what a split rule does to a quantity resting on ten
+compounds, not what random splits do in general.
+
+Two things this does not establish. ABL1 was not given the hand assay review the
+L858R dataset received, so the two are comparable in procedure and not in
+curation. And two targets is still not a survey — a third could fall either way.
+· [Output](docs/research/second-target-split-comparison.json)
+
+Steps 20 to 22 are a different kind of step from the nineteen before them. Those
+built the thing; these three test assumptions the building rested on. The first
+two were prompted by writing the site's Background page, where every claim had to
+carry a source — and they had none to carry. The third was prompted by noticing
+that Step 20 had been written as a general claim on a single target's evidence.
 
 ## Reproduce the work in PowerShell
 
@@ -288,13 +316,16 @@ From the repository root, run the following with the project environment install
 .\.venv\Scripts\python.exe src/egfrank/export_map.py
 .\.venv\Scripts\python.exe src/egfrank/compare_splits.py
 .\.venv\Scripts\python.exe src/egfrank/compare_cutoffs.py
+.\.venv\Scripts\python.exe src/egfrank/second_target.py
 cd frontend
 npm.cmd run dev
 ```
 
-The last two are the Step 20 and 21 experiments. They read the frozen split and
+The last three are the Step 20 to 22 experiments. They read the frozen split and
 write only into `docs/research/`, so they can be run in any order and change
-nothing the model depends on.
+nothing the model depends on. `second_target.py` additionally downloads its own
+target from ChEMBL and caches it under `data/raw/`; pass `--refresh` to fetch a
+later snapshot, or `--target-chembl-id` and `--name` to try a third target.
 
 ## Resources
 

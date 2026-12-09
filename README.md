@@ -6,14 +6,15 @@ That is the scenario the whole project answers. A screening system flags 200 pro
 
 It learns from published EGFR measurements in ChEMBL, then tests the trained model against the baselines it has to beat: predicting the majority class, and copying the activity label of the nearest training compound. Non-small cell lung cancer (NSCLC) motivates the choice of target. The benchmark evaluates laboratory activity. Predicting patient response would require clinical data.
 
-**The headline accuracy is not the result.** Four measured limits are, and each has a script behind it:
+**The headline accuracy is not the result.** Five measured limits are, and each has a script behind it:
 
 - **A lookup does the same job.** A nearest-neighbour label copy reproduces the model's accuracy to within two compounds out of 320.
 - **There is no top twelve.** More than half the test set receives an identical score, so most of the ranking is produced by the sort tie-breaker rather than by the model.
 - **The split rule moves the result more than the chemistry does.** Dividing the data at random instead of by scaffold overstates inactive recall by 21.7 percentage points.
 - **The activity cutoff decides whether the model is worth having.** At the 1,000 nM line this project uses, it beats a constant guess by 1.3 percentage points; loosen the line past 2,500 nM and guessing wins.
+- **And the split-rule finding does not generalise.** Repeating that experiment on a second kinase, ABL1, reproduces none of the 21.7-point gap, which places the result in a test set of about ten inactive compounds rather than in the split rule.
 
-All four are documented in [Measured limits](#measured-limits). The first two were measured for the benchmark; the last two were measured to test assumptions the project had inherited rather than established — see [Inherited assumptions, tested](#inherited-assumptions-tested).
+The first two were measured for the benchmark and are documented in [Measured limits](#measured-limits). The last three were measured to test assumptions the project had inherited rather than established, including one of its own — see [Inherited assumptions, tested](#inherited-assumptions-tested).
 
 ## Demo
 
@@ -89,8 +90,9 @@ provenance.
 Two decisions underneath every number here were taken from other people's
 practice rather than established by this project: splitting by scaffold, and
 calling a compound active at 1,000 nM. Neither had a figure in this repository
-behind it. Both now do. Each script holds everything else fixed — same
-compounds, same fingerprints, same forest — and changes one thing.
+behind it. Both now do, and a third experiment tests what the first of them is
+really evidence for. Each script holds everything else fixed — same compounds,
+same fingerprints, same forest — and changes one thing.
 
 **A random split overstates the result, and hides it in the headline.**
 [`src/egfrank/compare_splits.py`](src/egfrank/compare_splits.py) draws 200
@@ -135,6 +137,33 @@ Output:
 
 The script refuses to run unless re-deriving labels at 1,000 nM reproduces the
 shipped 281/48 split, so the rule it tests is the rule the pipeline used.
+
+**The split-rule result does not survive a second target.**
+[`src/egfrank/second_target.py`](src/egfrank/second_target.py) runs the first
+experiment again on ABL1 (CHEMBL1862), a kinase outside the EGFR family. It
+applies this project's eligibility rules and cutoff, then calls the draw and
+summary functions from `compare_splits.py` rather than copying them, so the two
+runs cannot drift apart. ABL1 yields 2,087 compounds: 1,608 active, 479
+inactive, in 891 connected groups.
+
+| How much a random split overstates | EGFR L858R | ABL1 |
+| --- | ---: | ---: |
+| Inactive recall | **+21.7 pts** | **−0.4 pts** |
+| Balanced accuracy | +11.3 | +1.2 |
+| Accuracy | +3.7 | +1.8 |
+
+None of the headline gap reappears. The likeliest reason is not chemistry but
+how large the minority class is: a grouped L858R test set holds about **10**
+inactive compounds, so one error moves inactive recall by roughly ten points,
+while the ABL1 test sets hold about **95**. The 21.7-point figure is therefore
+better read as what a split rule does to a measurement resting on ten compounds
+than as a general property of random splits — a narrower claim than this README
+made before the experiment was run.
+
+Two limits on that. ABL1 did not receive the hand assay review the L858R dataset
+did, so the two are comparable in procedure and not in curation. And two targets
+is not a survey. Output:
+[`docs/research/second-target-split-comparison.json`](docs/research/second-target-split-comparison.json).
 
 ## The twelve slots
 
@@ -195,16 +224,17 @@ To rebuild the labels, run `src/egfrank/review_assays.py` with the project Pytho
 
 ## Explore the data
 
-The React app has five pages, grouped by what each one is answerable for. The
-masthead carries the same one-sentence premise on all of them.
+The React app has an overview on `/`, reached from the wordmark, and five pages
+in the navigation, grouped by what each one is answerable for. The masthead
+carries the same one-sentence premise on all six.
 
 **Not measured here.** `/background` is the biology and the literature: what
 EGFR does, how it breaks in NSCLC, what L858R changes structurally, and why the
 drugs that work against it stop working after a median 17.2 months. Then what
 computational drug discovery has actually delivered, the argument for this
 target, and the four inherited choices — each external claim numbered and linked
-to a source listed in full at the foot, with a note on how far that source can
-be trusted. `/futures` is the near-future scenario: when the score cannot
+to a source listed in full at the foot, with a line saying what that source
+covers. `/futures` is the near-future scenario: when the score cannot
 choose, something else does, and in a world allocating research this way that
 something is often commercial expectation. It covers the two central questions,
 about access and about profitability. It is a separate page so that nothing on
