@@ -348,9 +348,13 @@ function NotFound() {
    the disclaimer did.
 
    Numbers from the loaded L858R export are derived through `summary`. The
-   general-EGFR figures (320 compounds, the 164-way tie) are written as
-   literals because that export is not loaded on this page — analysis.test.ts
-   reads it off disk and pins them, so they cannot drift unnoticed.
+   general-EGFR figures and the pipeline's own counts are written as literals,
+   because neither source is loaded on this page — but every one of them is
+   pinned in analysis.test.ts against the file it came from: the benchmark's
+   confusion matrix through scoredOutcome over compound_map.json, and the
+   26,600/14,776/1,600/1,280 provenance counts against the pipeline manifests
+   in data/. A re-run that moves any of them fails the test rather than
+   quietly leaving this paragraph stating something false.
    ========================================================================= */
 
 function HomePage({ summary }: { summary: Summary }) {

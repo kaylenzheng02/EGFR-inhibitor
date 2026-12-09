@@ -42,6 +42,38 @@ export function percent(part: number, whole: number) {
   return whole === 0 ? "—" : `${((part / whole) * 100).toFixed(1)}%`;
 }
 
+/** A random forest's predicted class is whichever side of 0.5 its score falls
+ *  on, so a predicted label can be recovered from a score alone. That matters
+ *  because the general-EGFR export predates `predictedLabel` and the overview
+ *  cites its confusion matrix: rather than write those six numbers into the
+ *  prose, they are derived through here. analysis.test.ts checks the rule
+ *  against the L858R export, which carries both, so the assumption is tested
+ *  on real data and not just asserted in this comment. */
+export const ACTIVE_THRESHOLD = 0.5;
+
+export function labelFromScore(score: number): "active" | "inactive" {
+  return score >= ACTIVE_THRESHOLD ? "active" : "inactive";
+}
+
+/** The confusion matrix for any set of scored compounds, including ones whose
+ *  export carries no predicted label. `summarise` covers the loaded L858R set;
+ *  this is the smaller derivation the general-EGFR benchmark needs. */
+export function scoredOutcome(data: { score: number; label: string }[]) {
+  const actives = data.filter(item => item.label === "active");
+  const inactives = data.filter(item => item.label === "inactive");
+  const predicts = (item: { score: number }) => labelFromScore(item.score);
+  return {
+    total: data.length,
+    correct: data.filter(item => predicts(item) === item.label).length,
+    activeTotal: actives.length,
+    inactiveTotal: inactives.length,
+    activeRecall: actives.filter(item => predicts(item) === "active").length,
+    inactiveRecall: inactives.filter(item => predicts(item) === "inactive").length,
+    falseActive: inactives.filter(item => predicts(item) === "active").length,
+    falseInactive: actives.filter(item => predicts(item) === "inactive").length,
+  };
+}
+
 export function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);

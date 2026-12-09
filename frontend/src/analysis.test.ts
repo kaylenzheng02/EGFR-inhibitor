@@ -7,12 +7,19 @@
    These are not regenerated expectations: they are the values confirmed against
    src/egfrank/evaluate.py and src/egfrank/analyze_distance.py. If a retrain or a
    newer ChEMBL snapshot changes them, this test is supposed to fail, so that the
-   prose is reread rather than silently re-rendered around new data. */
+   prose is reread rather than silently re-rendered around new data.
+
+   Three sources, because the pages quote three: the L858R export the app
+   loads, the general-EGFR export the overview cites, and the pipeline
+   manifests under data/ that hold the counts no export carries. */
 
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { BANDS, buildCsv, csvCell, enrich, median, summarise } from "./analysis";
+import {
+  ACTIVE_THRESHOLD, BANDS, buildCsv, csvCell, enrich, labelFromScore, median,
+  percent, scoredOutcome, summarise,
+} from "./analysis";
 import type { Candidate } from "./types";
 
 const candidates: Candidate[] = JSON.parse(
@@ -201,21 +208,65 @@ describe("distance to the training set", () => {
   });
 });
 
+/* The score threshold the general-EGFR derivation depends on. Checked against
+   the one export that carries both a score and the model's own predicted
+   label, so the rule is confirmed on real data rather than assumed. */
+describe("recovering a predicted label from a score", () => {
+  it("matches predictedLabel on every compound the L858R export carries", () => {
+    expect(ACTIVE_THRESHOLD).toBe(0.5);
+    for (const row of rows) {
+      expect(labelFromScore(row.score)).toBe(row.predictedLabel);
+    }
+  });
+
+  it("reproduces the L858R confusion matrix summarise reports", () => {
+    const derived = scoredOutcome(rows);
+    expect(derived.correct).toBe(summary.model);
+    expect(derived.inactiveRecall).toBe(summary.inactiveRecall);
+    expect(derived.falseActive).toBe(summary.falseActive);
+    expect(derived.falseInactive).toBe(summary.falseInactive);
+  });
+});
+
 /* The overview states the general-EGFR benchmark's figures as literals, because
    that export is not the one the app loads. Pinning them here is what keeps
    them from drifting out of agreement with the data they describe — the
    164-way tie in particular, since the whole argument about ranking rests on
-   it. The labels in this older export predate predictedLabel, so only the
-   counts the page actually cites are checked. */
+   it. The export predates predictedLabel, so the confusion matrix is derived
+   from the scores through scoredOutcome. */
 describe("the general-EGFR export quoted on the overview", () => {
   const general: { id: string; score: number; label: string }[] = JSON.parse(
     readFileSync(fileURLToPath(new URL("../public/data/compound_map.json", import.meta.url)), "utf8"),
   );
+  const outcome = scoredOutcome(general);
 
   it("holds the 320 held-out compounds, 279 active and 41 inactive", () => {
     expect(general).toHaveLength(320);
     expect(general.filter(row => row.label === "active")).toHaveLength(279);
     expect(general.filter(row => row.label === "inactive")).toHaveLength(41);
+  });
+
+  it("classifies 306 of 320 correctly — 95.6% against an 87.2% constant guess", () => {
+    expect(outcome.correct).toBe(306);
+    expect(percent(outcome.correct, outcome.total)).toBe("95.6%");
+    // The majority baseline is exactly the active count, as on L858R.
+    expect(percent(outcome.activeTotal, outcome.total)).toBe("87.2%");
+  });
+
+  it("finds 29 of 41 inactives while keeping 277 of 279 actives", () => {
+    // The overview's actual claim about what the model contributes: an
+    // inactive correctly flagged is a testing slot not wasted.
+    expect(outcome.inactiveRecall).toBe(29);
+    expect(outcome.inactiveTotal).toBe(41);
+    expect(outcome.activeRecall).toBe(277);
+    expect(outcome.activeTotal).toBe(279);
+  });
+
+  it("calls 12 inactives active and misses 2 actives", () => {
+    expect(outcome.falseActive).toBe(12);
+    expect(outcome.falseInactive).toBe(2);
+    expect(outcome.falseActive + outcome.falseInactive)
+      .toBe(outcome.total - outcome.correct);
   });
 
   it("gives 164 compounds the same top score of 1.00", () => {
@@ -233,6 +284,50 @@ describe("the general-EGFR export quoted on the overview", () => {
     const tied = [...tally.values()].filter(count => count > 1)
       .reduce((sum, count) => sum + count, 0);
     expect(tied).toBe(291);
+  });
+});
+
+/* The overview's first paragraph and the Method stage table quote the sizes of
+   the pipeline's intermediate steps. No frontend export carries them, so they
+   are pinned against the pipeline's own manifests and processed files, which
+   is where a re-run would change them. Reading up out of frontend/ is
+   deliberate: the point is to fail when the data the prose describes moves. */
+describe("the pipeline counts the prose quotes", () => {
+  const repo = (path: string) =>
+    fileURLToPath(new URL(`../../${path}`, import.meta.url));
+  const readJson = (path: string) => JSON.parse(readFileSync(repo(path), "utf8"));
+
+  it("sources 26,600 measurements over 14,776 compounds from ChEMBL", () => {
+    const manifest = readJson("data/raw/egfr_ic50_20261113T184940536954Z/manifest.json");
+    expect(manifest.verified_unique_activity_ids).toBe(26600);
+    expect(manifest.reported_total).toBe(manifest.verified_unique_activity_ids);
+    expect(manifest.distinct_compounds_with_id).toBe(14776);
+  });
+
+  it("labels 1,600 compounds and trains the general model on 1,280", () => {
+    const lines = readFileSync(repo("data/processed/egfr_scaffold_split.csv"), "utf8")
+      .trimEnd().split("\n");
+    // One header row; SMILES hold commas, so rows are counted, not parsed.
+    expect(lines.length - 1).toBe(1600);
+    // The overview states 1,280 trained, which is the labelled set less the
+    // 320 held out. Asserted as the arithmetic so the two cannot drift apart.
+    expect(lines.length - 1 - 320).toBe(1280);
+  });
+
+  it("validates 329 L858R compounds, 281 active and 48 inactive", () => {
+    const l858r = readJson("data/processed/egfr_L858R_summary.json");
+    expect(l858r.labeled_compounds).toBe(329);
+    expect(l858r.active_compounds).toBe(281);
+    expect(l858r.inactive_compounds).toBe(48);
+    expect(l858r.active_compounds + l858r.inactive_compounds)
+      .toBe(l858r.labeled_compounds);
+    expect(l858r.cutoff_nm).toBe(1000);
+  });
+
+  it("trains L858R on 263 compounds, leaving the 66 the app loads", () => {
+    const split = readJson("data/processed/egfr_L858R_split_summary.json");
+    expect(split.partitions.train.compounds).toBe(263);
+    expect(split.partitions.train.compounds + summary.total).toBe(329);
   });
 });
 
