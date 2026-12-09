@@ -45,7 +45,7 @@ function Wordmark({ summary }: { summary: Summary | null }) {
   return <svg viewBox="0 0 32 32" aria-hidden="true">
     {values.map((value, index) => <rect key={index}
       className={index === values.length - 1 ? "bar is-model" : "bar"}
-      x="3" y={3 + index * 10} height="6" rx="0.5"
+      x="3" y={3 + index * 10} height="6"
       width={(value / longest) * 26} />)}
   </svg>;
 }
@@ -405,8 +405,8 @@ function HomePage({ summary }: { summary: Summary }) {
       <figcaption>
         <b>Figure 1</b>
         The same comparison on the narrower L858R benchmark — {summary.total}{" "}
-        held-out compounds for the single mutant, with verified provenance and
-        graded evidence. The forest is correct {summary.model} times, a
+        held-out compounds for the single mutant, each label traced back to the
+        published measurement behind it. The forest is correct {summary.model} times, a
         nearest-neighbour label copy {summary.lookup} times, and a constant
         guess {summary.majority} times: a margin of {margin}. The bars are
         nearly the same length, and that is the finding.
@@ -1239,7 +1239,7 @@ function CompoundMap({ data, shown }: { data: Enriched[]; shown: Set<string> }) 
       {/* The key, drawn in the picture rather than described in the caption
           below it, and pinned to the frame so turning never moves it. */}
       <g className="map-key" transform={`translate(${MAP.width - 196} 26)`}>
-        <rect x={-12} y={-18} width={208} height={92} rx={2} />
+        <rect x={-12} y={-18} width={208} height={92} />
         <g>
           <circle className="dot" r={5} />
           <text x={16} y={4}>measured active ({counts.active})</text>
@@ -1536,6 +1536,13 @@ function CompoundRow({ candidate, open, setOpen }: {
     {open && <tr className="detail-row">
       <td colSpan={7}>
         <div className="detail-panel">
+          <p className="trail">
+            This site asserts none of this. The <b>{candidate.label}</b> label
+            rests on {candidate.measurements} eligible IC50{" "}
+            measurement{candidate.measurements === 1 ? "" : "s"} — run in the
+            assay listed below, reported in the publication listed below it.
+            Open them and check it.
+          </p>
           <dl>
             <dt>Measured</dt>
             <dd>
@@ -1560,10 +1567,10 @@ function CompoundRow({ candidate, open, setOpen }: {
             <dt>Compound</dt>
             <dd><ChemblLinks kind="compound" ids={[candidate.id]} /></dd>
 
-            <dt>Assays</dt>
+            <dt>Assay</dt>
             <dd><ChemblLinks kind="assay" ids={candidate.assayIds} /></dd>
 
-            <dt>Source</dt>
+            <dt>Publication</dt>
             <dd><ChemblLinks kind="document" ids={candidate.documentIds} /></dd>
 
             <dt>Analogues</dt>
