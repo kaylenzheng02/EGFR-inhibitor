@@ -515,3 +515,87 @@ describe("the split comparison backs the Background page", () => {
     expect(balanced_accuracy).toBeGreaterThan(accuracy);
   });
 });
+
+/* Background's cutoff table prints 28 numbers straight out of an experiment,
+   and the paragraph under it makes the strongest claim on the site: that above
+   2,500 nM the model is beaten by guessing. If a re-run moved that sign, the
+   page would be asserting the opposite of what the repository holds. */
+describe("the cutoff sensitivity backs the Background table", () => {
+  const report = JSON.parse(readFileSync(
+    fileURLToPath(new URL("../../docs/research/cutoff-sensitivity.json", import.meta.url)),
+    "utf8",
+  ));
+  const at = (cutoff: number) =>
+    report.results.find((row: { cutoff_nm: number }) => row.cutoff_nm === cutoff);
+
+  it("re-derives the shipped labels at the shipped cutoff", () => {
+    // The script refuses to run if this fails, but asserting it here means a
+    // reader of the tests can see that the 1,000 nM row is the real pipeline
+    // and not a re-implementation that happens to look similar.
+    expect(report.shipped_cutoff_nm).toBe(1000);
+    expect(at(1000).active).toBe(281);
+    expect(at(1000).inactive).toBe(48);
+    expect(at(1000).active + at(1000).inactive).toBe(report.compounds);
+  });
+
+  it("prints the seven rows the table shows, to three places", () => {
+    const expected = [
+      [50, 169, "0.757", "0.557"],
+      [100, 203, "0.766", "0.617"],
+      [250, 234, "0.824", "0.707"],
+      [500, 266, "0.851", "0.806"],
+      [1000, 281, "0.865", "0.852"],
+      [2500, 296, "0.852", "0.902"],
+      [5000, 308, "0.900", "0.936"],
+    ] as const;
+    for (const [cutoff, active, model, majority] of expected) {
+      const row = at(cutoff);
+      expect(row.active).toBe(active);
+      expect(row.scored.model.mean.toFixed(3)).toBe(model);
+      expect(row.scored.majority.mean.toFixed(3)).toBe(majority);
+    }
+  });
+
+  it("keeps the 10,000 nM line out of the table for having too few inactives", () => {
+    // The page says "five at 10,000 nM, which is why that line is in the script
+    // but not the table".
+    expect(at(10000).inactive).toBe(5);
+    expect(at(10000).skipped).toBeTruthy();
+    expect(at(10000).scored).toBeUndefined();
+  });
+
+  it("holds the shipped margin at the +0.013 the page quotes", () => {
+    expect(at(1000).scored.margin.toFixed(3)).toBe("0.013");
+    expect(at(50).scored.margin.toFixed(3)).toBe("0.200");
+  });
+
+  it("keeps the margin negative above 2,500 nM, as the page claims", () => {
+    // The page's sharpest sentence: "Loosen it to 2,500 nM and the margin goes
+    // negative: the model is beaten by guessing." A sign flip here would make
+    // that false, and no amount of rounding would save it.
+    expect(at(2500).scored.margin).toBeLessThan(0);
+    expect(at(5000).scored.margin).toBeLessThan(0);
+    expect(at(1000).scored.margin).toBeGreaterThan(0);
+  });
+
+  it("keeps the margin shrinking as the cutoff loosens, up to 2,500 nM", () => {
+    // The shape of the table is the argument: the stricter the line, the more
+    // the model adds. Asserted as an ordering so a re-run cannot scramble the
+    // table while leaving every individual number plausible.
+    //
+    // The run stops being monotonic after 2,500 nM: the margin there is -0.050
+    // but at 5,000 nM it is -0.036, slightly less bad. That is not a defect in
+    // the data, it is thin data — only 21 compounds are inactive at 5,000 nM
+    // and 33 at 2,500, so both figures are noisy in a way the stricter rows are
+    // not. Asserting monotonicity across all seven would be asserting a
+    // precision this experiment does not have.
+    const ordered = [50, 100, 250, 500, 1000, 2500];
+    for (let i = 1; i < ordered.length; i += 1) {
+      expect(at(ordered[i]).scored.margin)
+        .toBeLessThan(at(ordered[i - 1]).scored.margin);
+    }
+    // Past that point the only claim is the sign, which the page does make.
+    expect(at(5000).scored.margin).toBeLessThan(0);
+    expect(at(5000).inactive).toBe(21);
+  });
+});

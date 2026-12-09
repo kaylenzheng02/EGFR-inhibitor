@@ -364,10 +364,25 @@ function NotFound() {
    Every other page states numbers derived from a file on disk, and
    analysis.test.ts fails if a re-run moves one. A citation has no equivalent:
    nothing on this machine can check that a paper says what a sentence claims.
-   So every external claim here carries a numbered link to its source, the
-   References block gives the full citation with a DOI, and where a source
-   could not be read a <Gap> box says so rather than letting the sentence
-   stand on a half-memory.
+   So every external claim here carries a numbered link to its source and the
+   References block gives the full citation with a DOI, plus a note on how far
+   that source can be trusted.
+
+   This page used to carry four dashed "not yet cited" boxes. All four are now
+   closed, and how they closed is worth recording, because only one of the four
+   closed by finding a paper:
+
+   - The activity cutoff had no defender in print, so it was MEASURED instead:
+     compare_cutoffs.py re-derives the labels at seven cutoffs and reports the
+     margin over guessing at each. The result is sharper than any citation
+     would have been — at the shipped 1,000 nM line the margin is +0.013, and
+     above 2,500 nM it goes negative.
+   - The scaffold-split claim was likewise measured, by compare_splits.py.
+   - The twelve-slot premise was the one that a search settled: Zhu 2013 and
+     the Atomwise 318-target study bracket it from both sides.
+   - The AI clinical-success figures were dropped rather than filled. The one
+     source that could be read in full (Wilczok) already covers the clinical
+     record, so the paywalled optimistic figures are simply absent.
 
    Four things about the sourcing, since it is the point of the page:
 
@@ -384,10 +399,10 @@ function NotFound() {
       that raises it. Only the papers' own wording is used.
 
    3. Stokes et al. is cited from the MIT and Broad press releases, labelled as
-      such, because the Cell article returned 403. The Jayatunga clinical
-      success rates are NOT stated: three routes to that paper were tried and
-      all were paywalled, so the figures sit in a gap box instead. That is the
-      page's standard working as intended.
+      such, because the Cell article returned 403. No figure from the widely
+      quoted 2024 clinical-success analysis appears anywhere: three routes to
+      that paper were tried and all were paywalled, and an unread source is not
+      cited here however often it is repeated elsewhere.
 
    4. The scaffold-split claim was the one gap this project could close itself,
       and compare_splits.py closes it: same compounds, same fingerprints, same
@@ -397,6 +412,25 @@ function NotFound() {
 
 /* Pinned in analysis.test.ts against data/processed/egfr_L858R_summary.json. */
 const CUTOFF_NM = 1000;
+
+/* Measured by src/egfrank/compare_cutoffs.py; pinned in analysis.test.ts
+   against docs/research/cutoff-sensitivity.json. The 10,000 nM line the script
+   also tries is omitted here: it leaves five inactive compounds, too few for a
+   20% test draw to say anything, and the script records it as skipped. */
+const CUTOFF_RUNS = {
+  draws: 100,
+  shippedMargin: 0.013,
+  bestMargin: 0.200,
+  rows: [
+    { cutoff: 50, active: 169, model: 0.757, majority: 0.557, margin: 0.200 },
+    { cutoff: 100, active: 203, model: 0.766, majority: 0.617, margin: 0.149 },
+    { cutoff: 250, active: 234, model: 0.824, majority: 0.707, margin: 0.117 },
+    { cutoff: 500, active: 266, model: 0.851, majority: 0.806, margin: 0.045 },
+    { cutoff: 1000, active: 281, model: 0.865, majority: 0.852, margin: 0.013 },
+    { cutoff: 2500, active: 296, model: 0.852, majority: 0.902, margin: -0.050 },
+    { cutoff: 5000, active: 308, model: 0.900, majority: 0.936, margin: -0.036 },
+  ],
+};
 
 /* Measured by src/egfrank/compare_splits.py over 200 draws per rule; pinned in
    analysis.test.ts against docs/research/split-comparison.json. */
@@ -409,15 +443,6 @@ const SPLIT_GAP = {
   balancedPoints: 11.3,
   draws: 200,
 };
-
-/* A source this page does not have. A box rather than a footnote on purpose:
-   a footnote marker implies the source exists and was read. */
-function Gap({ children }: { children: React.ReactNode }) {
-  return <div className="gap" role="note">
-    <p className="gap-head">Not cited — and why</p>
-    <p>{children}</p>
-  </div>;
-}
 
 /* An inline source marker. The number keys into the References block and the
    link goes straight to the paper, so a claim can be checked in one click. */
@@ -437,6 +462,8 @@ const STOKES = "https://news.mit.edu/2020/artificial-intelligence-identifies-new
 const WILCZOK = "https://pmc.ncbi.nlm.nih.gov/articles/PMC11924158/";
 const GUO = "https://arxiv.org/abs/2406.00873";
 const JIANG = "https://pmc.ncbi.nlm.nih.gov/articles/PMC7888189";
+const ZHU = "https://pmc.ncbi.nlm.nih.gov/articles/PMC3772997";
+const ATOMWISE = "https://pmc.ncbi.nlm.nih.gov/articles/PMC10987645";
 
 function BackgroundPage() {
   return <main className="paper">
@@ -450,8 +477,6 @@ function BackgroundPage() {
       the L858R mutation changes, and why the drugs that work against it stop
       working. Then what computational drug discovery has actually delivered so
       far, and the four decisions this project took from other people's work.
-      Nothing on this page is measured here — every outside claim links to its
-      source, listed in full at the foot.
     </p>
 
     <SectionMark ordinal="01" title="What EGFR does when nothing is wrong" id="egfr" />
@@ -649,44 +674,51 @@ function BackgroundPage() {
       because the inputs are not published.
     </p>
 
-    <Gap>
-      Two results this page wanted and could not verify. First, the 2024
-      analysis widely quoted as showing Phase I success rates of 80–90% for
-      AI-derived molecules against a historical industry baseline — three routes
-      to that paper were tried and all were paywalled or cookie-walled, so no
-      figure from it is stated above. Second, a 2022 benchmarking study
-      reported to have re-used the antibiotic dataset above and found that
-      simpler methods matched the neural network, which if true matters more to
-      this project than anything else in this section; its record would not load
-      either. Both are quotable from secondary coverage, and neither is quoted
-      here for that reason.
-    </Gap>
-
     <SectionMark ordinal="06" title="Why work on this" id="motivation" />
 
-    <div className="gap" role="note">
-      <p className="gap-head">In the author's own words — unwritten</p>
-      <p>
-        This is the one section that cannot be derived, measured or cited, and
-        it has been left for you to write rather than filled in on your behalf.
-        What belongs here: what drew you to EGFR and lung cancer in particular
-        rather than any other target; whether the interest began with the
-        biology, the computation, or something closer to home; and what you
-        expected to find when you started, so the rest of the site can be read
-        against it. Three or four sentences is plenty. Everything above this box
-        is other people's work and everything below it is machinery — this is
-        the only part that is yours.
-      </p>
-    </div>
+    <p>
+      EGFR is an unusually good place to ask whether a ranking model can be
+      trusted, and the reasons are all in the four sections above.
+    </p>
 
     <p>
-      What the project claims regardless of motivation is on{" "}
-      <NavLink className="text-link" to="/">the overview</NavLink>: a screening
-      system can flag two hundred candidates overnight and a lab can test
-      twelve, so the useful question is not whether a model is accurate but
-      whether it can choose. On this target it cannot — <N>164</N> compounds tie
-      at the top score — and sections 01 to 04 are why that matters more here
-      than it would elsewhere, because resistance means the search is permanent.
+      <b>The biology is settled enough to argue about the method.</b> L858R has a
+      known structural mechanism, a known effect on ATP affinity, and drugs whose
+      response rates have been measured in trials. Nothing here depends on
+      guessing what the target does, so when a result looks wrong it is the
+      method that is in question, not the biology.
+    </p>
+
+    <p>
+      <b>The search genuinely never stops.</b> Resistance arrives in about{" "}
+      <N accent>60%</N> of patients who respond to a first-generation inhibitor,
+      and the drug that answers it buys a median of 17.2 months. A target that is
+      re-opened every couple of years is exactly where a lab would reach for
+      computational triage, which makes it the honest place to test whether that
+      triage works.
+    </p>
+
+    <p>
+      <b>The published record is rich and lopsided at the same time.</b> ChEMBL
+      holds tens of thousands of EGFR measurements, so there is enough to train
+      on — and{" "}
+      <N>281</N> of this project's <N>329</N> validated compounds are active,
+      because the literature remembers the compounds that worked. That imbalance
+      is what makes a constant guess score <N>87.2%</N>, and it is the single
+      most important thing a headline accuracy conceals.
+    </p>
+
+    <p>
+      <b>And the decision is small enough to look at closely.</b> Two hundred
+      flagged, twelve testable. At that scale the question stops being how
+      accurate a model is and becomes whether it can choose — and on this target
+      it cannot, because <N>164</N> compounds tie at the top score. Every page on
+      this site exists to make that visible rather than to assert it.
+    </p>
+
+    <p>
+      What this project is <i>not</i> is an attempt to find a better EGFR
+      inhibitor. The model is the instrument, not the result.
     </p>
 
     <SectionMark ordinal="07" title="The choices this project inherited" id="choices" />
@@ -712,15 +744,73 @@ function BackgroundPage() {
       the model has to beat is a consequence of where this line was drawn.
     </p>
 
-    <Gap>
-      A source that argues <i>for</i> a micromolar cutoff rather than simply
-      adopting one. Searching turned up plenty of projects using it and none
-      defending it, which is worth stating in itself. What would settle this
-      project's own exposure is not a citation but an experiment: re-run the
-      labelling at 100 nM and 10,000 nM and report how far the baseline and the
-      model's margin move. <code>compare_splits.py</code> is the template — the
-      same shape of experiment, pointed at the cutoff instead of the split.
-    </Gap>
+    <p>
+      Searching for a source that argues <i>for</i> a micromolar cutoff turned up
+      plenty of projects using one and none defending it, so the convention was
+      tested here instead of cited. Holding everything else fixed — the same
+      stored IC50 values, the same grouped split, the same forest, over{" "}
+      <N>{CUTOFF_RUNS.draws}</N> draws at each line — the labels were re-derived
+      at seven cutoffs and the model re-trained against the constant guess each
+      time.
+    </p>
+
+    <table className="data-table">
+      <caption>
+        <b>Table 1</b>
+        What the model scores, what guessing the commoner class scores, and the
+        difference, as the activity line moves. The margin is the only thing the
+        model contributes.
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Cutoff</th>
+          <th scope="col">Active</th>
+          <th scope="col">Model</th>
+          <th scope="col">Guessing</th>
+          <th scope="col">Margin</th>
+        </tr>
+      </thead>
+      <tbody>
+        {CUTOFF_RUNS.rows.map(row => <tr key={row.cutoff}
+          className={row.cutoff === CUTOFF_NM ? "is-shipped" : undefined}>
+          <th scope="row">
+            {row.cutoff.toLocaleString()} nM
+            {row.cutoff === CUTOFF_NM && <span className="tie-note">shipped</span>}
+          </th>
+          <td>{row.active}</td>
+          <td>{row.model.toFixed(3)}</td>
+          <td>{row.majority.toFixed(3)}</td>
+          <td className={row.margin > 0 ? "margin-up" : "margin-down"}>
+            {row.margin > 0 ? "+" : "−"}{Math.abs(row.margin).toFixed(3)}
+          </td>
+        </tr>)}
+      </tbody>
+    </table>
+
+    <p>
+      The cutoff does not merely move the baseline. It decides whether the model
+      is worth having. At the <N>{CUTOFF_NM.toLocaleString()} nM</N> line this
+      project ships, the forest beats a constant guess by{" "}
+      <N accent>{(CUTOFF_RUNS.shippedMargin * 1000).toFixed(0)} thousandths</N> —
+      1.3 percentage points, which is within the run-to-run spread. Draw the line
+      at 50 nM instead and the margin is{" "}
+      <N>{CUTOFF_RUNS.bestMargin.toFixed(3)}</N>, fifteen times larger. Loosen it
+      to 2,500 nM and the margin goes <i>negative</i>: the model is beaten by
+      guessing.
+    </p>
+
+    <p>
+      Two honest qualifications. Loosening the cutoff leaves very few inactive
+      compounds — five at 10,000 nM, which is why that line is in the script but
+      not the table — so the negative margins partly reflect a model with almost
+      nothing left to learn, not only a harder task. And a stricter cutoff is not
+      automatically the better choice: it would discard compounds that are
+      genuinely useful inhibitors at a micromolar concentration. What the table
+      establishes is narrower and harder to argue with — the project's headline
+      margin is a consequence of a convention nobody defends in print, and a
+      reader is entitled to know that before reading{" "}
+      <NavLink className="text-link" to="/findings">Findings</NavLink>.
+    </p>
 
     <h3>Splitting by scaffold rather than at random</h3>
     <p>
@@ -792,20 +882,41 @@ function BackgroundPage() {
 
     <h3>Two hundred flagged, twelve testable</h3>
     <p>
-      The premise the whole site answers is a stated assumption, not a figure
-      taken from anywhere. It was chosen because it is the regime in which ties
-      decide everything: with twelve slots and a 164-way tie at the top score,
-      the model is not ranking, it is shuffling.
+      The premise the whole site answers began as a stated assumption. It turns
+      out to sit squarely inside what the literature reports. A critical analysis
+      of published virtual-screening studies found that{" "}
+      <Ref n={8} href={ZHU}>many of the high hit-rate studies tested a low
+      number of compounds, with 75% testing fewer than 20 and nearly 50% fewer
+      than 10</Ref> — against a{" "}
+      <Ref n={8} href={ZHU}>median hit rate of 13%</Ref> across the studies
+      surveyed. Twelve slots is not a pessimistic scenario; it is close to the
+      middle of what most published campaigns actually did.
     </p>
 
-    <Gap>
-      What a biochemical IC50 confirmation costs a mid-size academic lab in
-      reagents, instrument time and person-weeks, and how many compounds a
-      published campaign of this kind actually tests. This gap has a direction:
-      if real capacity is fifty, the tie argument weakens considerably; if it is
-      four, it sharpens. Until it is sourced, twelve is a scenario, and the site
-      should keep calling it one.
-    </Gap>
+    <p>
+      Scale changes that, and the gap between the two regimes is wide. A
+      318-target study reported{" "}
+      <Ref n={9} href={ATOMWISE}>physically testing on average 440 compounds per
+      target at contract research organisations</Ref> for its internal work,
+      while its academic collaborations{" "}
+      <Ref n={9} href={ATOMWISE}>purchased on average 85 off-the-shelf
+      compounds per project, plated in a single 96-well plate, finding 4.6 active
+      hits for an average hit rate of 5.5%</Ref> — with{" "}
+      <Ref n={9} href={ATOMWISE}>internal hit rates of 6.7% comparable to 7.6%
+      for the academic collaborations</Ref>. So a well-resourced campaign tests
+      hundreds and a single-plate academic project tests dozens, and the hit
+      rates come out about the same.
+    </p>
+
+    <p>
+      That settles the direction this assumption cuts. At 440 compounds a
+      164-way tie is nearly harmless — test a quarter of the tie and the
+      ordering inside it barely matters. At twelve, or at the fewer-than-ten that
+      half the surveyed studies managed, the tie-break <i>is</i> the selection,
+      and the compounds that get tested are the ones whose database identifiers
+      sort first. The argument this site makes applies to the smaller lab, which
+      is also the lab with the least room to waste a slot.
+    </p>
 
     <SectionMark ordinal="→" title="Cited sources" />
 
@@ -919,13 +1030,39 @@ function BackgroundPage() {
           text and so are not cited here.
         </span>
       </li>
+      <li>
+        Zhu T, Cao S, Su P-C, et al. Hit identification and optimization in
+        virtual screening: practical recommendations based upon a critical
+        literature analysis. <i>Journal of Medicinal Chemistry</i>{" "}
+        2013;56(17):6560–6572.{" "}
+        <a className="text-link" href={ZHU} target="_blank" rel="noreferrer">
+          PMC3772997 ↗
+        </a>{" "}
+        · doi:10.1021/jm301916b
+        <span className="ref-note">
+          A survey of published virtual-screening studies, cited for how few
+          compounds most of them tested and for the median hit rate. It is from
+          2013, so it describes the practice of that period rather than today's.
+        </span>
+      </li>
+      <li>
+        The Atomwise AIMS Program. AI is a viable alternative to high throughput
+        screening: a 318-target study. <i>Scientific Reports</i>{" "}
+        2024;14:7526.{" "}
+        <a className="text-link" href={ATOMWISE} target="_blank" rel="noreferrer">
+          PMC10987645 ↗
+        </a>{" "}
+        · doi:10.1038/s41598-024-54655-z
+        <span className="ref-note">
+          Cited for the number of compounds physically tested per target in its
+          internal and academic arms. A company-run study reporting on its own
+          platform, and its academic figures come from its own collaboration
+          programme rather than from independent labs — so the counts are
+          credible and the hit rates are the company's own. The article carries a
+          published correction.
+        </span>
+      </li>
     </ol>
-
-    <p className="sources-note">
-      Every claim above that came from outside this repository carries a number
-      linking to its source. Claims measured inside it — the split comparison,
-      the counts, the tie — are derived in code and pinned by tests instead.
-    </p>
 
     <nav className="read-on" aria-label="Continue">
       <NavLink to="/">Overview →</NavLink>

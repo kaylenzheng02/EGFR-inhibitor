@@ -158,23 +158,6 @@
    times on the overview are gone with the split: the running head on
    /futures says it once, for a whole page. */
 
-/* A source the Background page does not have yet. Dashed, where every other
-   bordered block on this site is a finished statement: an outline reads as
-   unfinished without the alarm colour that would make a known gap look like a
-   fault. No accent either — these are not warnings, they are the to-do list. */
-.gap {
-  margin: 1.5rem 0 2.25rem;
-  padding: 0.9rem 1.1rem;
-  border: 1px dashed var(--rule-firm);
-  background: var(--wash);
-}
-.gap .gap-head {
-  margin: 0 0 0.5rem;
-  font-family: var(--mono); font-size: 0.62rem;
-  text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint);
-}
-.gap p:last-child { margin: 0; font-size: var(--t2); color: var(--muted); }
-
 /* An inline source marker on Background. The cited words themselves are the
    link, not a bare superscript: the point is to show how much of a sentence
    rests on the source, which a lone marker at the end cannot do. The underline
@@ -212,6 +195,16 @@
   font-family: var(--mono); font-size: var(--t1); font-weight: 600;
   text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink);
 }
+
+/* The shipped cutoff in the sensitivity table. A tint rather than a rule,
+   because the row is the reader's reference point, not an alert. */
+.data-table tr.is-shipped { background: var(--wash); }
+.data-table tr.is-shipped th[scope="row"] { font-weight: 600; }
+.margin-up { color: var(--accent); }
+/* A negative margin means guessing beat the model. Left in the body colour on
+   purpose: it is a finding, not an error, and a red number would read as a bug
+   in the table rather than a result in it. */
+.margin-down { color: var(--ink); }
 
 /* Numbered section rule — replaces an uppercase kicker above every block. */
 .section-mark {
