@@ -343,7 +343,6 @@
   gap: 2rem; flex-wrap: wrap;
 }
 .bench-head h1 { margin: 0; font-size: var(--t5); }
-.bench-head .running-head { margin-bottom: 0.5rem; }
 
 .bench-stats { display: flex; margin: 0; flex-wrap: wrap; }
 .bench-stats > div {

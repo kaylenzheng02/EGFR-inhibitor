@@ -2085,9 +2085,6 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
   return <main className="bench">
     <div className="bench-head">
       <div>
-        <p className="running-head">
-          Data · Every compound, with the reason it was or was not chosen
-        </p>
         <h1>Compound register</h1>
       </div>
       {/* Three, in words a reader of this page can act on. "compounds" was
