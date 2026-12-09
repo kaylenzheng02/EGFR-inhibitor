@@ -353,12 +353,13 @@
 }
 .bench-head h1 { margin: 0; font-size: var(--t5); }
 
-.bench-stats { display: flex; margin: 0; flex-wrap: wrap; }
+.bench-stats { display: flex; margin: 0; flex-wrap: wrap; gap: 0 2.25rem; }
+/* Separated by space rather than by a rule. Three short figures do not need
+   dividing from each other, and the page already carries a rule under the
+   masthead, one over the filters and one under every row. */
 .bench-stats > div {
-  padding: 0 1rem; border-left: 1px solid var(--rule);
   display: flex; flex-direction: column-reverse; gap: 0.15rem;
 }
-.bench-stats > div:last-child { padding-right: 0; }
 .bench-stats dt {
   font-family: var(--mono); font-size: 0.68rem;
   text-transform: uppercase; letter-spacing: 0.07em; color: var(--faint);
@@ -382,9 +383,11 @@
 
 .controls {
   display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: flex-end;
-  margin-top: 1.75rem; padding: 1.1rem 0;
+  margin-top: 1.75rem; padding: 1.1rem 0 0.4rem;
+  /* One rule opens this block. The filters, the result bar and the table head
+     used to be fenced off from each other by three more in the space of
+     120 pixels, which read as four stripes rather than as three parts. */
   border-top: 1px solid var(--rule-firm);
-  border-bottom: 1px solid var(--rule);
 }
 .control { display: flex; flex-direction: column; gap: 0.3rem; }
 .control.grow { flex: 1 1 18rem; }
@@ -405,8 +408,7 @@
 
 .result-bar {
   display: flex; align-items: center; justify-content: flex-end;
-  gap: 1.5rem; flex-wrap: wrap; padding: 0.9rem 0;
-  border-bottom: 1px solid var(--rule-firm);
+  gap: 1.5rem; flex-wrap: wrap; padding: 0.9rem 0 1.1rem;
 }
 .result-actions { display: flex; align-items: center; gap: 1.25rem; }
 
@@ -648,9 +650,6 @@
 .rank { font-family: var(--mono); font-size: var(--t1); color: var(--faint); }
 
 .identity { display: flex; align-items: center; gap: 0.7rem; }
-.identity img {
-  width: 48px; height: 34px; object-fit: contain; flex: none; background: var(--paper);
-}
 .identity .row-open {
   font-family: var(--mono); font-size: var(--t2); font-weight: 600;
   color: var(--ink); background: none; border: none; padding: 0; text-align: left;
@@ -678,12 +677,6 @@
 .neighbour { font-family: var(--mono); font-size: var(--t2); color: var(--ink); }
 .mono-cell { font-family: var(--mono); font-size: var(--t1); color: var(--muted); }
 
-.flag {
-  display: block; margin-top: 2px;
-  font-family: var(--mono); font-size: 0.62rem;
-  text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent);
-}
-
 /* Measured label: told apart by fill weight, never by hue alone. */
 .verdict {
   display: inline-block; min-width: 4.6rem; text-align: center;
@@ -693,13 +686,12 @@
 .verdict.active { color: var(--paper); background: var(--accent); border: 1px solid var(--accent); }
 .verdict.inactive { color: var(--ink); background: none; border: 1px dashed var(--rule-firm); }
 
-/* The model's prediction is set plainly so it does not compete with the
-   measured label; being wrong is what gets the emphasis. */
-.verdict-plain { font-family: var(--mono); font-size: var(--t1); color: var(--muted); }
-.verdict-plain.is-wrong { color: var(--ink); }
-.verdict-plain i {
-  font-style: normal; font-weight: 600; color: var(--accent);
-  text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.62rem;
+/* The model's prediction now shares the measured label's cell and appears
+   only where the two differ, so the mark means "the model missed this one"
+   rather than repeating a value the column beside it already gave. */
+.missed {
+  display: block; margin-top: 3px;
+  font-family: var(--mono); font-size: 0.62rem; color: var(--accent);
 }
 
 .id-list { display: inline-flex; flex-wrap: wrap; gap: 0 0.6rem; }
@@ -743,6 +735,14 @@
   flex-basis: 100%;
   font-family: var(--mono); font-size: 0.62rem;
   text-transform: uppercase; letter-spacing: 0.06em; color: var(--faint);
+}
+
+/* The structure depiction, moved out of all sixty-six collapsed rows and
+   into the one the reader opened, at a size where the rings and substituents
+   can be told apart. Floated so the text wraps rather than being pushed. */
+.detail-structure {
+  float: right; width: 190px; height: auto; margin: 0 0 0.75rem 1.5rem;
+  background: var(--paper);
 }
 
 .detail-panel dl {
@@ -793,7 +793,7 @@
 /* The register keeps its table shape while it still fits, then scrolls. */
 @media (max-width: 1080px) {
   .register { font-size: 0.95em; }
-  .identity img { width: 38px; height: 28px; }
+  .detail-structure { width: 140px; margin-left: 1rem; }
   .detail-panel dl { grid-template-columns: 7rem 1fr; }
 }
 
@@ -815,7 +815,6 @@
 
   .bench-head { align-items: flex-start; }
   .bench-stats { margin-top: 0.5rem; }
-  .bench-stats > div:first-child { padding-left: 0; border-left: none; }
 
   /* Five-plus columns cannot survive here, so each compound becomes a block. */
   .register thead { display: none; }
@@ -829,7 +828,7 @@
   .register tbody.compound > tr.summary-row > td {
     display: block; padding: 0.15rem 0; border-bottom: none; background: none !important;
   }
-  /* rank, compound, score, nearest, ic50, measured, predicted */
+  /* rank, compound, score, nearest, ic50, measured */
   .register tbody.compound > tr.summary-row > td:nth-child(1) { display: none; }
   .register tbody.compound > tr.summary-row > td:nth-child(2) { grid-row: 1; grid-column: 1; }
   .register tbody.compound > tr.summary-row > td:nth-child(6) {
@@ -837,8 +836,7 @@
   }
   .register tbody.compound > tr.summary-row > td:nth-child(3),
   .register tbody.compound > tr.summary-row > td:nth-child(4),
-  .register tbody.compound > tr.summary-row > td:nth-child(5),
-  .register tbody.compound > tr.summary-row > td:nth-child(7) {
+  .register tbody.compound > tr.summary-row > td:nth-child(5) {
     grid-column: 1 / -1; text-align: left;
   }
   .register td.numeric { text-align: left; }

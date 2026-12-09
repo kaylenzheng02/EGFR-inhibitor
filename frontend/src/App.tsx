@@ -1595,11 +1595,13 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
 
 /* === Data (application half) ============================================== */
 
-type SortKey = "rank" | "id" | "score" | "nearest" | "ic50" | "measured" | "predicted";
+/* No "predicted" key: the prediction shares the measured column now, and
+   sorting by it did the same work as the "model wrong" filter above. */
+type SortKey = "rank" | "id" | "score" | "nearest" | "ic50" | "measured";
 
 const SORT_LABELS: Record<SortKey, string> = {
   rank: "#", id: "Compound", score: "Score", nearest: "Nearest",
-  ic50: "IC50", measured: "Measured", predicted: "Predicted",
+  ic50: "IC50", measured: "Measured",
 };
 
 /** The file's text is built in analysis.ts; this is only the download. */
@@ -2070,7 +2072,6 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
         case "nearest": return a.nearest.similarity - b.nearest.similarity;
         case "ic50": return a.low - b.low;
         case "measured": return a.label.localeCompare(b.label);
-        case "predicted": return a.predictedLabel.localeCompare(b.predictedLabel);
         default: return a.rank - b.rank;
       }
     };
@@ -2200,7 +2201,7 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
       : <table className="register">
           <thead>
             <tr>
-              {(["rank", "id", "score", "nearest", "ic50", "measured", "predicted"] as SortKey[])
+              {(["rank", "id", "score", "nearest", "ic50", "measured"] as SortKey[])
                 .map(key => <th key={key} scope="col" aria-sort={ariaSort(key)}
                   className={["score", "nearest", "ic50", "rank"].includes(key) ? "numeric" : ""}>
                   <button onClick={() => toggleSort(key)}>
@@ -2240,11 +2241,13 @@ function CompoundRow({ candidate, cut, open, setOpen }: {
     className={open ? "compound is-open" : "compound"}>
     <tr className="summary-row">
       <td className="numeric"><span className="rank">{candidate.rank}</span></td>
+      {/* The structure depiction used to sit here, in all sixty-six rows. A
+          48px thumbnail of a drawn structure is unreadable as chemistry and
+          loud as a mark, so sixty-six of them were the busiest thing on the
+          page while telling nobody anything. It now opens with the row, at a
+          size where it can actually be read. */}
       <td>
         <div className="identity">
-          <img src={structureUrl(candidate.structure)} width={280} height={180}
-            loading="lazy" decoding="async"
-            alt={`Structure depiction of ${candidate.id}`} />
           <div>
             <button className="row-open" aria-expanded={open}
               onClick={() => setOpen(open ? "" : candidate.id)}>
@@ -2263,25 +2266,31 @@ function CompoundRow({ candidate, cut, open, setOpen }: {
         </div>
       </td>
       <td className="numeric mono-cell">{candidate.score.toFixed(2)}</td>
+      {/* No "vs lookup" flag: it fired on a quarter of the rows, in a second
+          accent colour, to say something the controls above already offer as
+          a filter with its own count. It is still in the panel sentence. */}
       <td className="numeric">
         <span className="neighbour">{candidate.nearest.similarity.toFixed(2)}</span>
-        {disagrees && <span className="flag">vs lookup</span>}
       </td>
       <td className="numeric mono-cell">{formatIC50(candidate)}</td>
+      {/* One verdict column, not two. The measured label and the model's
+          prediction agreed on most rows, so the second column repeated the
+          first and the eye had to compare them to find the few that matter.
+          The label is stated; disagreement is marked. */}
       <td>
         <span className={`verdict ${candidate.label}`}>{candidate.label}</span>
-      </td>
-      <td>
-        <span className={correct ? "verdict-plain" : "verdict-plain is-wrong"}>
-          {candidate.predictedLabel}
-          {!correct && <i aria-label="model was wrong"> wrong</i>}
-        </span>
+        {!correct && <span className="missed">
+          model said {candidate.predictedLabel}
+        </span>}
       </td>
     </tr>
 
     {open && <tr className="detail-row">
-      <td colSpan={7}>
+      <td colSpan={6}>
         <div className="detail-panel">
+          <img className="detail-structure" src={structureUrl(candidate.structure)}
+            width={280} height={180} loading="lazy" decoding="async"
+            alt={`Structure depiction of ${candidate.id}`} />
           {/* Why this compound was or was not chosen: one sentence carrying
               its own numbers, first, because with twelve slots that is the
               question the row was opened to ask. */}
