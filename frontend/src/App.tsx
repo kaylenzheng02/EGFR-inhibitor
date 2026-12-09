@@ -282,9 +282,9 @@ function Shell() {
         EGFRank
       </NavLink>
       <nav aria-label="Main navigation">
+        <NavLink to="/futures">Future worlds</NavLink>
         <NavLink to="/findings">Findings</NavLink>
         <NavLink to="/method">Method</NavLink>
-        <NavLink to="/futures">Future worlds</NavLink>
         <NavLink to="/data">Data</NavLink>
       </nav>
     </header>
@@ -478,6 +478,13 @@ function HomePage({ summary }: { summary: Summary }) {
 
     <SectionMark ordinal="→" title="Where the rest of it is" />
     <p>
+      <strong><NavLink className="text-link" to="/futures">Future
+      worlds</NavLink></strong> takes the three sections above past what was
+      measured: who ends up choosing the twelve once the score has stopped
+      choosing, and what that does to which diseases get worked on. It is a
+      near-future scenario and it is kept on its own page for that reason.
+    </p>
+    <p>
       <strong>Findings and Method</strong> report the measurements behind
       sections 01 and 02 in full, with the limits of each claim and how it was
       produced. <strong>Data</strong> is the working half: all {summary.total}{" "}
@@ -486,18 +493,11 @@ function HomePage({ summary }: { summary: Summary }) {
       of whatever you have filtered to. Start there to check a specific compound
       rather than read the argument.
     </p>
-    <p>
-      <strong><NavLink className="text-link" to="/futures">Future
-      worlds</NavLink></strong> takes the three sections above past what was
-      measured: who ends up choosing the twelve once the score has stopped
-      choosing, and what that does to which diseases get worked on. It is a
-      near-future scenario and it is kept on its own page for that reason.
-    </p>
 
     <nav className="read-on" aria-label="Continue">
+      <NavLink to="/futures">Future worlds →</NavLink>
       <NavLink to="/findings">Findings →</NavLink>
       <NavLink to="/method">Method →</NavLink>
-      <NavLink to="/futures">Future worlds →</NavLink>
       <NavLink to="/data">Data →</NavLink>
       <a href="https://github.com/kaylenzheng02/EGFR-inhibitor"
         target="_blank" rel="noreferrer">Source ↗</a>
