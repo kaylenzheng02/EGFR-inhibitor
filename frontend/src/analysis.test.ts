@@ -451,3 +451,67 @@ describe("the CSV export", () => {
     }
   });
 });
+
+/* The Background page's section 07 quotes six figures from the split
+   comparison, and that comparison is an experiment rather than an export: a
+   re-run with a different seed, a different forest or more draws would move
+   every one of them. These assertions are the only thing stopping the prose
+   from describing a result the repository no longer holds.
+
+   Written as exact values, not tolerances, because the experiment fixes its
+   seeds — if a value drifts at all, the page needs rewriting, not rounding. */
+describe("the split comparison backs the Background page", () => {
+  const report = JSON.parse(readFileSync(
+    fileURLToPath(new URL("../../docs/research/split-comparison.json", import.meta.url)),
+    "utf8",
+  ));
+
+  it("compares the two rules over the same 329 compounds", () => {
+    expect(report.compounds).toBe(329);
+    expect(report.active).toBe(281);
+    expect(report.inactive).toBe(48);
+    expect(report.settings.draws).toBe(200);
+    expect(report.rules.grouped.draws_used).toBe(200);
+    expect(report.rules.random.draws_used).toBe(200);
+    // Same data, same features, same model: only the division rule differs.
+    expect(report.settings.forest.class_weight).toBe("balanced");
+    expect(report.settings.forest.n_estimators).toBe(100);
+    expect(report.settings.test_fraction).toBe(0.2);
+  });
+
+  it("quotes the two accuracies the page prints to three places", () => {
+    expect(report.rules.grouped.accuracy.mean.toFixed(3)).toBe("0.862");
+    expect(report.rules.random.accuracy.mean.toFixed(3)).toBe("0.899");
+  });
+
+  it("quotes the two inactive-recall figures the page prints", () => {
+    expect(report.rules.grouped.inactive_recall.mean.toFixed(3)).toBe("0.530");
+    expect(report.rules.random.inactive_recall.mean.toFixed(3)).toBe("0.747");
+  });
+
+  it("states the overstatement in percentage points as the page does", () => {
+    // "an overstatement of 21.7 percentage points"
+    expect((report.overstatement.inactive_recall * 100).toFixed(1)).toBe("21.7");
+    // "with balanced accuracy overstated by 11.3"
+    expect((report.overstatement.balanced_accuracy * 100).toFixed(1)).toBe("11.3");
+  });
+
+  it("keeps the random split the flattering one on every measure", () => {
+    // The direction is the claim. If a re-run ever reversed one of these, the
+    // page's whole argument for the scaffold split would be wrong, and a
+    // sign-only check catches that even if the magnitudes move.
+    for (const metric of ["accuracy", "balanced_accuracy", "inactive_recall"]) {
+      expect(report.overstatement[metric]).toBeGreaterThan(0);
+      expect(report.rules.random[metric].mean)
+        .toBeGreaterThan(report.rules.grouped[metric].mean);
+    }
+  });
+
+  it("keeps the inactive-recall gap the widest of the three", () => {
+    // Why the page leads with inactive recall rather than accuracy: headline
+    // accuracy hides almost all of the overstatement.
+    const { accuracy, balanced_accuracy, inactive_recall } = report.overstatement;
+    expect(inactive_recall).toBeGreaterThan(balanced_accuracy);
+    expect(balanced_accuracy).toBeGreaterThan(accuracy);
+  });
+});

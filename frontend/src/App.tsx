@@ -349,116 +349,422 @@ function NotFound() {
 }
 
 /* === Background ===========================================================
-   The literature half, and the one page on the site that cannot be pinned.
+   The biology, the field, and the motivation — the one page on this site whose
+   claims come from outside this repository.
 
-   Every other page states numbers that are derived from a file on disk, and
+   Every other page states numbers derived from a file on disk, and
    analysis.test.ts fails if a re-run moves one. A citation has no equivalent:
-   nothing on this machine can check that a paper says what a sentence claims
-   it says. So this page is built around that weakness rather than hiding it.
-   Each section states an inherited choice, and each ends with a <Gap> naming
-   the source it does not yet have AND what would change if that source
-   contradicted the claim. An uncited claim with its stakes written down is
-   honest; an uncited claim dressed as settled is not.
+   nothing on this machine can check that a paper says what a sentence claims.
+   So every external claim here carries a numbered link to its source, the
+   References block gives the full citation with a DOI, and where a source
+   could not be read a <Gap> box says so rather than letting the sentence
+   stand on a half-memory.
 
-   The one number here, the 1,000 nM activity cutoff, is read from
-   egfr_L858R_summary.json's `cutoff_nm` through CUTOFF_NM and pinned in
-   analysis.test.ts, so the prose cannot drift from the pipeline that used it.
+   Four things about the sourcing, since it is the point of the page:
 
-   Only three links are live, and all three are tool documentation — what
-   ChEMBL, Morgan fingerprints and a random forest ARE. No empirical or
-   literature claim on this page is linked, because none has been read.
+   1. Prevalence figures are population-specific and NOT interchangeable.
+      Melosky's 49.1% is the EGFR-mutant share of Asian stage III/IV NSCLC;
+      Harrison's "at least 50%" is Asian NSCLC patients generally; 41.1% is
+      L858R as a share of EGFR-mutant patients, not of all NSCLC. The prose
+      names the population every time, because conflating them is the easiest
+      error here to make and the hardest to notice.
+
+   2. A search summary claimed L858R raises ATP affinity. The source says the
+      opposite: the classical mutants have LOWER ATP affinity than wild-type,
+      which is why first-generation inhibitors can outcompete ATP. It is T790M
+      that raises it. Only the papers' own wording is used.
+
+   3. Stokes et al. is cited from the MIT and Broad press releases, labelled as
+      such, because the Cell article returned 403. The Jayatunga clinical
+      success rates are NOT stated: three routes to that paper were tried and
+      all were paywalled, so the figures sit in a gap box instead. That is the
+      page's standard working as intended.
+
+   4. The scaffold-split claim was the one gap this project could close itself,
+      and compare_splits.py closes it: same compounds, same fingerprints, same
+      forest, only the division rule changes. The figures in section 07 are
+      pinned in analysis.test.ts against docs/research/split-comparison.json.
    ========================================================================= */
 
 /* Pinned in analysis.test.ts against data/processed/egfr_L858R_summary.json. */
 const CUTOFF_NM = 1000;
 
-/* A citation this page does not have. It is a box rather than a footnote on
-   purpose: a footnote marker implies the source exists. */
+/* Measured by src/egfrank/compare_splits.py over 200 draws per rule; pinned in
+   analysis.test.ts against docs/research/split-comparison.json. */
+const SPLIT_GAP = {
+  groupedAccuracy: 0.862,
+  randomAccuracy: 0.899,
+  groupedInactive: 0.530,
+  randomInactive: 0.747,
+  inactivePoints: 21.7,
+  balancedPoints: 11.3,
+  draws: 200,
+};
+
+/* A source this page does not have. A box rather than a footnote on purpose:
+   a footnote marker implies the source exists and was read. */
 function Gap({ children }: { children: React.ReactNode }) {
   return <div className="gap" role="note">
-    <p className="gap-head">Not yet cited</p>
+    <p className="gap-head">Not cited — and why</p>
     <p>{children}</p>
   </div>;
 }
 
+/* An inline source marker. The number keys into the References block and the
+   link goes straight to the paper, so a claim can be checked in one click. */
+function Ref({ n, href, children }: {
+  n: number; href: string; children: React.ReactNode;
+}) {
+  return <a className="ref" href={href} target="_blank" rel="noreferrer"
+    title={`Source ${n}. Opens in a new tab.`}>
+    {children}<sup>{n}</sup>
+  </a>;
+}
+
+const MELOSKY = "https://pmc.ncbi.nlm.nih.gov/articles/PMC8766385";
+const HARRISON = "https://pmc.ncbi.nlm.nih.gov/articles/PMC7083237";
+const AYATOLLAHI = "https://pmc.ncbi.nlm.nih.gov/articles/PMC12911665";
+const STOKES = "https://news.mit.edu/2020/artificial-intelligence-identifies-new-antibiotic-0220";
+const WILCZOK = "https://pmc.ncbi.nlm.nih.gov/articles/PMC11924158/";
+const GUO = "https://arxiv.org/abs/2406.00873";
+const JIANG = "https://pmc.ncbi.nlm.nih.gov/articles/PMC7888189";
+
 function BackgroundPage() {
   return <main className="paper">
     <p className="running-head">
-      Background · Prior work · Five inherited choices
+      Background · EGFR · Non-small cell lung cancer · Sources cited inline
     </p>
-    <h1>The choices this project did not invent</h1>
+    <h1>What EGFR is, and why a ranking model for it is worth doubting</h1>
 
     <p className="lede">
-      Five decisions sit underneath every number on this site: what counts as
-      active, how the data was split, which model is the one to beat, how many
-      compounds a lab can test, and where the bottleneck actually is. None of
-      them originated here. This page records where each came from — and, where
-      the source has not been read yet, says so in place of pretending.
+      The target first: what this protein does, how it breaks in lung cancer,
+      what the L858R mutation changes about it, and why the drugs that work
+      against it stop working. Then what computational drug discovery has
+      actually delivered, why this project exists, and the decisions it
+      inherited from other people's work.
     </p>
 
-    <SectionMark ordinal="01" title={`Why ${CUTOFF_NM.toLocaleString()} nM counts as active`} id="cutoff" />
+    <SectionMark ordinal="01" title="What EGFR does when nothing is wrong" id="egfr" />
 
     <p>
-      The validation stage calls a compound active only when every eligible
-      measurement of it was at or below <N>{CUTOFF_NM.toLocaleString()} nM</N>.
-      That threshold is a convention borrowed from published kinase-activity
-      datasets, adopted so that a label here means roughly what the same label
-      means elsewhere. It is not a measurement and not a biological constant: it
-      is a line drawn through a continuous quantity.
+      The epidermal growth factor receptor is a{" "}
+      <Ref n={1} href={MELOSKY}>transmembrane protein that works as a tyrosine
+      kinase receptor for a range of ligands, carrying signals that regulate how
+      cells proliferate, differentiate and survive</Ref>. It sits in the cell
+      membrane with part of itself outside the cell and part inside. When a
+      ligand binds the outer portion, the receptor pairs up and the kinase
+      region on the inside switches on — it starts transferring phosphate groups
+      from ATP onto target proteins, and that chemical change is the signal.
+      Downstream of it, a cell divides.
     </p>
 
     <p>
-      It also does more work than any other choice on this list.{" "}
-      <N>281</N> of the <N>329</N> validated compounds fall on the active side
-      of it, and that imbalance is the entire reason a constant guess already
-      scores <N>87.2%</N> — the baseline the model has to beat is a consequence
-      of where this line was drawn. Move the cutoff and both the baseline and
-      the model's apparent contribution move with it.
+      Two details of that machinery matter for everything below. The kinase has
+      two shapes, an active and an inactive conformation, and a healthy receptor
+      rests in the inactive one until a ligand arrives. And it runs on ATP. Both
+      are what the mutation exploits, and both are what the drugs attack.
+    </p>
+
+    <SectionMark ordinal="02" title="How it breaks in non-small cell lung cancer" id="nsclc" />
+
+    <p>
+      EGFR mutations were{" "}
+      <Ref n={1} href={MELOSKY}>the first targetable alterations discovered in
+      lung cancer, and are among the most common driver mutations in
+      NSCLC</Ref>; one review places them as the{" "}
+      <Ref n={2} href={HARRISON}>second most common oncogenic driver event</Ref>{" "}
+      in the disease. A driver mutation actively causes the cancer to grow rather
+      than merely appearing alongside it, which is what makes it worth designing
+      a drug against at all.
+    </p>
+
+    <p>
+      How often it happens depends heavily on who is counted, and the figures
+      below are not interchangeable. One review reports activating EGFR
+      mutations in{" "}
+      <Ref n={2} href={HARRISON}>10–20% of Caucasian and at least 50% of Asian
+      NSCLC patients</Ref>. A meta-analysis of studies published between 2004
+      and 2019, restricted to stage III/IV disease, estimated EGFR-mutation
+      prevalence at{" "}
+      <Ref n={1} href={MELOSKY}><N>49.1%</N> in Asia (95% CI 46.5–51.7) against{" "}
+      <N>12.8%</N> in Europe</Ref>, with a global estimate of 11.9% (95% CI
+      6.7–20.5). Separately from mutation, EGFR{" "}
+      <Ref n={3} href={AYATOLLAHI}>overexpression has been reported in 50–80% of
+      NSCLC cases and is associated with angiogenesis and poor prognosis</Ref> —
+      overexpression and mutation are different failures, and this project
+      concerns only the second.
+    </p>
+
+    <p>
+      The mutations that matter cluster in the kinase domain, and two dominate:
+      in-frame deletions in exon 19 and the single substitution L858R in exon 21{" "}
+      <Ref n={2} href={HARRISON}>together account for about 85% of the EGFR
+      mutations seen in NSCLC</Ref>. Among EGFR-mutant patients specifically,
+      L858R accounts for{" "}
+      <Ref n={1} href={MELOSKY}><N>41.1%</N> in Asia (95% CI 39.6–42.7),{" "}
+      <N>29.9%</N> in Europe and 27.7% in South America</Ref> — shares of the
+      mutant population, not of all lung cancer.
+    </p>
+
+    <div className="notice">
+      <p>
+        <b>A caution about those percentages.</b> They come from different
+        populations, methods and decades. A single-centre Iranian cohort of 336
+        NSCLC patients found L858R in only{" "}
+        <Ref n={3} href={AYATOLLAHI}><N>6%</N> of patients, 20 of 336, which its
+        authors call lower than figures reported in global studies</Ref>; that
+        study's own stated limitation is that 20 positive cases give it little
+        statistical power. Prevalence is context here, not something this
+        project measures.
+      </p>
+    </div>
+
+    <SectionMark ordinal="03" title="What L858R actually changes" id="l858r" />
+
+    <p>
+      The name is a coordinate and a substitution: at position 858 of the
+      protein, leucine is replaced by arginine.{" "}
+      <Ref n={2} href={HARRISON}>Leucine 858 sits within the helical turn of the
+      activation loop, where it forms crucial hydrophobic interactions with
+      residues in the receptor's N-lobe while the receptor is in its inactive
+      conformation</Ref>. Those contacts are part of what holds the inactive
+      shape together.
+    </p>
+
+    <p>
+      Arginine does not fit.{" "}
+      <Ref n={2} href={HARRISON}>Because arginine's side chain is much larger
+      than leucine's, the substitution is incompatible with the inactive
+      conformation and so locks the kinase domain in a constitutively active
+      one</Ref>. Constitutively active means always on: the receptor calls for
+      growth without waiting for a ligand to tell it to. One residue removes the
+      off switch.
+    </p>
+
+    <p>
+      There is a second consequence, and it is why the drugs work at all.{" "}
+      <Ref n={2} href={HARRISON}>L858R and exon 19 deletion mutants have a lower
+      affinity for ATP than wild-type EGFR, which lets first-generation
+      inhibitors outcompete ATP and so prevent the receptor activating</Ref>.
+      The change that makes the receptor dangerous is the same change that makes
+      it druggable — a selectivity window that exists by accident.
+    </p>
+
+    <SectionMark ordinal="04" title="The drugs, and why they stop working" id="tkis" />
+
+    <p>
+      EGFR inhibitors are{" "}
+      <Ref n={2} href={HARRISON}>ATP-competitive and reversible, binding
+      preferentially to the classical mutant receptors over wild-type
+      EGFR</Ref>, and they work by{" "}
+      <Ref n={1} href={MELOSKY}>competitively inhibiting ATP from binding the
+      active site of the EGFR kinase</Ref>. Gefitinib, a first-generation
+      inhibitor, shows{" "}
+      <Ref n={2} href={HARRISON}>roughly a hundredfold increase in potency
+      against L858R compared with wild-type</Ref>, which in patients carrying
+      these mutations translates into a{" "}
+      <Ref n={2} href={HARRISON}>72% response rate and nearly 10 months median
+      progression-free survival</Ref>.
+    </p>
+
+    <p>
+      Then it fails. The{" "}
+      <Ref n={2} href={HARRISON}>most common resistance mechanism to
+      first-generation inhibitors is the gatekeeper mutation T790M, which occurs
+      in about <N accent>60%</N> of patients who acquire resistance</Ref>, and it
+      works by inverting the very weakness the first drug exploited: T790M{" "}
+      <Ref n={2} href={HARRISON}>raises the receptor's ATP affinity and
+      sterically hinders drug binding</Ref>. Third-generation osimertinib
+      answers that — in first-line treatment it gave{" "}
+      <Ref n={2} href={HARRISON}>median progression-free survival of 17.2 months
+      against 8.5 months for gefitinib or erlotinib</Ref>.
+    </p>
+
+    <p>
+      Seventeen months is the context for this entire project. A drug that works
+      and then stops working inside two years means the search does not end when
+      a compound succeeds: the next inhibitor has to be found before the current
+      one fails. That is a throughput problem, and throughput is exactly what
+      computational screening promises to fix.
+    </p>
+
+    <SectionMark ordinal="05" title="What computational discovery has delivered" id="field" />
+
+    <p>
+      The clearest public demonstration remains a 2020 antibiotic search rather
+      than an oncology one. A neural network{" "}
+      <Ref n={4} href={STOKES}>trained on about 2,500 molecules — roughly 1,700
+      FDA-approved drugs and 800 natural products — screened a library of about
+      6,000 compounds and then more than 100 million molecules drawn from the
+      1.5-billion-compound ZINC15 database</Ref>. That screen{" "}
+      <Ref n={4} href={STOKES}>named 23 candidates structurally dissimilar from
+      existing antibiotics and predicted to be non-toxic to human cells; in
+      laboratory tests against five bacterial species, eight showed antibacterial
+      activity and two were particularly powerful</Ref>. One of them, halicin,{" "}
+      <Ref n={4} href={STOKES}>cleared infections in mice within 24 hours as an
+      ointment</Ref> — while failing against <i>Pseudomonas aeruginosa</i>. Note
+      the shape of that result: a hundred million molecules scored, 23 names
+      taken forward, eight that did anything. The filtering, not the scoring, is
+      where the work happened.
+    </p>
+
+    <p>
+      Against that, the clinical record is thin. A 2024 perspective reports that{" "}
+      <Ref n={5} href={WILCZOK}>few AI-discovered or AI-designed drugs have
+      entered human clinical trials, and none have achieved clinical
+      approval</Ref>; that eight leading companies in the field had{" "}
+      <Ref n={5} href={WILCZOK}>31 drugs in human trials — 17 in Phase I, five in
+      Phase I/II and nine in Phase II/III</Ref>, with broader definitions
+      putting it at 67 molecules and a single launched repurposed generic; and
+      that{" "}
+      <Ref n={5} href={WILCZOK}>despite thousands of such companies emerging
+      between 2014 and 2019, only a few have reached the clinical stage</Ref>.
+      Its verdict is that{" "}
+      <Ref n={5} href={WILCZOK}>the promise of AI in revolutionising drug
+      discovery and development remains largely unfulfilled</Ref>. One of its
+      authors is affiliated with a company in that industry, which is disclosed
+      in the paper and cuts both ways — it is a critique from inside.
+    </p>
+
+    <p>
+      The same paper names why the question is so hard to settle:{" "}
+      <Ref n={5} href={WILCZOK}>no benchmark for real therapeutic programs out of
+      generative AI exists</Ref>, and{" "}
+      <Ref n={5} href={WILCZOK}>pharmaceutical and biotechnology companies do not
+      publish the time, cost and success rates of preclinical and clinical
+      experiments</Ref>. That is the gap this project sits in. It cannot improve
+      the clinical record. What it can do is take one target, in public, with
+      every number traceable, and show precisely what a ranking model does and
+      does not decide — which is the thing the industry figures cannot show
+      because the inputs are not published.
     </p>
 
     <Gap>
-      The source that established a micromolar cutoff as standard for IC50
-      activity classification, and whether anyone defends the number or merely
-      repeats it. If it turns out to be convention with no argument behind it,
-      that is itself the finding, and this section should say so plainly rather
-      than cite around it. What would settle it: a sensitivity check at 100 nM
-      and 10,000 nM, which this project could run and has not.
+      Two results this page wanted and could not verify. First, the 2024
+      analysis widely quoted as showing Phase I success rates of 80–90% for
+      AI-derived molecules against a historical industry baseline — three routes
+      to that paper were tried and all were paywalled or cookie-walled, so no
+      figure from it is stated above. Second, a 2022 benchmarking study
+      reported to have re-used the antibiotic dataset above and found that
+      simpler methods matched the neural network, which if true matters more to
+      this project than anything else in this section; its record would not load
+      either. Both are quotable from secondary coverage, and neither is quoted
+      here for that reason.
     </Gap>
 
-    <SectionMark ordinal="02" title="Why the split is by scaffold" id="split" />
+    <SectionMark ordinal="06" title="Why work on this" id="motivation" />
+
+    <div className="gap" role="note">
+      <p className="gap-head">In the author's own words — unwritten</p>
+      <p>
+        This is the one section that cannot be derived, measured or cited, and
+        it has been left for you to write rather than filled in on your behalf.
+        What belongs here: what drew you to EGFR and lung cancer in particular
+        rather than any other target; whether the interest began with the
+        biology, the computation, or something closer to home; and what you
+        expected to find when you started, so the rest of the site can be read
+        against it. Three or four sentences is plenty. Everything above this box
+        is other people's work and everything below it is machinery — this is
+        the only part that is yours.
+      </p>
+    </div>
 
     <p>
-      A random train/test split would let two compounds differing by a single
-      methyl group sit on opposite sides of the division, so the model would be
-      scored partly on compounds it had effectively already seen. The split here
-      instead groups compounds by their Murcko scaffold — the ring system left
-      after the side chains are stripped — and keeps whole groups together, so
-      the held-out compounds are structurally unfamiliar.
+      What the project claims regardless of motivation is on{" "}
+      <NavLink className="text-link" to="/">the overview</NavLink>: a screening
+      system can flag two hundred candidates overnight and a lab can test
+      twelve, so the useful question is not whether a model is accurate but
+      whether it can choose. On this target it cannot — <N>164</N> compounds tie
+      at the top score — and sections 01 to 04 are why that matters more here
+      than it would elsewhere, because resistance means the search is permanent.
     </p>
 
+    <SectionMark ordinal="07" title="The choices this project inherited" id="choices" />
+
     <p>
-      The reason to prefer that is inherited rather than measured. This project
-      never ran a random split, so it has no in-house figure for how much one
-      would have flattered the model.
+      Four decisions underneath every number on this site were made before the
+      work started. None is this project's invention, and each is a place where
+      the whole thing could be wrong in a way no amount of careful coding would
+      catch.
+    </p>
+
+    <h3>The {CUTOFF_NM.toLocaleString()} nM activity cutoff</h3>
+    <p>
+      A compound counts as active here only when every eligible measurement of
+      it came in at or below <N>{CUTOFF_NM.toLocaleString()} nM</N>. No
+      database-level standard sits behind that number: ChEMBL stores
+      measurements, not verdicts, and each project draws its own line — one
+      micromolar is a common choice, while other published pipelines classify on
+      a pChEMBL threshold of 5.5, about 3.2 µM. So the line is convention, and it
+      does more work than any other choice here. <N>281</N> of the <N>329</N>{" "}
+      validated compounds fall on its active side, and that imbalance is the
+      entire reason a constant guess already scores <N>87.2%</N>: the baseline
+      the model has to beat is a consequence of where this line was drawn.
     </p>
 
     <Gap>
-      The work that first showed random splits overstate performance on
-      structure-activity data, and by how much on datasets of this size. This is
-      the most checkable gap on the page: running the same training code against
-      a random split would produce the comparison directly, and until that is
-      run the argument for the scaffold split is borrowed.
+      A source that argues <i>for</i> a micromolar cutoff rather than simply
+      adopting one. Searching turned up plenty of projects using it and none
+      defending it, which is worth stating in itself. What would settle this
+      project's own exposure is not a citation but an experiment: re-run the
+      labelling at 100 nM and 10,000 nM and report how far the baseline and the
+      model's margin move. <code>compare_splits.py</code> is the template — the
+      same shape of experiment, pointed at the cutoff instead of the split.
     </Gap>
 
-    <SectionMark ordinal="03" title="Why a forest over fingerprints is the thing to beat" id="model" />
+    <h3>Splitting by scaffold rather than at random</h3>
+    <p>
+      A random division would let two compounds differing by one methyl group
+      land on opposite sides, so the model would be graded partly on compounds
+      it had effectively already seen. The argument against that is established —{" "}
+      <Ref n={6} href={GUO}>random splits produce similar molecules in training
+      and test sets, conflicting with the reality of screening libraries, which
+      mostly contain structurally distinct compounds</Ref> — and this project
+      instead groups compounds by Murcko scaffold and identical fingerprint and
+      assigns whole groups to one side.
+    </p>
 
     <p>
-      The model is a random forest over Morgan fingerprints: each compound's
-      substructures are hashed into a fixed-length bit vector, and an ensemble of
-      decision trees learns from those vectors. Both halves are standard, and
-      deliberately unambitious — the project's claim is about what a ranking can
-      and cannot decide, so the model needs to be representative rather than
-      competitive.
+      That argument used to be borrowed. It is now measured here. Holding the
+      compounds, the fingerprints and the forest fixed and changing only the
+      division rule, over <N>{SPLIT_GAP.draws}</N> draws of each kind, a random
+      split reports accuracy of{" "}
+      <N>{SPLIT_GAP.randomAccuracy.toFixed(3)}</N> against{" "}
+      <N>{SPLIT_GAP.groupedAccuracy.toFixed(3)}</N> for the grouped split. On
+      the measure this project actually cares about — catching inactive
+      compounds, since an inactive correctly flagged is a testing slot not
+      wasted — the gap is far wider: inactive recall of{" "}
+      <N>{SPLIT_GAP.randomInactive.toFixed(3)}</N> against{" "}
+      <N>{SPLIT_GAP.groupedInactive.toFixed(3)}</N>, an overstatement of{" "}
+      <N accent>{SPLIT_GAP.inactivePoints} percentage points</N>, with balanced
+      accuracy overstated by {SPLIT_GAP.balancedPoints}. Headline accuracy hides
+      almost all of it, which is its own argument against reporting headline
+      accuracy.
+    </p>
+
+    <p>
+      One honest complication: the same preprint argues that scaffold splits{" "}
+      <Ref n={6} href={GUO}>overestimate performance too</Ref>, and that a
+      clustering-based split is harder and more realistic still. By that
+      reasoning the figures this site reports are themselves optimistic, and the
+      correction measured above is a floor rather than the full size of the
+      problem. That preprint has not been verified as peer-reviewed.
+    </p>
+
+    <h3>A random forest over fingerprints as the thing to beat</h3>
+    <p>
+      Each compound's substructures are hashed into a 2,048-bit Morgan
+      fingerprint, and an ensemble of decision trees learns from those vectors.
+      Both halves are deliberately unambitious, and defensible at this size:
+      comparing descriptor-based against graph-based models across eleven
+      benchmark datasets,{" "}
+      <Ref n={7} href={JIANG}>descriptor-based models on average outperformed
+      graph-based ones in both prediction accuracy and computational
+      efficiency</Ref>, with graph models giving{" "}
+      <Ref n={7} href={JIANG}>outstanding performance only for a fraction of the
+      larger or multi-task datasets</Ref>. The nearest dataset in that study by
+      size, BACE at 1,513 compounds, sits just above the <N>1,280</N> compounds
+      the general model trains on.
     </p>
 
     <p className="sources">
@@ -470,63 +776,145 @@ function BackgroundPage() {
         href="https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html"
         target="_blank" rel="noreferrer">scikit-learn forest ↗</a>
       <span className="sources-note">
-        what these are · not evidence that they are the right choice
+        documentation for the tools · not evidence they were the right choice
       </span>
     </p>
 
-    <Gap>
-      The benchmark comparisons that put fingerprints and forests against
-      message-passing graph networks on datasets of a few thousand compounds,
-      and the training-set size at which the newer models start to win. The case
-      for the simple model rests entirely on <N>1,280</N> being small, and that
-      is an assertion here, not a citation.
-    </Gap>
-
-    <SectionMark ordinal="04" title="Why twelve slots" id="slots" />
-
+    <h3>Two hundred flagged, twelve testable</h3>
     <p>
-      Two hundred compounds flagged and twelve testable is the premise the whole
-      site answers, and it is a stated assumption rather than a figure taken
-      from anywhere. It was chosen because it is the regime where ties matter:
-      with twelve slots and a <N>164</N>-way tie at the top score, the model is
-      not ranking, it is shuffling.
+      The premise the whole site answers is a stated assumption, not a figure
+      taken from anywhere. It was chosen because it is the regime in which ties
+      decide everything: with twelve slots and a 164-way tie at the top score,
+      the model is not ranking, it is shuffling.
     </p>
 
     <Gap>
-      What a biochemical IC50 confirmation actually costs a mid-size academic
-      lab in reagent spend, instrument time and person-weeks, and how many
-      compounds a published campaign of this kind typically tests. This gap has
-      a direction: if the real capacity is fifty, the tie argument weakens
-      considerably; if it is four, it gets sharper. The premise should be
-      replaced with a sourced number or restated explicitly as a scenario.
+      What a biochemical IC50 confirmation costs a mid-size academic lab in
+      reagents, instrument time and person-weeks, and how many compounds a
+      published campaign of this kind actually tests. This gap has a direction:
+      if real capacity is fifty, the tie argument weakens considerably; if it is
+      four, it sharpens. Until it is sourced, twelve is a scenario, and the site
+      should keep calling it one.
     </Gap>
 
-    <SectionMark ordinal="05" title="What the bottleneck is said to be" id="bottleneck" />
+    <SectionMark ordinal="→" title="Cited sources" />
 
-    <p>
-      The project's framing is that the limit on computational drug discovery is
-      not model accuracy but everything around it: how many compounds can be
-      confirmed, how traceable the labels are, and whether a researcher can
-      disagree with a score. That framing decided what this site measures, which
-      makes it the most consequential uncited claim here.
-    </p>
+    <ol className="references">
+      <li>
+        Melosky B, Kambartel K, Häntschel M, Bennetts M, Nickens DJ, Brinkmann
+        J, Kayser A, Moran M, Cappuzzo F. Worldwide prevalence of epidermal
+        growth factor receptor mutations in non-small cell lung cancer: a
+        meta-analysis. <i>Molecular Diagnosis &amp; Therapy</i> 2022;26(1):7–18.{" "}
+        <a className="text-link" href={MELOSKY} target="_blank" rel="noreferrer">
+          PMC8766385 ↗
+        </a>{" "}
+        · doi:10.1007/s40291-021-00563-1
+        <span className="ref-note">
+          Used for what EGFR is, for its mutations being the first targetable
+          alterations found in lung cancer, and for the population-specific
+          prevalence estimates with their confidence intervals. Population:
+          studies of stage III/IV NSCLC published 2004–2019.
+        </span>
+      </li>
+      <li>
+        Harrison PT, Vyse S, Huang PH. Rare epidermal growth factor receptor
+        (EGFR) mutations in non-small cell lung cancer.{" "}
+        <i>Seminars in Cancer Biology</i> 2020;61:167–179.{" "}
+        <a className="text-link" href={HARRISON} target="_blank" rel="noreferrer">
+          PMC7083237 ↗
+        </a>{" "}
+        · doi:10.1016/j.semcancer.2019.09.015
+        <span className="ref-note">
+          The most load-bearing source on this page. Sections 2.1 and 2.2 supply
+          the L858R structural mechanism, the ATP-affinity direction, the
+          inhibitor generations and response figures, and the T790M frequency.
+        </span>
+      </li>
+      <li>
+        Ayatollahi H, Jafarian AH, Emamdadi Z, Ranjbar F, Mehrad-Majd H, Oudi B.
+        Frequency of the L858R mutation in exon 21 of the epidermal growth factor
+        receptor in patients with non-small cell lung cancer.{" "}
+        <i>Iranian Journal of Pathology</i> 2025;21(1):3–10.{" "}
+        <a className="text-link" href={AYATOLLAHI} target="_blank" rel="noreferrer">
+          PMC12911665 ↗
+        </a>{" "}
+        · doi:10.30699/ijp.2025.2057190.3438
+        <span className="ref-note">
+          Cross-sectional study of 336 NSCLC patients across hospitals in
+          Mashhad, Iran, 2019–2023, by allele-specific PCR. Cited as a
+          counterweight to the meta-analytic figures, with its own stated
+          limitation that 20 positive cases give little statistical power.
+        </span>
+      </li>
+      <li>
+        Stokes JM, et al. A deep learning approach to antibiotic discovery.{" "}
+        <i>Cell</i>, online 20 February 2020. doi:10.1016/j.cell.2020.01.021.
+        Cited here from the institutional press releases:{" "}
+        <a className="text-link" href={STOKES} target="_blank" rel="noreferrer">
+          MIT News ↗
+        </a>{" "}
+        and{" "}
+        <a className="text-link"
+          href="https://www.broadinstitute.org/news/artificial-intelligence-yields-new-antibiotic"
+          target="_blank" rel="noreferrer">Broad Institute ↗</a>
+        <span className="ref-note">
+          The Cell article itself returned 403, so every number attributed to
+          this work comes from the two press releases and not from the paper.
+          Treated accordingly: a press release is the authors' institution
+          describing their result, which is weaker than the result.
+        </span>
+      </li>
+      <li>
+        Wilczok D, Zhavoronkov A. Progress, pitfalls, and impact of AI-driven
+        clinical trials. <i>Clinical Pharmacology &amp; Therapeutics</i>{" "}
+        2024;117(4):887–890.{" "}
+        <a className="text-link" href={WILCZOK} target="_blank" rel="noreferrer">
+          PMC11924158 ↗
+        </a>{" "}
+        · doi:10.1002/cpt.3542
+        <span className="ref-note">
+          A three-page perspective, not an empirical study, and its clinical
+          counts come from a secondary industry report rather than its own
+          analysis. One author is affiliated with a company in the field, which
+          the paper discloses and this page repeats.
+        </span>
+      </li>
+      <li>
+        Guo Q, Hernandez-Hernandez S, Ballester PJ. Scaffold splits overestimate
+        virtual screening performance. arXiv:2406.00873, 2024.{" "}
+        <a className="text-link" href={GUO} target="_blank" rel="noreferrer">
+          arXiv ↗
+        </a>{" "}
+        · doi:10.48550/arXiv.2406.00873
+        <span className="ref-note">
+          Preprint, not verified as peer-reviewed; three models across 60
+          NCI-60 datasets. Only its abstract was read. Cited both for its
+          characterisation of random splits and for its claim that scaffold
+          splits are optimistic too — which cuts against this site's own
+          figures, and is quoted for exactly that reason.
+        </span>
+      </li>
+      <li>
+        Jiang D, Wu Z, Hsieh C-Y, Chen G, Liao B, Wang Z, Shen C, Cao D, Wu J,
+        Hou T. Could graph neural networks learn better molecular representation
+        for drug discovery? A comparison study of descriptor-based and
+        graph-based models. <i>Journal of Cheminformatics</i> 2021;13:12.{" "}
+        <a className="text-link" href={JIANG} target="_blank" rel="noreferrer">
+          PMC7888189 ↗
+        </a>{" "}
+        · doi:10.1186/s13321-020-00479-8
+        <span className="ref-note">
+          Only the abstract's summary claims and the dataset-size table are
+          quoted. The per-dataset metrics were not verified against the full
+          text and so are not cited here.
+        </span>
+      </li>
+    </ol>
 
-    <Gap>
-      The published arguments about where the real constraint sits — assay
-      throughput, data quality, or predictive accuracy — including at least one
-      that disagrees with the answer above. A background section that cites only
-      agreement is advocacy with references attached.
-    </Gap>
-
-    <SectionMark ordinal="→" title="How to read a gap" />
-    <p>
-      Every box above names a source this page does not have and what it would
-      change. They are deliberately unlike the rest of the site: each number
-      elsewhere is derived from a file in this repository, and a test fails if a
-      re-run moves it, so the prose cannot quietly go stale. Nothing can do that
-      for a citation. These boxes mark exactly where that guarantee stops, and
-      the page is more useful listing five real gaps than twenty references
-      nobody opened.
+    <p className="sources-note">
+      Every claim above that came from outside this repository carries a number
+      linking to its source. Claims measured inside it — the split comparison,
+      the counts, the tie — are derived in code and pinned by tests instead.
     </p>
 
     <nav className="read-on" aria-label="Continue">
@@ -536,6 +924,7 @@ function BackgroundPage() {
     </nav>
   </main>;
 }
+
 
 /* === Home =================================================================
    The overview IS the project. The scenario it was designed around is the
