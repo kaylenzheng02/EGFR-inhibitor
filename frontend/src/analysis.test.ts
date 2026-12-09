@@ -557,11 +557,10 @@ describe("the cutoff sensitivity backs the Background table", () => {
   });
 
   it("keeps the two benchmarks' constant-guess baselines apart", () => {
-    // Background's section 06 used to say that 281 active of 329 is what makes
-    // a constant guess score 87.2%. It is not: 87.2% is the broader model's
-    // baseline, 279 of 320, and this dataset's is 85.2%. The two numbers are
-    // close enough to look interchangeable in prose and are not, so this
-    // pins the gap rather than either value alone.
+    // 87.2% is the broader model's constant-guess baseline, 279 of 320; this
+    // dataset's is 85.2%, from 281 active of 329. The two are close enough to
+    // look interchangeable in prose and are not, so this pins the gap rather
+    // than either value alone.
     const broader: { label: string }[] = JSON.parse(
       readFileSync(fileURLToPath(
         new URL("../public/data/compound_map.json", import.meta.url)), "utf8"),

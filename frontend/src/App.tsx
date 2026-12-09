@@ -28,10 +28,7 @@ import "./App.css";
 /** The mark is Figure 1 at 18px: the three baselines as bars on one scale,
  *  the model's in accent. They come out almost the same length, which is the
  *  entire finding — so the logo states the result rather than the field it
- *  belongs to. The hexagon it replaced looked like a specific skeletal
- *  structure but was not one, and the dataset has no representative molecule
- *  to draw anyway: 31 distinct Murcko scaffolds across the 66 held-out
- *  compounds, the largest group only 12.
+ *  belongs to.
  *
  *  The lengths are derived from the export, for the same reason every other
  *  number on the site is. The scale is zero-based, which is why the bars come
@@ -336,10 +333,8 @@ function Shell() {
           <Route path="/background" element={<BackgroundPage />} />
           <Route path="/findings" element={<FindingsPage data={data} summary={summary} />} />
           <Route path="/method" element={<MethodPage summary={summary} />} />
-          {/* The scenario moved on and off the overview before landing here.
-              It is its own route because the overview was having to warn the
-              reader where measurement stopped — a page that needs a disclaimer
-              about its own structure is two pages. */}
+          {/* Its own route, so the overview never has to warn the reader
+              where measurement stops. */}
           <Route path="/futures" element={<FuturesPage summary={summary} />} />
           <Route path="/data" element={<DataPage data={data} summary={summary} />} />
           <Route path="*" element={<NotFound />} />
@@ -368,11 +363,10 @@ function NotFound() {
    References block gives the full citation with a DOI, plus a note on how far
    that source can be trusted.
 
-   This page used to carry four dashed "not yet cited" boxes. All four are now
-   closed, and how they closed is worth recording, because only one of the four
-   closed by finding a paper:
+   Four claims on this page needed sourcing, and only one of the four was
+   settled by finding a paper:
 
-   - The activity cutoff had no defender in print, so it was MEASURED instead:
+   - The activity cutoff had no defender in print, so it is MEASURED instead:
      compare_cutoffs.py re-derives the labels at seven cutoffs and reports the
      margin over guessing at each. The result is sharper than any citation
      would have been — at the shipped 1,000 nM line the margin is +0.013, and
@@ -418,9 +412,8 @@ const CUTOFF_NM = 1000;
    also tries is omitted here: it leaves five inactive compounds, too few for a
    20% test draw to say anything, and the script records it as skipped. */
 /* The 1,000 nM row of the sweep below, pulled out because section 06 cites
-   its baseline twice in prose. It used to quote 87.2% there, which is the
-   *other* model's constant-guess score — 279 of 320 — and not this dataset's:
-   281 of 329 is 85.4%, and the measured baseline over draws is this. */
+   its baseline twice in prose. It is this dataset's constant-guess score and
+   not the broader model's 87.2%, which the two being close invites. */
 const CUTOFF_RUNS = {
   draws: 100,
   shippedMargin: 0.013,
@@ -1725,15 +1718,7 @@ function ChemblLinks({ kind, ids }: { kind: "compound" | "assay" | "document"; i
    compound reads it and clicking one opens its row in the register below,
    which is where a reader does anything with the data.
 
-   It used to be a three-dimensional plot over a t-SNE floor, and the reason
-   it is not any more is the project's own honesty rule. Two of those three
-   dimensions carried no measurement, and the one that did — the score — was
-   the hardest to read, because perspective projects equal heights to unequal
-   screen positions. The perspective had to be weakened to half a realistic
-   value to stop tie groups spreading across 25 pixels. A figure fighting its
-   own projection to show its only measurement is the wrong figure.
-
-   BOTH AXES ARE MEASUREMENTS now, which is the whole point:
+   BOTH AXES ARE MEASUREMENTS, which is the whole point:
 
    - ACROSS is Tanimoto similarity between Morgan fingerprints, from this
      compound to the closest one the model trained on. The full 0 to 1 range
@@ -1745,11 +1730,6 @@ function ChemblLinks({ kind, ids }: { kind: "compound" | "assay" | "document"; i
      this figure and Figure 3 on Findings cut the data the same way.
    - The dashed horizontal line is the twelve-slot cut, at the score where it
      actually falls. Compounds tied on it sit exactly on the line.
-
-   What it no longer draws: the t-SNE layout, and the nearest-neighbour links.
-   The links are redundant here — the across axis already states each
-   compound's nearest-neighbour similarity as a number, which is what the line
-   weight was encoding.
 
    Ties read as horizontal rows, joined by a hairline so that "these are the
    same score" is visible rather than inferred. The connector is not a second
@@ -2278,11 +2258,9 @@ function CompoundRow({ candidate, cut, open, setOpen }: {
     className={open ? "compound is-open" : "compound"}>
     <tr className="summary-row">
       <td className="numeric"><span className="rank">{candidate.rank}</span></td>
-      {/* The structure depiction used to sit here, in all sixty-six rows. A
-          48px thumbnail of a drawn structure is unreadable as chemistry and
-          loud as a mark, so sixty-six of them were the busiest thing on the
-          page while telling nobody anything. It now opens with the row, at a
-          size where it can actually be read. */}
+      {/* No structure thumbnail here: at 48px a drawn structure is
+          unreadable as chemistry and loud as a mark. The depiction opens
+          with the row instead, at a size where it can be read. */}
       <td>
         <div className="identity">
           <div>
@@ -2292,8 +2270,7 @@ function CompoundRow({ candidate, cut, open, setOpen }: {
             </button>
             {/* Whether it made the twelve is the decision the whole project
                 is about, so it is the one thing the collapsed row says about
-                a compound beyond its numbers. The tie count it replaced is
-                still in the score column's tie note and in the panel. */}
+                a compound beyond its numbers. */}
             {standing && <span className={`slot-note is-${standing.kind}`}>
               {standing.short}
               {candidate.tieCount > 1
@@ -2303,17 +2280,15 @@ function CompoundRow({ candidate, cut, open, setOpen }: {
         </div>
       </td>
       <td className="numeric mono-cell">{candidate.score.toFixed(2)}</td>
-      {/* No "vs lookup" flag: it fired on a quarter of the rows, in a second
-          accent colour, to say something the controls above already offer as
-          a filter with its own count. It is still in the panel sentence. */}
+      {/* No "vs lookup" flag: it fires on a quarter of the rows, to say what
+          the controls above already offer as a filter with its own count. */}
       <td className="numeric">
         <span className="neighbour">{candidate.nearest.similarity.toFixed(2)}</span>
       </td>
       <td className="numeric mono-cell">{formatIC50(candidate)}</td>
-      {/* One verdict column, not two. The measured label and the model's
-          prediction agreed on most rows, so the second column repeated the
-          first and the eye had to compare them to find the few that matter.
-          The label is stated; disagreement is marked. */}
+      {/* One verdict column, not two: the measured label and the model's
+          prediction agree on most rows, so the label is stated and only
+          disagreement is marked. */}
       <td>
         <span className={`verdict ${candidate.label}`}>{candidate.label}</span>
         {!correct && <span className="missed">
@@ -2336,11 +2311,8 @@ function CompoundRow({ candidate, cut, open, setOpen }: {
             {standing.cost && <b> {standing.cost}</b>}
           </p>}
 
-          {/* Four blocks used to sit here that the collapsed row already
-              shows: the model's score and prediction, the measured label and
-              IC50, a standing paragraph repeated from the page note below the
-              table, and the full analogue list. What is left is what the row
-              cannot say — where the label comes from, and how to check it. */}
+          {/* Only what the collapsed row cannot say: where the label comes
+              from, and how to check it. */}
           <dl>
             <dt>Evidence</dt>
             <dd>
@@ -2517,10 +2489,9 @@ function MethodPage({ summary }: { summary: Summary }) {
       meant anything about it.
     </p>
 
-    {/* This is no longer a caveat in the abstract. The second-target run on
-        Background measured what happens when the same experiment is given a
-        minority class ten times larger, and the answer was that the headline
-        gap disappears — so the sentence above is the explanation for it. */}
+    {/* The second-target run on Background measures what happens when the
+        same experiment is given a minority class ten times larger: the
+        headline gap disappears, which is what the sentence above explains. */}
     <p>
       That sensitivity is not hypothetical. Repeating this project's split
       experiment on a target whose test sets hold about{" "}

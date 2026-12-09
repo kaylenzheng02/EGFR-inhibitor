@@ -43,12 +43,10 @@ export function percent(part: number, whole: number) {
 }
 
 /** A random forest's predicted class is whichever side of 0.5 its score falls
- *  on, so a predicted label can be recovered from a score alone. That matters
- *  because the general-EGFR export predates `predictedLabel` and the overview
- *  cites its confusion matrix: rather than write those six numbers into the
- *  prose, they are derived through here. analysis.test.ts checks the rule
- *  against the L858R export, which carries both, so the assumption is tested
- *  on real data and not just asserted in this comment. */
+ *  on, so a label can be recovered from a score alone. The general-EGFR export
+ *  carries no `predictedLabel`, and the overview cites its confusion matrix,
+ *  so those six numbers are derived through here. analysis.test.ts checks the
+ *  rule against the L858R export, which carries both. */
 export const ACTIVE_THRESHOLD = 0.5;
 
 export function labelFromScore(score: number): "active" | "inactive" {
@@ -154,9 +152,7 @@ export type Cut = {
 
 /** Where the twelve-slot line falls on a ranked set. enrich has already
  *  sorted by score with the ChEMBL identifier as the tie-break, which is the
- *  point: at the cut, position comes from an accession number. Derived rather
- *  than written down, so a retrain moves the line instead of leaving a false
- *  one drawn. */
+ *  point: at the cut, position comes from an accession number. */
 export function twelveSlotCut(data: Enriched[]): Cut | null {
   if (data.length < SLOTS) return null;
   const score = data[SLOTS - 1].score;
@@ -183,14 +179,11 @@ export type Standing = {
   cost: string | null;
 };
 
-/** Why one compound is or is not in the twelve. This is the question the
- *  premise asks of every row, and for the ones at the cut the honest answer
- *  is that the model did not decide it.
+/** Why one compound is or is not in the twelve. For the ones at the cut the
+ *  honest answer is that the model did not decide it.
  *
- *  One sentence by design. The reader is looking at a row of a table and
- *  wants the reason, not a paragraph about the reason — and it has to be
- *  specific, so each sentence states this compound's own score against the
- *  cut rather than describing the rule in general. */
+ *  One sentence by design, and a specific one: it states this compound's own
+ *  score against the cut rather than describing the rule in general. */
 export function standingOf(item: Enriched, cut: Cut | null): Standing | null {
   if (!cut) return null;
   const score = item.score.toFixed(2);
