@@ -2507,6 +2507,21 @@ function MethodPage({ summary }: { summary: Summary }) {
       meant anything about it.
     </p>
 
+    {/* This is no longer a caveat in the abstract. The second-target run on
+        Background measured what happens when the same experiment is given a
+        minority class ten times larger, and the answer was that the headline
+        gap disappears — so the sentence above is the explanation for it. */}
+    <p>
+      That sensitivity is not hypothetical. Repeating this project's split
+      experiment on a target whose test sets hold about{" "}
+      <N>{SECOND_TARGET.testInactive}</N> inactive compounds instead of{" "}
+      <N>{summary.inactiveTotal}</N> removed the entire{" "}
+      <N>{SPLIT_GAP.inactivePoints}</N>-point effect it found here.{" "}
+      <NavLink className="text-link" to="/background">Background</NavLink>{" "}
+      reports both runs. A measurement resting on {summary.inactiveTotal}{" "}
+      compounds is fragile in a way no amount of careful method fixes.
+    </p>
+
     <nav className="read-on" aria-label="Continue">
       <NavLink to="/data">Work with the data →</NavLink>
       <a className="download-inline"
