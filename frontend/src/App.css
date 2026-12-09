@@ -374,37 +374,10 @@
 }
 .map-lede b { color: var(--ink); font-weight: 600; }
 
-/* The only control: step between the three views. The name sits between the
-   arrows rather than under them, so the thing being changed and the thing
-   that changes it are one object. */
-.map-nav {
-  display: flex; align-items: center; gap: 0.75rem;
-  max-width: 62rem; margin: 0 0 0.6rem;
-}
-.map-nav button {
-  width: 2rem; height: 2rem; flex: none;
-  font-family: var(--mono); font-size: var(--t3); line-height: 1;
-  color: var(--muted); background: none;
-  border: 1px solid var(--rule); border-radius: var(--radius);
-}
-.map-nav button:hover {
-  color: var(--accent); border-color: var(--accent); background: var(--accent-wash);
-}
-.map-nav p {
-  margin: 0; min-width: 16rem;
-  font-family: var(--mono); font-size: var(--t1);
-}
-.map-nav p b { color: var(--ink); font-weight: 600; }
-.map-nav p span { color: var(--faint); }
-.map-nav p span::before { content: " · "; }
-.map-nav-count {
-  margin-left: auto;
-  font-family: var(--mono); font-size: var(--t1); color: var(--faint);
-}
-
 /* 820 user units inside a 62rem box, so one unit is about 1.2 screen pixels
-   and the text sizes below land near 11px. No cursor affordance and no
-   pointer handlers: this is a figure, not a control. */
+   and the text sizes below land near 11px. The three view arrows that used to
+   sit above the frame went with the third dimension: a flat scatter has one
+   view, which is the point of it. */
 /* The frame the popup is positioned against. Percentages of it map straight
    onto the viewBox, so nothing has to be measured at runtime. */
 .map-frame { position: relative; max-width: 62rem; }
@@ -457,40 +430,48 @@
 /* The field the compounds form out of, standing in for the frontispiece. */
 .map-field circle { fill: var(--accent); opacity: 0.3; }
 
-/* The t-SNE plane: present so the height has something to be measured from,
-   faint so it never competes with the one real axis. */
-.map-floor line { stroke: var(--rule); stroke-width: 0.5; }
+/* Rules at the score ticks, faint enough to read under the dots. */
+.map-grid line { stroke: var(--rule); stroke-width: 0.5; }
 
+/* The distance bands analyze_distance.py cuts on, so this figure and Figure 3
+   divide the data the same way. Dotted, because a band edge is a choice about
+   where to cut and not a measured surface. */
+.map-bands line {
+  stroke: var(--rule); stroke-width: 0.75; stroke-dasharray: 1 4;
+}
+.map-bands text {
+  font-family: var(--mono); font-size: 8.5px; fill: var(--faint);
+}
+
+/* Both axes get the same treatment, because both carry a measurement. */
 .map-axis line { stroke: var(--rule-firm); stroke-width: 1; }
-.map-axis .tick { stroke: var(--rule-firm); }
-.map-axis text {
+.map-axis .tick-label {
   font-family: var(--mono); font-size: 9px; fill: var(--faint);
 }
 .map-axis .axis-title {
-  font-size: 9.5px; font-weight: 600; fill: var(--ink);
+  font-family: var(--mono); font-size: 9.5px; font-weight: 600; fill: var(--ink);
   text-transform: uppercase; letter-spacing: 0.06em;
 }
 
+/* Compounds sharing a score, joined. The line states equality on the vertical
+   axis and encodes nothing else, so it is the lightest mark in the figure —
+   except at the cut, where the tie is the finding. */
+.map-ties line { stroke: var(--ink); stroke-width: 0.75; opacity: 0.2; }
+.map-ties line.is-cut { stroke: var(--accent); stroke-width: 1; opacity: 0.45; }
+
 /* The twelve-slot line. Dashed, because it is a decision boundary and not a
-   measured surface, and barely filled so the shelf it cuts through stays
-   readable straight through it. */
-.map-cut polygon {
-  fill: var(--accent); fill-opacity: 0.09;
+   measured surface, and the compounds tied on it sit exactly on it. */
+.map-cut line {
   stroke: var(--accent); stroke-width: 1; stroke-dasharray: 5 3;
 }
-.map-drop { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 3; }
 .map-cut text {
   font-family: var(--mono); font-size: 9.5px; font-weight: 600;
   fill: var(--accent); letter-spacing: 0.04em;
 }
 
-.map-edges .edge { stroke: var(--accent); }
-.map-edges .edge.is-dim { stroke: var(--ink); }
-
-/* Footprints on the plane. Faint enough to be read as shadow rather than as
-   a second population of compounds. */
-.map-feet circle { fill: var(--ink); opacity: 0.22; }
-.map-feet circle.is-dim { opacity: 0.06; }
+/* Droplines from the compound being read to both scales, so its two values
+   can be found rather than estimated. */
+.map-drop line { stroke: var(--accent); stroke-width: 1; stroke-dasharray: 2 3; }
 
 /* A hairline of paper around every dot, so two overlapping compounds read as
    two compounds rather than as one blob. At 66 dots in an 820-unit frame the
@@ -542,7 +523,6 @@
 .map-key .dot { fill: var(--ink); }
 .map-key .dot.is-hollow { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
 .map-key .ring { fill: none; stroke: var(--accent); stroke-width: 1.5; }
-.map-key .edge { stroke: var(--accent); opacity: 0.5; }
 
 .map-figure figcaption {
   max-width: 54rem; margin: 0.6rem 0 0;

@@ -903,103 +903,69 @@ function ChemblLinks({ kind, ids }: { kind: "compound" | "assay" | "document"; i
 }
 
 /* === Compound map =========================================================
-   The 66 held-out compounds as a three-dimensional plot that forms itself and
-   then holds still. It is a figure, not an instrument: there is no dragging,
-   no zoom and no hover. The arrows step between three fixed views, and the
-   register below is where a reader does anything with the data.
+   The 66 held-out compounds as a plain two-dimensional scatter that forms
+   itself and then holds still. It is a figure, not an instrument: hovering a
+   compound reads it and clicking one opens its row in the register below,
+   which is where a reader does anything with the data.
 
-   WHAT EACH DIRECTION MEANS, which is the whole reason the view is
-   defensible:
+   It used to be a three-dimensional plot over a t-SNE floor, and the reason
+   it is not any more is the project's own honesty rule. Two of those three
+   dimensions carried no measurement, and the one that did — the score — was
+   the hardest to read, because perspective projects equal heights to unequal
+   screen positions. The perspective had to be weakened to half a realistic
+   value to stop tie groups spreading across 25 pixels. A figure fighting its
+   own projection to show its only measurement is the wrong figure.
 
-   - HEIGHT is the model's activity score. A measurement, with a labelled,
-     zero-based axis and ticks. The side view is the point of the whole
-     thing: compounds sharing a score sit at exactly one height, so the ties
-     stop being a number in a caption and become a visible shelf.
-   - The FLOOR is the seeded t-SNE in the export: pairwise Tanimoto distance
-     between Morgan fingerprints, flattened to two dimensions. Layout only.
-     It keeps which compounds are near each other and destroys everything
-     else, so it carries no axis and no ticks, because there is no quantity
-     along it to tick.
-   - EDGES are nearest-neighbour Tanimoto similarity, which is measured.
-     Line weight is that number.
-   - The PLANE is the twelve-slot line, at the height where the cut actually
-     falls.
+   BOTH AXES ARE MEASUREMENTS now, which is the whole point:
 
-   Labelling the score axis and deliberately not labelling the floor is the
-   honest arrangement: a reader can see which directions are claims.
+   - ACROSS is Tanimoto similarity between Morgan fingerprints, from this
+     compound to the closest one the model trained on. The full 0 to 1 range
+     is drawn even though nothing falls below 0.29, because the empty left
+     third is itself a finding: the scaffold-grouped split separated
+     scaffolds and did not separate chemistry.
+   - UP is the model's activity score, zero-based.
+   - The faint vertical rules are the band edges analyze_distance.py uses, so
+     this figure and Figure 3 on Findings cut the data the same way.
+   - The dashed horizontal line is the twelve-slot cut, at the score where it
+     actually falls. Compounds tied on it sit exactly on the line.
 
-   It forms the way the frontispiece does. A halftone dot field fills the
-   frame, the compounds rise out of it to their scores in a sweep across the
-   plane, the field fades, and the links and the cut draw in once everything
-   has landed. */
+   What it no longer draws: the t-SNE layout, and the nearest-neighbour links.
+   The links are redundant here — the across axis already states each
+   compound's nearest-neighbour similarity as a number, which is what the line
+   weight was encoding.
+
+   Ties read as horizontal rows, joined by a hairline so that "these are the
+   same score" is visible rather than inferred. The connector is not a second
+   encoding: it joins points that are equal on the vertical axis. */
 
 const MAP = {
-  width: 820, height: 500,
-  scale: 258, cx: 410, cy: 258,
-  floor: -0.5, // model-space height of the t-SNE plane
+  width: 820, height: 440,
+  left: 54, right: 20, top: 24, bottom: 58,
+};
+const PLOT = {
+  w: MAP.width - MAP.left - MAP.right,
+  h: MAP.height - MAP.top - MAP.bottom,
 };
 
-/* Stagger, rise, then links. The sweep is keyed to a compound's floor
-   position, so the formation reads as a wave crossing the plane. */
-const FORM = { sweep: 420, rise: 900, links: 520 };
-const FORM_TOTAL = FORM.sweep + FORM.rise + FORM.links;
-
-type Angles = { yaw: number; pitch: number };
-
-/* The only three states the camera has. Each carries the reason to look from
-   there, because an arrow with no label is a dare. */
-const VIEWS: (Angles & { name: string; note: string })[] = [
-  { name: "Three-quarter", note: "both at once", yaw: -0.62, pitch: 0.42 },
-  { name: "Side on", note: "the ties line up", yaw: -0.1, pitch: 0.035 },
-  { name: "Top down", note: "layout only", yaw: 0, pitch: 1.5 },
-];
-
-const GLIDE = 850;
+/* Sweep then rise: dots arrive left to right, each growing from the baseline
+   to its score, so the figure forms the way the frontispiece does and then
+   stops. Nothing moves after FORM_TOTAL. */
+const FORM = { sweep: 460, rise: 620 };
+const FORM_TOTAL = FORM.sweep + FORM.rise;
 
 const clamp = (value: number, low: number, high: number) =>
   Math.min(high, Math.max(low, value));
 const easeOut = (value: number) => 1 - (1 - value) ** 3;
-const easeInOut = (value: number) =>
-  value < 0.5 ? 4 * value ** 3 : 1 - (-2 * value + 2) ** 3 / 2;
 
-/** Yaw about the vertical axis, then pitch towards the viewer, then a weak
- *  perspective divide. `toward` is positive for points nearer the camera.
- *
- *  The perspective is deliberately slight. Perspective projects equal heights
- *  to unequal screen positions, which is exactly the error the side view
- *  exists to avoid: at a realistic 0.24 the worst tie group spread 25 screen
- *  pixels and stopped looking like one shelf. At 0.12 it is under 5. The depth
- *  cue moved into `size` instead, which is honest because every compound is
- *  drawn the same size — the radius encodes nothing, so letting it grow
- *  towards the viewer costs no accuracy. */
-function project(px: number, py: number, pz: number, angles: Angles) {
-  const cosYaw = Math.cos(angles.yaw), sinYaw = Math.sin(angles.yaw);
-  const rx = px * cosYaw - pz * sinYaw;
-  const rz = px * sinYaw + pz * cosYaw;
-  const cosPitch = Math.cos(angles.pitch), sinPitch = Math.sin(angles.pitch);
-  const ry = py * cosPitch - rz * sinPitch;
-  const toward = py * sinPitch + rz * cosPitch;
-  const scale = MAP.scale / (1 - toward * 0.12);
-  return {
-    x: MAP.cx + rx * scale,
-    y: MAP.cy - ry * scale,
-    toward,
-    size: 1 + toward * 0.34,
-  };
-}
-
-const SCORE_TICKS = [0, 0.25, 0.5, 0.75, 1];
-const FLOOR_DIVISIONS = 6;
-const FLOOR_RING: [number, number][] = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]];
+const TICKS = [0, 0.25, 0.5, 0.75, 1];
+/** The band edges in BANDS, which come from analyze_distance.py. */
+const BAND_EDGES = [0.55, 0.7];
 
 function CompoundMap({ data, shown, picked, onPick }: {
   data: Enriched[]; shown: Set<string>; picked: string; onPick: (id: string) => void;
 }) {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [elapsed, setElapsed] = useState(reduceMotion ? FORM_TOTAL : 0);
-  const [shot, setShot] = useState(0);
-  const [glide, setGlide] = useState<{ from: Angles; start: number } | null>(null);
-  const [glideAt, setGlideAt] = useState(0);
   const [hoverId, setHoverId] = useState("");
 
   useEffect(() => {
@@ -1015,26 +981,9 @@ function CompoundMap({ data, shown, picked, onPick }: {
     return () => cancelAnimationFrame(raf);
   }, [reduceMotion]);
 
-  // Turning between two views, rather than cutting, so it stays legible which
-  // way the plot went round.
-  useEffect(() => {
-    if (!glide) return;
-    let raf = 0;
-    const run = (now: number) => {
-      const time = now - glide.start;
-      if (time >= GLIDE) { setGlide(null); return; }
-      setGlideAt(time);
-      raf = requestAnimationFrame(run);
-    };
-    raf = requestAnimationFrame(run);
-    return () => cancelAnimationFrame(raf);
-  }, [glide]);
-
-  /* The field the compounds come out of. Two interfering sine systems stand
-     in for the frontispiece's reaction-diffusion field: the same banded
-     blotches of a halftone, without running a simulation for two seconds of
-     decoration. Memoised as an element so React skips the whole subtree on
-     every animation frame instead of reconciling 1,300 unchanged circles. */
+  /* The field the compounds form out of, standing in for the frontispiece.
+     Memoised as an element so React skips the whole subtree on every frame
+     instead of reconciling a thousand unchanged circles. */
   const halftone = useMemo(() => {
     const dots: { key: string; x: number; y: number; r: number }[] = [];
     const step = 18;
@@ -1051,55 +1000,27 @@ function CompoundMap({ data, shown, picked, onPick }: {
     </g>;
   }, []);
 
-  /* Each pair appears once even though both ends usually list the other.
-     `neighbors` holds export positions, which is why enrich carries
-     exportIndex — resolving through rank would wire the graph to the wrong
-     compounds and still draw something plausible. */
-  const edges = useMemo(() => {
-    const byExportIndex = new Map(data.map(node => [node.exportIndex, node]));
-    const seen = new Set<string>();
-    const list: { key: string; a: Enriched; b: Enriched; similarity: number }[] = [];
-    for (const node of data) {
-      node.neighbors.forEach((target, position) => {
-        const other = byExportIndex.get(target);
-        if (!other || other.id === node.id) return;
-        const key = [node.id, other.id].sort().join(" ");
-        if (seen.has(key)) return;
-        seen.add(key);
-        list.push({
-          key, a: node, b: other,
-          similarity: node.neighborSimilarities[position],
-        });
-      });
-    }
-    return list;
-  }, [data]);
-
   const counts = useMemo(() => ({
     active: data.filter(node => node.label === "active").length,
     inactive: data.filter(node => node.label === "inactive").length,
     wrong: data.filter(node => node.predictedLabel !== node.label).length,
   }), [data]);
 
-  // Shared with the register, so the plane and every row's explanation agree.
+  // Shared with the register, so the line and every row's explanation agree.
   const cut = useMemo(() => twelveSlotCut(data), [data]);
 
-  const target = VIEWS[shot];
-  const mix = glide && !reduceMotion
-    ? easeInOut(clamp(glideAt / GLIDE, 0, 1))
-    : 1;
-  const angles: Angles = glide
-    ? {
-        yaw: glide.from.yaw + (target.yaw - glide.from.yaw) * mix,
-        pitch: glide.from.pitch + (target.pitch - glide.from.pitch) * mix,
-      }
-    : target;
-
-  const turn = (delta: number) => {
-    setGlide({ from: angles, start: performance.now() });
-    setGlideAt(0);
-    setShot(current => (current + delta + VIEWS.length) % VIEWS.length);
-  };
+  /* Compounds sharing a score, so each tie can be drawn as the row it is.
+     Keyed on the same two-decimal string enrich counts ties by. */
+  const tieRows = useMemo(() => {
+    const byScore = new Map<string, Enriched[]>();
+    for (const node of data) {
+      const key = node.score.toFixed(2);
+      byScore.set(key, [...(byScore.get(key) ?? []), node]);
+    }
+    return [...byScore.entries()]
+      .filter(([, group]) => group.length > 1)
+      .map(([key, group]) => ({ key, group }));
+  }, [data]);
 
   /* "What is this dot" is the question the picture creates and cannot answer,
      so pointing at one reads it and clicking one opens its row in the
@@ -1109,45 +1030,22 @@ function CompoundMap({ data, shown, picked, onPick }: {
   const hovered = data.find(node => node.id === activeId) ?? null;
   const standing = hovered ? standingOf(hovered, cut) : null;
 
-  const fieldOpacity = 1 - clamp((elapsed - 260) / 560, 0, 1);
-  const lateOpacity = clamp((elapsed - FORM.sweep - FORM.rise) / FORM.links, 0, 1);
+  const fieldOpacity = 1 - clamp((elapsed - 220) / 520, 0, 1);
+  const lateOpacity = clamp((elapsed - FORM.sweep) / FORM.rise, 0, 1);
 
-  /* Model space: the floor is x,z in -0.5..0.5 from the t-SNE, height is the
-     score lifted so 0 sits on the floor. During the formation the height is
-     scaled by this compound's own progress, so it grows out of the plane. */
-  const heightOf = (node: Enriched) => {
-    const delay = node.x * FORM.sweep;
+  const atX = (similarity: number) => MAP.left + similarity * PLOT.w;
+  const atY = (score: number) => MAP.top + (1 - score) * PLOT.h;
+
+  /* During the formation a dot grows from the baseline to its score, keyed to
+     its own position across, so the figure fills left to right. */
+  const riseOf = (node: Enriched) => {
+    const delay = node.nearest.similarity * FORM.sweep;
     const grown = easeOut(clamp((elapsed - delay) / FORM.rise, 0, 1));
-    return MAP.floor + node.score * grown;
+    return atY(node.score * grown);
   };
 
-  // Painter's algorithm: far first, so near compounds sit on top of the ones
-  // behind them and the cloud reads as having depth.
-  const painted = data
-    .map(node => ({
-      node,
-      point: project(node.x - 0.5, heightOf(node), node.y - 0.5, angles),
-      foot: project(node.x - 0.5, MAP.floor, node.y - 0.5, angles),
-    }))
-    .sort((a, b) => a.point.toward - b.point.toward);
-
-  /* The score axis is pinned to whichever floor corner is currently furthest
-     left on screen, so turning never buries the one labelled axis inside the
-     cloud. */
-  const axisCorner = FLOOR_RING
-    .map(([px, pz]) => ({ px, pz, at: project(px, MAP.floor, pz, angles) }))
-    .reduce((best, item) => (item.at.x < best.at.x ? item : best));
-  const axisTop = project(axisCorner.px, MAP.floor + 1, axisCorner.pz, angles);
-
-  const popAt = hovered
-    ? project(hovered.x - 0.5, heightOf(hovered), hovered.y - 0.5, angles)
-    : null;
-
-  const cutRing = cut
-    ? FLOOR_RING.map(([px, pz]) => project(px, MAP.floor + cut.score, pz, angles))
-    : [];
-  const cutLabel = cutRing.length
-    ? cutRing.reduce((best, point) => (point.x < best.x ? point : best))
+  const hoveredAt = hovered
+    ? { x: atX(hovered.nearest.similarity), y: riseOf(hovered) }
     : null;
 
   return <figure className="map-figure">
@@ -1155,117 +1053,109 @@ function CompoundMap({ data, shown, picked, onPick }: {
         reads only this still reads the picture correctly. */}
     <p className="map-lede">
       Every dot is a compound the lab has measured and the model never saw.{" "}
-      <b>Higher means a higher model score.</b> The dashed plane is the{" "}
-      {SLOTS} slots the lab actually has. Point at a compound to read it, or{" "}
+      <b>Up is the model's score. Across is how much it resembles something
+      the model trained on.</b> The dashed line is the {SLOTS} slots the lab
+      actually has. Point at a compound to read it, or{" "}
       <b>click it to open its row below</b>.
     </p>
 
-    <div className="map-nav">
-      <button onClick={() => turn(-1)} aria-label="Previous view">‹</button>
-      <p aria-live="polite">
-        <b>{target.name}</b>
-        <span>{target.note}</span>
-      </p>
-      <button onClick={() => turn(1)} aria-label="Next view">›</button>
-      <span className="map-nav-count">{shot + 1} / {VIEWS.length}</span>
-    </div>
-
     <div className="map-frame">
     <svg className="map" viewBox={`0 0 ${MAP.width} ${MAP.height}`} role="img"
-      aria-label={`Three-dimensional plot of ${data.length} held-out compounds, seen ${target.name.toLowerCase()}. Height is the model's activity score; the floor is a t-SNE layout; ${edges.length} links are nearest-neighbour Tanimoto similarities. The register below holds the same data as a table.`}>
+      aria-label={`Scatter plot of ${data.length} held-out compounds. Across is Tanimoto similarity to the nearest training compound, up is the model's activity score. A dashed line marks where the ${SLOTS} testing slots run out${cut ? `, at score ${cut.key}, with ${cut.above} compounds above it and ${cut.tied} tied on it` : ""}. The register below holds the same data as a table.`}>
 
       {fieldOpacity > 0.001 && <g style={{ opacity: fieldOpacity }}>{halftone}</g>}
 
-      {/* The t-SNE plane. Deliberately unlabelled and unticked: there is no
-          quantity along it to tick. */}
-      <g className="map-floor">
-        {Array.from({ length: FLOOR_DIVISIONS + 1 }, (_, index) => {
-          const at = -0.5 + index / FLOOR_DIVISIONS;
-          const alongX = [
-            project(at, MAP.floor, -0.5, angles), project(at, MAP.floor, 0.5, angles),
-          ];
-          const alongZ = [
-            project(-0.5, MAP.floor, at, angles), project(0.5, MAP.floor, at, angles),
-          ];
-          return <g key={index}>
-            <line x1={alongX[0].x} y1={alongX[0].y} x2={alongX[1].x} y2={alongX[1].y} />
-            <line x1={alongZ[0].x} y1={alongZ[0].y} x2={alongZ[1].x} y2={alongZ[1].y} />
-          </g>;
-        })}
+      {/* Horizontal rules at the score ticks. */}
+      <g className="map-grid">
+        {TICKS.map(tick => <line key={tick}
+          x1={MAP.left} y1={atY(tick)} x2={MAP.left + PLOT.w} y2={atY(tick)} />)}
       </g>
 
-      {/* The one labelled axis. */}
+      {/* The band edges, so this figure and Figure 3 cut the data alike. The
+          labels sit just above the axis: no compound scores below 0.28, so
+          the bottom strip is the one place in the plot nothing occupies. */}
+      <g className="map-bands" style={{ opacity: lateOpacity }}>
+        {BAND_EDGES.map(edge => <g key={edge}>
+          <line x1={atX(edge)} y1={MAP.top} x2={atX(edge)} y2={atY(0)} />
+          <text x={atX(edge) + 4} y={atY(0) - 6}>band {edge.toFixed(2)}</text>
+        </g>)}
+      </g>
+
+      {/* Both axes, both labelled, both zero-based. */}
       <g className="map-axis">
-        <line x1={axisCorner.at.x} y1={axisCorner.at.y} x2={axisTop.x} y2={axisTop.y} />
-        {SCORE_TICKS.map(tick => {
-          const at = project(axisCorner.px, MAP.floor + tick, axisCorner.pz, angles);
-          return <g key={tick}>
-            <line className="tick" x1={at.x - 5} y1={at.y} x2={at.x} y2={at.y} />
-            <text x={at.x - 9} y={at.y + 3} textAnchor="end">{tick.toFixed(2)}</text>
-          </g>;
-        })}
-        <text className="axis-title" x={axisTop.x - 9} y={axisTop.y - 10} textAnchor="end">
+        <line x1={MAP.left} y1={MAP.top} x2={MAP.left} y2={atY(0)} />
+        <line x1={MAP.left} y1={atY(0)} x2={MAP.left + PLOT.w} y2={atY(0)} />
+        {TICKS.map(tick => <text key={`y${tick}`} className="tick-label"
+          x={MAP.left - 8} y={atY(tick) + 3} textAnchor="end">
+          {tick.toFixed(2)}
+        </text>)}
+        {TICKS.map(tick => <text key={`x${tick}`} className="tick-label"
+          x={atX(tick)} y={atY(0) + 16} textAnchor="middle">
+          {tick.toFixed(2)}
+        </text>)}
+        <text className="axis-title" x={MAP.left} y={MAP.top - 10}>
           model score ↑
+        </text>
+        <text className="axis-title" x={MAP.left + PLOT.w} y={atY(0) + 34}
+          textAnchor="end">
+          similarity to nearest training compound →
         </text>
       </g>
 
-      {/* The twelve-slot line, at the height where it actually falls. */}
-      {cut && cutLabel && <g className="map-cut" style={{ opacity: lateOpacity }}>
-        <polygon points={cutRing.map(point => `${point.x},${point.y}`).join(" ")} />
-        <text x={cutLabel.x + 7} y={cutLabel.y - 7}>
-          the {SLOTS} slots · score {cut.key}
+      {/* Each tie as the row it is: a hairline joining points that are equal
+          on the vertical axis. Not a second encoding — it states equality,
+          which is the one thing the eye has to be helped to see here. */}
+      <g className="map-ties" style={{ opacity: lateOpacity }}>
+        {tieRows.map(({ key, group }) => {
+          const xs = group.map(node => atX(node.nearest.similarity));
+          const y = atY(group[0].score);
+          const atCut = cut && group[0].score === cut.score;
+          return <line key={key} className={atCut ? "is-cut" : ""}
+            x1={Math.min(...xs)} y1={y} x2={Math.max(...xs)} y2={y} />;
+        })}
+      </g>
+
+      {/* The twelve-slot line, at the score where it actually falls. */}
+      {cut && <g className="map-cut" style={{ opacity: lateOpacity }}>
+        <line x1={MAP.left} y1={atY(cut.score)}
+          x2={MAP.left + PLOT.w} y2={atY(cut.score)} />
+        {/* Left end, not right: the cut falls high on the score axis, and at
+            the right end the label would sit among the top-scoring dots.
+            Nothing is less than 0.29 similar to training, so the left margin
+            of the plot is empty at every height. */}
+        <text x={MAP.left + 6} y={atY(cut.score) - 8}>
+          the {SLOTS} slots run out at {cut.key}
         </text>
       </g>}
 
-      {/* A footprint on the plane under every compound. Without it a dot in
-          mid-air is ambiguous: height and floor position trade off against
-          each other as the view turns, and the eye cannot separate them. */}
-      <g className="map-feet" style={{ opacity: lateOpacity }}>
-        {painted.map(({ node, foot, point }) =>
-          <circle key={node.id} cx={foot.x} cy={foot.y} r={1.6 * point.size}
-            className={shown.has(node.id) ? "" : "is-dim"} />)}
-      </g>
-
-      <g className="map-edges" style={{ opacity: lateOpacity }}>
-        {edges.map(edge => {
-          const from = project(edge.a.x - 0.5, heightOf(edge.a), edge.a.y - 0.5, angles);
-          const to = project(edge.b.x - 0.5, heightOf(edge.b), edge.b.y - 0.5, angles);
-          const lit = shown.has(edge.a.id) && shown.has(edge.b.id);
-          return <line key={edge.key} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
-            className={lit ? "edge" : "edge is-dim"}
-            strokeWidth={0.4 + edge.similarity * 1.5}
-            style={{ opacity: lit ? 0.12 + edge.similarity * 0.4 : 0.05 }} />;
-        })}
-      </g>
-
-      {hovered && <line className="map-drop"
-        x1={project(hovered.x - 0.5, heightOf(hovered), hovered.y - 0.5, angles).x}
-        y1={project(hovered.x - 0.5, heightOf(hovered), hovered.y - 0.5, angles).y}
-        x2={project(hovered.x - 0.5, MAP.floor, hovered.y - 0.5, angles).x}
-        y2={project(hovered.x - 0.5, MAP.floor, hovered.y - 0.5, angles).y}
-        style={{ opacity: lateOpacity }} />}
+      {/* A dropline to each axis from the compound being read, so its two
+          values can be found on the scales rather than estimated. */}
+      {hovered && hoveredAt && <g className="map-drop">
+        <line x1={hoveredAt.x} y1={hoveredAt.y} x2={hoveredAt.x} y2={atY(0)} />
+        <line x1={hoveredAt.x} y1={hoveredAt.y} x2={MAP.left} y2={hoveredAt.y} />
+      </g>}
 
       <g className="map-nodes">
-        {painted.map(({ node, point }) => {
+        {data.map(node => {
           const classes = ["map-node", `is-${node.label}`];
           if (node.predictedLabel !== node.label) classes.push("is-wrong");
           if (!shown.has(node.id)) classes.push("is-dim");
-          // The shelf the cut passes through, marked permanently rather than
-          // on hover: without it the reader has to be told the plane is
-          // standing on seven compounds instead of seeing it.
+          // The row the cut passes through, marked permanently rather than on
+          // hover: without it the reader has to be told the line is standing
+          // on seven compounds instead of seeing it.
           if (cut && node.score === cut.score) classes.push("is-tied");
           if (hovered && node.id !== hovered.id
             && node.score === hovered.score) classes.push("is-peer");
           if (node.id === activeId) classes.push("is-current");
           if (node.id === picked) classes.push("is-picked");
           return <g key={node.id} className={classes.join(" ")}
-            transform={`translate(${point.x} ${point.y})`}>
-            <circle className="ring" r={11 * point.size} />
-            <circle className="dot" r={6.5 * point.size} />
-            {/* The target, well clear of the dot so a small one is still
-                catchable, and a button rather than decoration because it now
-                does something: it opens the compound's row below. */}
-            <circle className="hit" r={15 * point.size}
+            transform={`translate(${atX(node.nearest.similarity)} ${riseOf(node)})`}>
+            <circle className="ring" r={11} />
+            <circle className="dot" r={6} />
+            {/* The click target, well clear of the dot so a small one is
+                still catchable, and a button rather than decoration because
+                it opens the compound's row below. */}
+            <circle className="hit" r={14}
               role="button" tabIndex={0}
               aria-label={`${node.id}, score ${node.score.toFixed(2)}, measured ${node.label}. Open its row in the register.`}
               onPointerEnter={() => setHoverId(node.id)}
@@ -1283,9 +1173,10 @@ function CompoundMap({ data, shown, picked, onPick }: {
       </g>
 
       {/* The key, drawn in the picture rather than described in the caption
-          below it, and pinned to the frame so turning never moves it. */}
-      <g className="map-key" transform={`translate(${MAP.width - 196} 26)`}>
-        <rect x={-12} y={-18} width={208} height={92} />
+          below it. Bottom left, which no compound reaches: nothing is less
+          than 0.29 similar to training and nothing scores below 0.28. */}
+      <g className="map-key" transform={`translate(${MAP.left + 14} ${atY(0) - 76})`}>
+        <rect x={-10} y={-16} width={198} height={74} />
         <g>
           <circle className="dot" r={5} />
           <text x={16} y={4}>measured active ({counts.active})</text>
@@ -1299,10 +1190,6 @@ function CompoundMap({ data, shown, picked, onPick }: {
           <circle className="dot" r={5} />
           <text x={16} y={4}>model was wrong ({counts.wrong})</text>
         </g>
-        <g transform="translate(0 64)">
-          <line className="edge" x1={-6} y1={0} x2={8} y2={0} strokeWidth={1.6} />
-          <text x={16} y={4}>similarity link</text>
-        </g>
       </g>
     </svg>
 
@@ -1311,11 +1198,11 @@ function CompoundMap({ data, shown, picked, onPick }: {
         the viewBox, which needs no measuring of the rendered element, and it
         flips side near the edges so it is never clipped. pointer-events are
         off, or it would steal the hover that opened it. */}
-    {hovered && popAt && <div className="map-pop" role="tooltip"
+    {hovered && hoveredAt && <div className="map-pop" role="tooltip"
       style={{
-        left: `${(popAt.x / MAP.width) * 100}%`,
-        top: `${(popAt.y / MAP.height) * 100}%`,
-        transform: `translate(${popAt.x > MAP.width * 0.62 ? "calc(-100% - 14px)" : "14px"}, ${popAt.y < MAP.height * 0.34 ? "12px" : "calc(-100% - 12px)"})`,
+        left: `${(hoveredAt.x / MAP.width) * 100}%`,
+        top: `${(hoveredAt.y / MAP.height) * 100}%`,
+        transform: `translate(${hoveredAt.x > MAP.width * 0.62 ? "calc(-100% - 14px)" : "14px"}, ${hoveredAt.y < MAP.height * 0.34 ? "12px" : "calc(-100% - 12px)"})`,
       }}>
       <p className="map-pop-id">{hovered.id}</p>
       <dl>
@@ -1338,7 +1225,7 @@ function CompoundMap({ data, shown, picked, onPick }: {
         </dd></div>
       </dl>
       {standing && <p className={`map-pop-stand is-${standing.kind}`}>
-        {standing.headline}
+        {standing.sentence}
       </p>}
       <p className="map-pop-hint">
         {hovered.id === picked ? "open below" : "click to open its row"}
@@ -1346,23 +1233,22 @@ function CompoundMap({ data, shown, picked, onPick }: {
     </div>}
     </div>
 
-    {/* What the lede does not say, and only what it does not say. Height,
-        the plane and the dots are all described up there in plain words, so
-        repeating them here in figure language was two captions for one
-        picture. The floor is what is left: the one direction a reader could
-        reasonably mistake for a measurement. */}
+    {/* What the lede does not say, and only what it does not say. */}
     <figcaption>
       <b>Compound map</b>
-      <strong>The floor is not a measurement</strong> — a t-SNE of Tanimoto
-      distances between Morgan fingerprints. It keeps which compounds are near
-      each other and makes everything else, cluster sizes and the gaps between
-      them, an artifact. That is why it carries no axis.{" "}
-      {cut && <>The plane sits at score {cut.key}: {cut.above} compounds clear
-      it, and {cut.tied} in accent are tied on it for {cut.slots} places. </>}
+      <strong>Both axes are measurements</strong>, which is why both carry a
+      zero-based scale. The empty left third is not a gap in the figure: no
+      held-out compound is less than 0.29 similar to a training compound, so
+      the scaffold split separated scaffolds without separating chemistry.
+      The faint rules are the distance bands Figure 3 on Findings uses.{" "}
+      {cut && <>Compounds sharing a score are joined, and the {cut.tied} on
+      the dashed line are competing for {cut.slots} places that the sort
+      settles by ChEMBL identifier. </>}
       Filters dim rather than hide.
     </figcaption>
   </figure>;
 }
+
 
 function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
   const [query, setQuery] = useState("");
