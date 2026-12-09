@@ -1269,7 +1269,12 @@ function HomePage({ summary }: { summary: Summary }) {
 
    Nothing here is derived from the export except through the overview's
    sections, which are linked rather than restated. The general-EGFR literals
-   (164, 320) are pinned by analysis.test.ts against the export on disk.
+   (164, 320, 29, 41) are pinned by analysis.test.ts against the export on
+   disk; everything read from `summary` is the narrower L858R benchmark. The
+   page runs on both, so each result says which one it came from — the
+   overview distinguishes them and this page used not to, which put a margin
+   of two compounds and a tie of 164 in one sentence as though they were
+   measurements of the same model.
    ========================================================================= */
 
 function FuturesPage({ summary }: { summary: Summary }) {
@@ -1288,10 +1293,12 @@ function FuturesPage({ summary }: { summary: Summary }) {
     <div className="notice">
       <p>
         <b>This page is speculation, and rests on three measured results.</b>{" "}
-        The model beats a constant guess by{" "}
-        <N>{summary.model - summary.majority}</N> compounds; it produces a
-        164-way tie at its highest score; and it is least reliable about the
-        chemistry least like what it was trained on.{" "}
+        On the broader EGFR benchmark the model gives <N>164</N> of{" "}
+        <N>320</N> held-out compounds the same highest score. On the narrower
+        L858R benchmark it beats a constant guess by{" "}
+        <N>{summary.model - summary.majority}</N> of {summary.total}{" "}
+        compounds. On both it is least reliable about the chemistry least like
+        what it was trained on.{" "}
         <NavLink className="text-link" to="/">The overview</NavLink> derives all
         three, and <NavLink className="text-link" to="/findings">Findings</NavLink>{" "}
         gives each its uncertainty. Everything below extends past them.
@@ -1354,9 +1361,11 @@ function FuturesPage({ summary }: { summary: Summary }) {
 
     <p>
       <b>Will AI-driven discovery make healthcare more accessible?</b> Partly,
-      and not automatically. The measured upside is real: 29 inactives
-      identified is 29 slots a lab does not waste, and cheaper triage lowers the
-      cost of asking a question, which helps small labs more than large ones.
+      and not automatically. The measured upside is real: on the broader
+      benchmark the model identifies <N>29</N> of <N>41</N> inactive
+      compounds, and 29 inactives flagged is 29 slots a lab does not waste.
+      Cheaper triage also lowers the cost of asking a question, which helps
+      small labs more than large ones.
       But the same measurements point the other way — a tool most reliable where
       the record is densest, deployed to decide what gets funded, concentrates
       attention rather than spreading it. Access is not a property of the model.
@@ -1377,9 +1386,10 @@ function FuturesPage({ summary }: { summary: Summary }) {
 
     <SectionMark ordinal="→" title="Back to the evidence" />
     <p>
-      None of this is a reason not to build the tool. The overview's section 03
-      lists what one has to do before it is trusted with twelve slots, and all
-      five are things this page's failure modes ask for: print the baseline,
+      None of this is a reason not to build the tool.{" "}
+      <NavLink className="text-link" to="/">The overview</NavLink> lists, in
+      its third section, what one has to do before it is trusted with twelve
+      slots, and all five are things this page's failure modes ask for: print the baseline,
       show the ties, report the distance, keep the ground truth traceable, and
       keep what was measured apart from what was estimated.
     </p>
