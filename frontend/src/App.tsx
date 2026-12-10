@@ -464,24 +464,21 @@ function Shell() {
 
           On a phone five links wrap to two rows above every page, so they
           become one menu. A select rather than a disclosure of our own: it
-          opens as the phone's own picker, it is one control instead of a
-          button and a panel, and its optgroups carry the same division the
-          rule carries here, in the words the overview uses for it. */}
+          opens as the phone's own picker, and it is one control instead of a
+          button and a panel. The menu is a flat list: the grouping is an
+          argument the overview makes in sentences, and a page picker is not
+          where it needs restating. */}
       {narrow
         ? <nav aria-label="Main navigation">
             <select className="nav-select" value={here}
               aria-label="Go to page"
               onChange={event => navigate(event.target.value)}>
               <option value="/">Overview</option>
-              <optgroup label="Not measured here">
-                <option value="/background">Background</option>
-                <option value="/futures">Future worlds</option>
-              </optgroup>
-              <optgroup label="The study itself">
-                <option value="/findings">Findings</option>
-                <option value="/method">Method</option>
-                <option value="/data">Data</option>
-              </optgroup>
+              <option value="/background">Background</option>
+              <option value="/futures">Future worlds</option>
+              <option value="/findings">Findings</option>
+              <option value="/method">Method</option>
+              <option value="/data">Data</option>
             </select>
           </nav>
         : <nav aria-label="Main navigation">
