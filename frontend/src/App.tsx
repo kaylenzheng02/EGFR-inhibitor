@@ -1845,6 +1845,15 @@ const SORT_LABELS: Record<SortKey, string> = {
   ic50: "IC50", measured: "Measured",
 };
 
+/* The column heads are the sort control, and they are display:none below
+   860px, so a phone had no way to sort at all. These are the same keys said
+   in full, for the select that stands in for the heads there. */
+const SORT_MENU: Record<SortKey, string> = {
+  rank: "Rank", id: "Compound", score: "Model score",
+  nearest: "Similar to training", ic50: "Measured IC50", measured: "Measured label",
+};
+const SORT_KEYS = Object.keys(SORT_MENU) as SortKey[];
+
 /** The file's text is built in analysis.ts; this is only the download. */
 function exportCsv(rows: Enriched[]) {
   const blob = new Blob([buildCsv(rows)], { type: "text/csv;charset=utf-8" });
@@ -2405,6 +2414,18 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
         Filters{activeFilters ? ` · ${activeFilters} on` : ""}{" "}
         {filtersShown ? "▴" : "▾"}
       </button>
+      <label className="sort-control">
+        <span>Sort by</span>
+        <select value={sort.key}
+          onChange={event => setSort({ key: event.target.value as SortKey, dir: 1 })}>
+          {SORT_KEYS.map(key => <option key={key} value={key}>{SORT_MENU[key]}</option>)}
+        </select>
+      </label>
+      <button className="link-button"
+        aria-label={sort.dir === 1 ? "Sort descending" : "Sort ascending"}
+        onClick={() => setSort(current => ({ ...current, dir: current.dir === 1 ? -1 : 1 }))}>
+        {sort.dir === 1 ? "▲" : "▼"}
+      </button>
     </div>}
 
     <div className="controls" id="register-filters"
@@ -2569,13 +2590,22 @@ function CompoundRow({ candidate, cut, open, setOpen }: {
           </div>
         </div>
       </td>
-      <td className="numeric mono-cell">{candidate.score.toFixed(2)}</td>
+      {/* The data-labels are for the narrow layout, where the table head is
+          gone and these three would otherwise be bare numbers down the row:
+          App.css sets them before the value there and nowhere else. The
+          wording separates the model's estimate from the measurement, which
+          is the division the whole page turns on. */}
+      <td className="numeric mono-cell" data-label="Model score">
+        {candidate.score.toFixed(2)}
+      </td>
       {/* No "vs lookup" flag: it fires on a quarter of the rows, to say what
           the controls above already offer as a filter with its own count. */}
-      <td className="numeric">
+      <td className="numeric" data-label="Similar to training">
         <span className="neighbour">{candidate.nearest.similarity.toFixed(2)}</span>
       </td>
-      <td className="numeric mono-cell">{formatIC50(candidate)}</td>
+      <td className="numeric mono-cell" data-label="Measured IC50">
+        {formatIC50(candidate)}
+      </td>
       {/* One verdict column, not two: the measured label and the model's
           prediction agree on most rows, so the label is stated and only
           disagreement is marked. */}

@@ -493,11 +493,19 @@ body:has(dialog[open]) { overflow: hidden; }
    attribute needs saying again here to actually hide the block. */
 .controls[hidden] { display: none; }
 
-/* Only rendered on a phone, where it stands in for the filters and so takes
-   the rule that opens the block. */
+/* Only rendered on a phone, where it stands in for the filters and the
+   column heads, and so takes the rule that opens the block. */
 .filters-bar {
+  display: flex; align-items: center; gap: 0.75rem 1rem; flex-wrap: wrap;
   margin-top: 1.75rem; padding-top: 1.1rem;
   border-top: 1px solid var(--rule-firm);
+}
+.sort-control {
+  display: flex; align-items: center; gap: 0.5rem; margin-left: auto;
+}
+.sort-control > span {
+  font-family: var(--mono); font-size: 0.68rem;
+  text-transform: uppercase; letter-spacing: 0.07em; color: var(--faint);
 }
 
 .controls {
@@ -944,8 +952,11 @@ body:has(dialog[open]) { overflow: hidden; }
   .nav-group { gap: 0.4rem 1rem; }
   .nav-group + .nav-group { padding-left: 0; border-left: 0; }
 
-  /* The band keeps its 108px here. Shortening it would crop a composition
-     that currently fits exactly, which is the mistake this replaced. */
+  /* The band does give up height here. It already shows six of the piece's
+     thirty rows, so a shorter band crops an abstract field slightly harder
+     and loses nothing readable; on a phone the masthead, the band and the
+     running head together were most of a screen before the first sentence. */
+  .frontispiece { height: 68px; }
   .paper { padding-top: 2.5rem; }
 
   .bench-head { align-items: flex-start; }
@@ -984,9 +995,31 @@ body:has(dialog[open]) { overflow: hidden; }
   }
   .register td.numeric { text-align: left; }
 
+  /* The table head is gone at this width, so these three cells carried
+     nothing but a number apiece: 1.00, 0.72, 4 nM down the row, with no
+     way to tell the model's estimate from the laboratory's measurement.
+     The head's job moves into the cell. */
+  .register tbody.compound > tr.summary-row > td[data-label] {
+    display: flex; align-items: baseline; gap: 0.5rem;
+  }
+  .register tbody.compound > tr.summary-row > td[data-label]::before {
+    content: attr(data-label);
+    flex: none; min-width: 9.5rem;
+    font-family: var(--mono); font-size: 0.68rem;
+    text-transform: uppercase; letter-spacing: 0.07em; color: var(--faint);
+  }
+
   .detail-row > td { padding: 0 0 1rem !important; }
   .detail-panel dl { grid-template-columns: 1fr; gap: 0.1rem; }
   .detail-panel dt { margin-top: 0.5rem; }
+
+  /* A 140px structure floated inside a panel that is itself inset leaves
+     the sentence beside it about 150px to wrap in, which is three words a
+     line. It sits above the text here and keeps its drawn size. */
+  .detail-structure {
+    float: none; display: block; width: 190px; max-width: 100%;
+    margin: 0 0 0.9rem;
+  }
 
   .section-mark { flex-direction: column; gap: 0.25rem; }
   .section-mark .ordinal { padding-top: 0; }
