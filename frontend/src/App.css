@@ -263,6 +263,84 @@
 .figure { margin: 2.25rem 0; }
 .figure svg { display: block; width: 100%; height: auto; overflow: visible; }
 
+/* The plot is the control that opens it, so the whole figure is the target
+   rather than a button beside it. The hint is drawn rather than left to
+   hover, because a phone has no hover to reveal it with. */
+.figure-open {
+  display: block; position: relative; width: 100%;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit;
+  cursor: zoom-in; text-align: left;
+}
+.figure-open-hint {
+  position: absolute; right: 0; bottom: 0;
+  padding: 0.15rem 0.4rem;
+  font-family: var(--mono); font-size: var(--t1); color: var(--faint);
+  background: var(--paper);
+}
+.figure-open:hover .figure-open-hint,
+.figure-open:focus-visible .figure-open-hint { color: var(--accent); }
+.figure-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* === A figure opened full size ============================================ */
+
+/* Pinned to the viewport rather than sized at 100%, which on a modal dialog
+   resolves against a containing block the UA stylesheet also has opinions
+   about. dvh follows a phone browser's toolbar as it hides and returns; the
+   vh line before it is the fallback where dvh is not understood. */
+.plate {
+  inset: 0;
+  width: 100vw; max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0; padding: 0; border: 0; background: none; overflow: hidden;
+}
+.plate::backdrop { background: rgba(19, 29, 69, 0.55); }
+.plate-inner {
+  display: flex; flex-direction: column; gap: 0.75rem;
+  box-sizing: border-box; height: 100%;
+  padding: var(--gutter);
+  background: var(--paper);
+}
+/* The plot is laid out at no less than its drawn width, so one user unit is
+   at least one pixel and the figure is the size it was designed at. On a
+   screen narrower than that this box pans; on a wider one the plot fills it. */
+.plate-plot { flex: 1; min-height: 0; overflow: auto; }
+.plate-plot > figure { margin: 0; }
+.plate-plot svg { width: max(40rem, 100%); }
+.plate-plot .map-frame { max-width: none; width: max(52rem, 100%); }
+.plate-plot .map-frame svg { width: 100%; }
+.plate-plot .map-lede, .plate-plot figcaption { max-width: 52rem; }
+.plate-caption {
+  margin-top: 0.9rem; padding-top: 0.7rem;
+  border-top: 1px solid var(--rule);
+  font-size: var(--t2); line-height: 1.5; color: var(--muted);
+}
+.plate-close {
+  align-self: flex-end; flex: none;
+  padding: 0.5rem 0.9rem;
+  font-family: var(--mono); font-size: var(--t2);
+  color: var(--ink); background: var(--paper);
+  border: 1px solid var(--rule-firm); border-radius: var(--radius);
+  cursor: pointer;
+}
+.plate-close:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Inside the dialog the plot is at or above its drawn size, so the
+   narrow-viewport label sizes further down this file would be oversized
+   against it. These put every figure's text back to what it was drawn with;
+   the class pairs outrank the bare selectors in those media queries. */
+.plate .chart-label, .plate .chart-value { font-size: 11px; }
+.plate .chart-axis { font-size: 10px; }
+.plate .map-axis .tick-label { font-size: 9px; }
+.plate .map-axis .axis-title { font-size: 9.5px; }
+.plate .map-bands text { font-size: 8.5px; }
+.plate .map-cut text { font-size: 9.5px; }
+.plate .map-key text { font-size: 9.5px; }
+
+/* showModal() makes the page behind inert but does not stop it scrolling. */
+body:has(dialog[open]) { overflow: hidden; }
+
 .figure figcaption {
   margin-top: 1rem; padding-top: 0.7rem;
   border-top: 1px solid var(--rule);

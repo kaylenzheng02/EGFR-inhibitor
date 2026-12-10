@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   HashRouter, NavLink, Route, Routes, useLocation, useNavigate,
 } from "react-router-dom";
@@ -267,6 +267,74 @@ function BandChart({ data }: { data: Enriched[] }) {
       <text className="chart-label" x={167} y={0}>inactive compounds found</text>
     </g>
   </svg>;
+}
+
+/* === Opening a figure full size ===========================================
+   Every figure here is drawn in user units and scaled to its container, so
+   inside the reading column a 640-unit chart renders at about 0.95 of its
+   drawn size and on a phone at about half. The label sizes in App.css
+   compensate as far as type alone can.
+
+   So a figure can be opened. The enlarged copy is laid out at no less than
+   the figure's drawn width, one unit to one pixel, which is the size it was
+   designed at; on a screen wider than that it fills the screen instead, and
+   on a narrower one the plot pans. That also means the narrow-viewport label
+   sizes have to be undone inside the dialog, where they would be oversized
+   against a plot that is no longer shrunken: App.css does that.
+
+   Native <dialog> with showModal(), not an overlay of our own. Escape, the
+   focus trap, the return of focus on close, the page behind going inert and
+   the top layer all come with it, and none of them is worth writing again. */
+function useDialog(open: boolean, onClose: () => void) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+  // A click that lands on the dialog element itself landed outside the panel
+  // inside it, which is the backdrop.
+  const onBackdrop = (event: React.MouseEvent<HTMLDialogElement>) => {
+    if (event.target === ref.current) onClose();
+  };
+  return { ref, onBackdrop };
+}
+
+function Plate({ open, onClose, label, children }: {
+  open: boolean; onClose: () => void;
+  label: string; children: React.ReactNode;
+}) {
+  const { ref, onBackdrop } = useDialog(open, onClose);
+  return <dialog className="plate" ref={ref} aria-label={label}
+    onClose={onClose} onClick={onBackdrop}>
+    {/* Mounted only while open, so a figure that forms on arrival forms
+        again each time it is opened, and costs nothing while it is shut. */}
+    {open && <div className="plate-inner">
+      <div className="plate-plot">{children}</div>
+      <button className="plate-close" onClick={onClose}>Close ✕</button>
+    </div>}
+  </dialog>;
+}
+
+/** A figure that opens full size when the plot is clicked. The caption stays
+ *  on the page and is repeated inside, because it carries the reading. */
+function Figure({ label, caption, children }: {
+  label: string; caption: React.ReactNode; children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  return <figure className="figure">
+    <button className="figure-open" onClick={() => setOpen(true)}
+      aria-label={`Enlarge ${label}`}>
+      {children}
+      <span className="figure-open-hint" aria-hidden="true">Enlarge ⤢</span>
+    </button>
+    <figcaption>{caption}</figcaption>
+    <Plate open={open} onClose={() => setOpen(false)} label={label}>
+      {children}
+      <figcaption className="plate-caption">{caption}</figcaption>
+    </Plate>
+  </figure>;
 }
 
 /* === Shell ================================================================ */
@@ -1192,9 +1260,8 @@ function HomePage({ summary }: { summary: Summary }) {
       <N>2</N> actives, and those two errors cost different things.
     </p>
 
-    <figure className="figure">
-      <BaselineChart summary={summary} />
-      <figcaption>
+    <Figure label="Figure 1, the three baselines"
+      caption={<>
         <b>Figure 1</b>
         The same comparison on the narrower L858R benchmark: {summary.total}{" "}
         held-out compounds for the single mutant, each label traced back to the
@@ -1202,8 +1269,9 @@ function HomePage({ summary }: { summary: Summary }) {
         nearest-neighbour label copy {summary.lookup} times, and a constant
         guess {summary.majority} times: a margin of {margin}. The bars are
         nearly the same length, and that is the finding.
-      </figcaption>
-    </figure>
+      </>}>
+      <BaselineChart summary={summary} />
+    </Figure>
 
     <SectionMark ordinal="02" title="There is no top twelve" id="ties" />
 
@@ -1570,16 +1638,16 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
       sort tie-breaker (here the ChEMBL identifier) and not from the model.
     </p>
 
-    <figure className="figure">
-      <TieChart data={data} summary={summary} />
-      <figcaption>
+    <Figure label="Figure 2, compounds per distinct score"
+      caption={<>
         <b>Figure 2</b>
         Compounds per distinct score, ordered from the highest score on the
         left. Any “top N” drawn from this ranking inherits the tie-breaker: the
         boundary of a shortlist usually falls inside one of these bars rather
         than between them.
-      </figcaption>
-    </figure>
+      </>}>
+      <TieChart data={data} summary={summary} />
+    </Figure>
 
     <SectionMark ordinal="03" title="Errors concentrate in the minority class" />
     <p>
@@ -1635,16 +1703,16 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
       held-out compounds still have a close structural relative in training.
     </p>
 
-    <figure className="figure">
-      <BandChart data={data} />
-      <figcaption>
+    <Figure label="Figure 3, accuracy by distance band"
+      caption={<>
         <b>Figure 3</b>
         Overall accuracy and inactive compounds correctly identified, by
         distance band. Accuracy tracks band composition rather than difficulty,
         which is why the two series are shown together: the middle band looks
         worst largely because it holds proportionally more inactive compounds.
-      </figcaption>
-    </figure>
+      </>}>
+      <BandChart data={data} />
+    </Figure>
 
     <p>
       Whether the class gap widens with distance is <em>not</em> established.
@@ -2097,6 +2165,7 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "rank", dir: 1 });
   const [openId, setOpenId] = useState("");
   const [mapOpen, setMapOpen] = useState(false);
+  const [mapBig, setMapBig] = useState(false);
 
   const bandTest = (BANDS.find(item => item.key === band) ?? BANDS[0]).test;
   // One definition of the twelve-slot line for the map's plane and every
@@ -2239,6 +2308,11 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
           onClick={() => setMapOpen(open => !open)}>
           {mapOpen ? "Hide compound map" : "View compound map"}
         </button>
+        {/* Offered whether or not the map is open below, because on a narrow
+            screen the full-size copy is the one worth reading. */}
+        <button className="map-button" onClick={() => setMapBig(true)}>
+          Open the map full size ⤢
+        </button>
         <button className="export-button" disabled={filtered.length === 0}
           onClick={() => exportCsv(filtered)}>
           Export {filtered.length} rows as CSV ↓
@@ -2250,6 +2324,13 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
         opened rather than once per page load. */}
     {mapOpen && <CompoundMap data={data} shown={shownIds}
       picked={openId} onPick={pickFromMap} />}
+
+    {/* Picking a compound in the full-size map closes it: the point of
+        picking one is to read its row, and the row is on the page behind. */}
+    <Plate open={mapBig} onClose={() => setMapBig(false)} label="Compound map">
+      <CompoundMap data={data} shown={shownIds} picked={openId}
+        onPick={id => { setMapBig(false); pickFromMap(id); }} />
+    </Plate>
 
     {filtered.length === 0
       ? <p className="empty-state" role="status">
