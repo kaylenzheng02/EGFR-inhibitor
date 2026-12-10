@@ -94,7 +94,7 @@ function SectionMark({ ordinal, title, id }: { ordinal: string; title: string; i
  * them at identical size and their axes land on the same lines down the
  * page. Where a single chart needs room the others do not, it adapts inside
  * the frame rather than growing it. */
-const FIG = {
+const WIDE_FIG = {
   width: 640,
   height: 200,
   left: 40, // room for the widest y-axis tick label ("100%")
@@ -102,9 +102,46 @@ const FIG = {
   bottom: 54, // two label rows under the axis, plus a legend
   bar: 22, // standard bar thickness; a chart may go thinner, never thicker
 };
-const PLOT_W = FIG.width - FIG.left;
-const PLOT_H = FIG.height - FIG.top - FIG.bottom;
-const AXIS_Y = FIG.top + PLOT_H;
+
+/* The same figures for a phone. 640 x 200 is a 3.2:1 letterbox drawn for the
+   reading column; on a phone it becomes a strip about a sixth of the screen
+   tall, with everything in it crushed and the rest of the screen empty. The
+   answer is not fewer marks — three bars is already the fewest that make the
+   comparison — but a frame shaped like the screen it is on. 400 x 320 roughly
+   matches a phone's text column, so a unit is about a pixel and the drawn
+   type sizes are close to right without the scaling-up App.css had to do. */
+const TALL_FIG = {
+  width: 400,
+  height: 320,
+  left: 34,
+  top: 14,
+  bottom: 54,
+  bar: 34, // the vertical room is the point, so the bars take some of it
+};
+
+/** Matches the breakpoint App.css switches the figure label sizes at. */
+function useTallFigures() {
+  const query = "(max-width: 560px)";
+  const [tall, setTall] = useState(
+    () => typeof window !== "undefined" && window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const sync = () => setTall(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+  return tall;
+}
+
+/** The frame plus the three measures every chart derives from it. */
+function useFrame() {
+  const tall = useTallFigures();
+  const fig = tall ? TALL_FIG : WIDE_FIG;
+  const plotW = fig.width - fig.left;
+  const plotH = fig.height - fig.top - fig.bottom;
+  return { fig, tall, plotW, plotH, axisY: fig.top + plotH };
+}
 
 /** Figure 1. The three baselines on a common zero-based axis. The bars are
  *  near-identical on purpose: that similarity is the finding. */
@@ -114,45 +151,56 @@ function BaselineChart({ summary }: { summary: Summary }) {
     { label: "Copy nearest label", value: summary.lookup, model: false },
     { label: "Random forest", value: summary.model, model: true },
   ];
+  const { fig, tall, plotW, plotH, axisY } = useFrame();
   // Row labels sit above their bars rather than in a left gutter, so this
-  // chart's plot can run the full frame width like the other two.
-  const pitch = 44;
-  const scale = (value: number) => (value / summary.total) * PLOT_W;
-  const baseline = FIG.left + scale(summary.majority);
-  const modelEnd = FIG.left + scale(summary.model);
+  // chart's plot can run the full frame width like the other two. The pitch
+  // divides whatever vertical room the frame has, so the tall frame spaces
+  // the three rows out rather than leaving its extra height empty.
+  const pitch = plotH / rows.length;
+  const scale = (value: number) => (value / summary.total) * plotW;
+  const baseline = fig.left + scale(summary.majority);
+  const modelEnd = fig.left + scale(summary.model);
   const margin = summary.model - summary.majority;
 
-  return <svg viewBox={`0 0 ${FIG.width} ${FIG.height}`} role="img"
+  return <svg viewBox={`0 0 ${fig.width} ${fig.height}`} role="img"
     aria-label={`Correct classifications out of ${summary.total}: predicting active for every compound ${summary.majority}, copying the nearest training compound's label ${summary.lookup}, the random forest ${summary.model}.`}>
     {rows.map((row, index) => {
-      const barY = FIG.top + index * pitch + 14;
+      const barY = fig.top + index * pitch + 14;
       return <g key={row.label}>
-        <text className="chart-label" x={FIG.left} y={barY - 6}>{row.label}</text>
-        <rect className="bar-track" x={FIG.left} y={barY}
-          width={PLOT_W} height={FIG.bar} />
+        <text className="chart-label" x={fig.left} y={barY - 6}>{row.label}</text>
+        {/* Every bar here fills most of its track, so in the narrow frame a
+            value set just past the bar's end would run off the right edge.
+            There it goes on the label's own line instead, right-aligned. */}
+        {tall
+          ? <text className={row.model ? "chart-value accent" : "chart-value"}
+              x={fig.width} y={barY - 6} textAnchor="end">
+              {row.value}/{summary.total}
+            </text>
+          : <text className={row.model ? "chart-value accent" : "chart-value"}
+              x={fig.left + scale(row.value) + 8} y={barY + fig.bar / 2 + 4}>
+              {row.value}/{summary.total}
+            </text>}
+        <rect className="bar-track" x={fig.left} y={barY}
+          width={plotW} height={fig.bar} />
         <rect className={row.model ? "bar-model" : "bar-base"}
-          x={FIG.left} y={barY} width={scale(row.value)} height={FIG.bar} />
-        <text className={row.model ? "chart-value accent" : "chart-value"}
-          x={FIG.left + scale(row.value) + 8} y={barY + FIG.bar / 2 + 4}>
-          {row.value}/{summary.total}
-        </text>
+          x={fig.left} y={barY} width={scale(row.value)} height={fig.bar} />
       </g>;
     })}
 
     {/* The majority baseline carried across all three bars, so the forest's
         overhang past it is the entire visible contribution of the model. */}
-    <line className="chart-rule-firm" x1={baseline} y1={FIG.top}
-      x2={baseline} y2={AXIS_Y} strokeDasharray="2 3" />
+    <line className="chart-rule-firm" x1={baseline} y1={fig.top}
+      x2={baseline} y2={axisY} strokeDasharray="2 3" />
 
-    <line className="chart-rule-firm" x1={FIG.left} y1={AXIS_Y}
-      x2={FIG.width} y2={AXIS_Y} />
-    <text className="chart-axis" x={FIG.left} y={AXIS_Y + 14}>0</text>
-    <text className="chart-axis" x={FIG.width} y={AXIS_Y + 14}
+    <line className="chart-rule-firm" x1={fig.left} y1={axisY}
+      x2={fig.width} y2={axisY} />
+    <text className="chart-axis" x={fig.left} y={axisY + 14}>0</text>
+    <text className="chart-axis" x={fig.width} y={axisY + 14}
       textAnchor="end">{summary.total}</text>
 
-    <path className="bracket" d={`M${baseline} ${AXIS_Y + 24}
-      L${baseline} ${AXIS_Y + 30} L${modelEnd} ${AXIS_Y + 30} L${modelEnd} ${AXIS_Y + 24}`} />
-    <text className="chart-value accent" x={modelEnd + 8} y={AXIS_Y + 34}>
+    <path className="bracket" d={`M${baseline} ${axisY + 24}
+      L${baseline} ${axisY + 30} L${modelEnd} ${axisY + 30} L${modelEnd} ${axisY + 24}`} />
+    <text className="chart-value accent" x={modelEnd + 8} y={axisY + 34}>
       {margin >= 0 ? `+${margin}` : margin}
     </text>
   </svg>;
@@ -171,37 +219,44 @@ function TieChart({ data, summary }: { data: Enriched[]; summary: Summary }) {
       .sort((a, b) => b.score - a.score);
   }, [data]);
 
-  const step = PLOT_W / groups.length;
-  const barWidth = Math.max(2, Math.min(FIG.bar, step - 3));
+  const { fig, tall, plotW, plotH, axisY } = useFrame();
+  const step = plotW / groups.length;
+  const barWidth = Math.max(2, Math.min(fig.bar, step - 3));
   const peak = Math.max(...groups.map(group => group.count));
 
-  return <svg viewBox={`0 0 ${FIG.width} ${FIG.height}`} role="img"
+  return <svg viewBox={`0 0 ${fig.width} ${fig.height}`} role="img"
     aria-label={`${summary.total} compounds take ${summary.distinctScores} distinct scores. The largest group shares one score among ${summary.largestTie} compounds.`}>
     {[0, Math.ceil(peak / 2), peak].map(tick => {
-      const y = AXIS_Y - (tick / peak) * PLOT_H;
+      const y = axisY - (tick / peak) * plotH;
       return <g key={tick}>
-        <line className="chart-rule" x1={FIG.left} y1={y} x2={FIG.width} y2={y} />
-        <text className="chart-axis" x={FIG.left - 6} y={y + 3}
+        <line className="chart-rule" x1={fig.left} y1={y} x2={fig.width} y2={y} />
+        <text className="chart-axis" x={fig.left - 6} y={y + 3}
           textAnchor="end">{tick}</text>
       </g>;
     })}
     {groups.map((group, index) => {
-      const barH = (group.count / peak) * PLOT_H;
+      const barH = (group.count / peak) * plotH;
       return <rect key={group.score} className={group.count === peak ? "bar-model" : "bar-base"}
-        x={FIG.left + index * step + (step - barWidth) / 2} y={AXIS_Y - barH}
+        x={fig.left + index * step + (step - barWidth) / 2} y={axisY - barH}
         width={barWidth} height={barH} />;
     })}
-    <line className="chart-rule-firm" x1={FIG.left} y1={AXIS_Y}
-      x2={FIG.width} y2={AXIS_Y} />
-    <text className="chart-axis" x={FIG.left} y={AXIS_Y + 14}>
+    <line className="chart-rule-firm" x1={fig.left} y1={axisY}
+      x2={fig.width} y2={axisY} />
+    <text className="chart-axis" x={fig.left} y={axisY + 14}>
       score {groups[0]?.score.toFixed(2)}
     </text>
-    <text className="chart-axis" x={FIG.width} y={AXIS_Y + 14} textAnchor="end">
+    <text className="chart-axis" x={fig.width} y={axisY + 14} textAnchor="end">
       {groups[groups.length - 1]?.score.toFixed(2)}
     </text>
-    <text className="chart-label" x={FIG.left} y={AXIS_Y + 30}>
-      {summary.distinctScores} distinct scores · tallest bar = {summary.largestTie} compounds
-    </text>
+    {/* One line in the narrow frame, where the whole sentence does not fit
+        across 400 units. Both halves are in the caption either way. */}
+    {tall
+      ? <text className="chart-label" x={fig.left} y={axisY + 32}>
+          {summary.distinctScores} scores · tallest = {summary.largestTie}
+        </text>
+      : <text className="chart-label" x={fig.left} y={axisY + 30}>
+          {summary.distinctScores} distinct scores · tallest bar = {summary.largestTie} compounds
+        </text>}
   </svg>;
 }
 
@@ -219,68 +274,75 @@ function BandChart({ data }: { data: Enriched[] }) {
     };
   }), [data]);
 
-  const slot = PLOT_W / bands.length;
-  const barWidth = Math.min(FIG.bar, slot * 0.46);
+  const { fig, tall, plotW, plotH, axisY } = useFrame();
+  const slot = plotW / bands.length;
+  const barWidth = Math.min(fig.bar, slot * 0.46);
 
-  return <svg viewBox={`0 0 ${FIG.width} ${FIG.height}`} role="img"
+  return <svg viewBox={`0 0 ${fig.width} ${fig.height}`} role="img"
     aria-label={bands.map(band =>
       `Band ${band.label}: ${band.total} compounds, accuracy ${percent(band.right, band.total)}, ${band.inactiveRight} of ${band.inactiveTotal} inactive compounds found.`).join(" ")}>
     {[0, 50, 100].map(tick => {
-      const y = AXIS_Y - (tick / 100) * PLOT_H;
+      const y = axisY - (tick / 100) * plotH;
       return <g key={tick}>
-        <line className="chart-rule" x1={FIG.left} y1={y} x2={FIG.width} y2={y} />
-        <text className="chart-axis" x={FIG.left - 6} y={y + 3}
+        <line className="chart-rule" x1={fig.left} y1={y} x2={fig.width} y2={y} />
+        <text className="chart-axis" x={fig.left - 6} y={y + 3}
           textAnchor="end">{tick}%</text>
       </g>;
     })}
     {bands.map((band, index) => {
-      const centre = FIG.left + index * slot + slot / 2;
-      const accH = (band.total ? band.right / band.total : 0) * PLOT_H;
-      const recH = (band.inactiveTotal ? band.inactiveRight / band.inactiveTotal : 0) * PLOT_H;
+      const centre = fig.left + index * slot + slot / 2;
+      const accH = (band.total ? band.right / band.total : 0) * plotH;
+      const recH = (band.inactiveTotal ? band.inactiveRight / band.inactiveTotal : 0) * plotH;
       return <g key={band.label}>
-        <rect className="bar-base" x={centre - barWidth - 3} y={AXIS_Y - accH}
+        <rect className="bar-base" x={centre - barWidth - 3} y={axisY - accH}
           width={barWidth} height={accH} />
         <text className="chart-value" x={centre - barWidth / 2 - 3}
-          y={AXIS_Y - accH - 6} textAnchor="middle">
+          y={axisY - accH - 6} textAnchor="middle">
           {percent(band.right, band.total)}
         </text>
-        <rect className="bar-model" x={centre + 3} y={AXIS_Y - recH}
+        <rect className="bar-model" x={centre + 3} y={axisY - recH}
           width={barWidth} height={recH} />
         <text className="chart-value accent" x={centre + barWidth / 2 + 3}
-          y={AXIS_Y - recH - 6} textAnchor="middle">
+          y={axisY - recH - 6} textAnchor="middle">
           {band.inactiveRight}/{band.inactiveTotal}
         </text>
-        <text className="chart-label" x={centre} y={AXIS_Y + 18} textAnchor="middle">
+        <text className="chart-label" x={centre} y={axisY + 18} textAnchor="middle">
           {band.label}
         </text>
-        <text className="chart-axis" x={centre} y={AXIS_Y + 32} textAnchor="middle">
+        {/* The band sizes go in the narrow frame. They are the one thing
+            here that is also stated twice elsewhere, in this figure's
+            caption and in Table 3, so dropping them loses nothing. */}
+        {!tall && <text className="chart-axis" x={centre} y={axisY + 32}
+          textAnchor="middle">
           n = {band.total}
-        </text>
+        </text>}
       </g>;
     })}
-    <line className="chart-rule-firm" x1={FIG.left} y1={AXIS_Y}
-      x2={FIG.width} y2={AXIS_Y} />
-    <g transform={`translate(${FIG.left} ${FIG.height - 8})`}>
+    <line className="chart-rule-firm" x1={fig.left} y1={axisY}
+      x2={fig.width} y2={axisY} />
+    <g transform={`translate(${fig.left} ${fig.height - 8})`}>
       <rect className="bar-base" x={0} y={-9} width={11} height={11} />
-      <text className="chart-label" x={17} y={0}>overall accuracy</text>
-      <rect className="bar-model" x={150} y={-9} width={11} height={11} />
-      <text className="chart-label" x={167} y={0}>inactive compounds found</text>
+      <text className="chart-label" x={17} y={0}>
+        {tall ? "accuracy" : "overall accuracy"}
+      </text>
+      <rect className="bar-model" x={tall ? 110 : 150} y={-9} width={11} height={11} />
+      <text className="chart-label" x={tall ? 127 : 167} y={0}>
+        {tall ? "inactives found" : "inactive compounds found"}
+      </text>
     </g>
   </svg>;
 }
 
 /* === Opening a figure full size ===========================================
-   Every figure here is drawn in user units and scaled to its container, so
-   inside the reading column a 640-unit chart renders at about 0.95 of its
-   drawn size and on a phone at about half. The label sizes in App.css
-   compensate as far as type alone can.
+   A figure is drawn in user units and scaled to its container, so it is
+   always somewhat smaller than the reading column it sits in, and the
+   compound map at 820 units is the smallest of them.
 
-   So a figure can be opened. The enlarged copy is laid out at no less than
-   the figure's drawn width, one unit to one pixel, which is the size it was
-   designed at; on a screen wider than that it fills the screen instead, and
-   on a narrower one the plot pans. That also means the narrow-viewport label
-   sizes have to be undone inside the dialog, where they would be oversized
-   against a plot that is no longer shrunken: App.css does that.
+   So a figure can be opened, and the opened copy fits the screen: the full
+   width instead of the reading column, which is most of the width on a
+   desktop and nearly all of it on a phone turned sideways. It does not pan.
+   Every one of these figures is a comparison made across its width, and a
+   reader who can see two thirds of one at a time cannot make it.
 
    Native <dialog> with showModal(), not an overlay of our own. Escape, the
    focus trap, the return of focus on close, the page behind going inert and

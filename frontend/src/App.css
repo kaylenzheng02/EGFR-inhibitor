@@ -958,18 +958,22 @@ body:has(dialog[open]) { overflow: hidden; }
 /* Chart text is in viewBox user units, so a narrow viewport scales it down.
    At 400px a 640-unit chart renders at 0.63x, which would put 11-unit labels
    at 7 screen pixels; these sizes bring them back to roughly 11. */
+/* Chart text is in viewBox user units, so what it renders at depends on how
+   far the frame is being scaled. Two things since these were first set have
+   changed that, and both shrink the correction needed:
+   the reading column no longer collapses on a narrow screen, so the wide
+   frame is scaled to about 0.8 rather than to a third; and below 560px the
+   charts switch to the 400-unit frame in App.tsx, which is close to a phone's
+   text column, so a unit is about a pixel and the drawn sizes are nearly
+   right already. One modest step covers both cases. */
 @media (max-width: 680px) {
-  .chart-label, .chart-value { font-size: 17px; }
-  .chart-axis { font-size: 15px; }
+  .chart-label, .chart-value { font-size: 13px; }
+  .chart-axis { font-size: 12px; }
 
   /* Below this the prose tables stop fitting, so they scroll in their box
      rather than compress. 28rem is about where three columns of sentences
      stay readable. */
   .data-table { min-width: 28rem; }
-}
-@media (max-width: 460px) {
-  .chart-label, .chart-value { font-size: 22px; }
-  .chart-axis { font-size: 19px; }
 }
 
 /* The compound map needs the same compensation as the charts above and had
