@@ -44,7 +44,7 @@ def main():
     parser.add_argument("--target", choices=["general", "L858R"], default="general")
     options = parser.parse_args()
     if options.target == "L858R":
-        from train_l858r import train_l858r
+        from .train_l858r import train_l858r
         train_l858r()
         return
     fingerprints, split = load_training_data()

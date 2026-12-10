@@ -26,8 +26,8 @@ it is the reason this result is reported as a replication of the *split-rule
 effect* and not as a benchmark of anything. A second target tests whether the
 effect travels. It does not make either dataset better.
 
-Run:  python src/egfrank/second_target.py
-      python src/egfrank/second_target.py --target-chembl-id CHEMBL301 --name CDK2
+Run:  python -m src.egfrank.second_target
+      python -m src.egfrank.second_target --target-chembl-id CHEMBL301 --name CDK2
 Out:  data/raw/<target>_ic50.csv  (cached download)
       docs/research/second-target-split-comparison.json
 """
@@ -49,10 +49,9 @@ import pandas as pd
 import sklearn
 from rdkit import Chem, rdBase
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from compare_splits import DRAWS, FOREST, TEST_FRACTION, draw_many, summarise  # noqa: E402
-from fingerprints import generate_fingerprints  # noqa: E402
-from split_data import connected_split_groups, get_scaffold  # noqa: E402
+from .compare_splits import DRAWS, FOREST, TEST_FRACTION, draw_many, summarise
+from .fingerprints import generate_fingerprints
+from .split_data import connected_split_groups, get_scaffold
 
 ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = ROOT / "data/raw"

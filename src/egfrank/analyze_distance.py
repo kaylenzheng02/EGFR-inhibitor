@@ -19,8 +19,8 @@ import numpy as np
 from scipy.stats import fisher_exact
 from sklearn.metrics import accuracy_score, balanced_accuracy_score, roc_auc_score
 
-from train import load_training_data
-from split_data import validate_l858r_split
+from .train import load_training_data
+from .split_data import validate_l858r_split
 
 
 ROOT = Path(__file__).resolve().parents[2]

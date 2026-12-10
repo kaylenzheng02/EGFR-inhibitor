@@ -9,7 +9,7 @@ from rdkit import Chem
 from rdkit.Chem.Draw import rdMolDraw2D
 from sklearn.manifold import TSNE
 
-from train import load_training_data
+from .train import load_training_data
 
 
 STRUCTURE_DIR = "structures"

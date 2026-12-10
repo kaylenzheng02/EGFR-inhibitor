@@ -8,7 +8,7 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from fingerprints import generate_fingerprints
+from .fingerprints import generate_fingerprints
 
 
 ROOT = Path(__file__).resolve().parents[2]

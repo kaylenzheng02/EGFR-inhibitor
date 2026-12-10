@@ -11,8 +11,8 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import average_precision_score, balanced_accuracy_score, recall_score
 from sklearn.model_selection import StratifiedGroupKFold
 
-from train import load_training_data
-from split_data import validate_l858r_split
+from .train import load_training_data
+from .split_data import validate_l858r_split
 
 
 ROOT = Path(__file__).resolve().parents[2]

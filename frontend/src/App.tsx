@@ -2616,7 +2616,7 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
       labels here rest on a single measurement. Open a row and follow the
       source before relying on one. Scores are activity estimates, not
       calibrated probabilities. To score compounds of your own, run{" "}
-      <code>src/egfrank/predict_l858r.py --input candidates.csv</code> against
+      <code>python -m src.egfrank.predict_l858r --input candidates.csv</code> against
       the saved model; the browser does not compute fingerprints.
     </p>
   </main>;

@@ -10,7 +10,7 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 
-from train import load_training_data
+from .train import load_training_data
 
 
 MODEL_PATH = Path(__file__).resolve().parents[2] / "models" / "egfr_random_forest.joblib"
@@ -37,7 +37,7 @@ def main():
     parser.add_argument("--target", choices=["general", "L858R"], default="general")
     options = parser.parse_args()
     if options.target == "L858R":
-        from evaluate_l858r import evaluate_l858r
+        from .evaluate_l858r import evaluate_l858r
         evaluate_l858r()
         return
     fingerprints, split = load_training_data()

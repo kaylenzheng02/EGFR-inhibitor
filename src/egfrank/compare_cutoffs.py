@@ -15,12 +15,11 @@ The gap between those two is the only thing the model contributes. If it
 narrows as the line moves, the project's headline is partly an artefact of
 where the line was drawn, and that is worth knowing.
 
-Run:  python src/egfrank/compare_cutoffs.py
+Run:  python -m src.egfrank.compare_cutoffs
 Out:  docs/research/cutoff-sensitivity.json
 """
 
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -30,8 +29,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import recall_score
 from sklearn.model_selection import GroupShuffleSplit
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from train import load_training_data  # noqa: E402
+from .train import load_training_data
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "docs/research/cutoff-sensitivity.json"

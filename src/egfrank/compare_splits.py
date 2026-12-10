@@ -20,12 +20,11 @@ seeds, because a single 66-compound test set is far too small for one draw to
 mean anything. The reported figure is the mean over draws, with the standard
 deviation, and the gap between the two means is the overstatement.
 
-Run:  python src/egfrank/compare_splits.py
+Run:  python -m src.egfrank.compare_splits
 Out:  docs/research/split-comparison.json
 """
 
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -34,8 +33,7 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import balanced_accuracy_score, recall_score
 from sklearn.model_selection import GroupShuffleSplit, StratifiedShuffleSplit
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from train import load_training_data  # noqa: E402
+from .train import load_training_data
 
 ROOT = Path(__file__).resolve().parents[2]
 OUTPUT = ROOT / "docs/research/split-comparison.json"

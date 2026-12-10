@@ -202,7 +202,15 @@ Plain-text diagrams of the pipeline and the interface are in
 
 ## Run the benchmark in PowerShell
 
-Run these commands from the repository root. For a new environment:
+Run these commands from the repository root. Every script runs as a module,
+`-m src.egfrank.<name>`, not as a file path: the modules import each other
+with relative imports, which Python only resolves when the file is loaded as
+part of its package. Running one by path raises `ImportError: attempted
+relative import with no known parent package`. Running with `-m` also needs
+the repository root as the working directory, because that is what puts
+`src` on the import path.
+
+For a new environment:
 
 ```powershell
 python -m venv .venv
@@ -212,15 +220,15 @@ python -m venv .venv
 Starting with the labeled dataset at `data/processed/egfr_training.csv`, run:
 
 ```powershell
-.\.venv\Scripts\python.exe src/egfrank/fingerprints.py
-.\.venv\Scripts\python.exe src/egfrank/split_data.py
-.\.venv\Scripts\python.exe src/egfrank/train.py
-.\.venv\Scripts\python.exe src/egfrank/evaluate.py
+.\.venv\Scripts\python.exe -m src.egfrank.fingerprints
+.\.venv\Scripts\python.exe -m src.egfrank.split_data
+.\.venv\Scripts\python.exe -m src.egfrank.train
+.\.venv\Scripts\python.exe -m src.egfrank.evaluate
 ```
 
 Training saves `models/egfr_random_forest.joblib`. If the saved model, fingerprints and split are already present, run just the evaluation command to print both classification reports and confusion matrices.
 
-To rebuild the labels, run `src/egfrank/review_assays.py` with the project Python interpreter. It expects the original local CSV at `data/raw/egfr_ic50_20261113T184940536954Z/egfr_ic50.csv`. The [snapshot manifest](data/raw/egfr_ic50_20261113T184940536954Z/manifest.json) records its checksum. The [downloader](src/egfrank/fetch_data.py) creates a new dated snapshot on each run. To analyze a new snapshot, update the review script’s `SNAPSHOT` path first. A newer ChEMBL release can yield different counts and scores.
+To rebuild the labels, run `-m src.egfrank.review_assays` with the project Python interpreter. It expects the original local CSV at `data/raw/egfr_ic50_20261113T184940536954Z/egfr_ic50.csv`. The [snapshot manifest](data/raw/egfr_ic50_20261113T184940536954Z/manifest.json) records its checksum. The [downloader](src/egfrank/fetch_data.py) creates a new dated snapshot on each run. To analyze a new snapshot, update the review script’s `SNAPSHOT` path first. A newer ChEMBL release can yield different counts and scores.
 
 ## Explore the data
 
@@ -286,16 +294,16 @@ npm.cmd install
 npm.cmd run dev
 ```
 
-Open the local URL printed by Vite. To refresh the pilot from `data/raw/egfr_sample.csv`, run `src/egfrank/preprocess.py` with the project Python interpreter from the repository root. It screens measurements and calculates `pIC50 = 9 - log10(IC50 in nM)`.
+Open the local URL printed by Vite. To refresh the pilot from `data/raw/egfr_sample.csv`, run `-m src.egfrank.preprocess` with the project Python interpreter from the repository root. It screens measurements and calculates `pIC50 = 9 - log10(IC50 in nM)`.
 
-[`src/egfrank/export_map.py`](src/egfrank/export_map.py) writes frontend-ready held-out compounds, model scores, experimental evidence, molecular structure SVGs, map coordinates, and nearest training analogues. Regenerate the L858R export after retraining with `python src/egfrank/export_map.py --target L858R`. The earlier general-EGFR export remains available with the default target.
+[`src/egfrank/export_map.py`](src/egfrank/export_map.py) writes frontend-ready held-out compounds, model scores, experimental evidence, molecular structure SVGs, map coordinates, and nearest training analogues. Regenerate the L858R export after retraining with `python -m src.egfrank.export_map --target L858R`. The earlier general-EGFR export remains available with the default target.
 
 The next milestone is a variant-specific model. The first fixed target is **single-mutant EGFR L858R biochemical inhibition**, using exact IC50 measurements and the existing 1,000 nM activity cutoff. L858R/T790M and every other mutation combination remain separate prediction targets. The [target specification](docs/research/l858r-target-spec.md) defines the endpoint, eligibility rules, exclusions, labeling rule, and modeling gate. [`src/egfrank/review_mutant_assays.py`](src/egfrank/review_mutant_assays.py) is the current automated screen; its L858R assay decisions must be audited before model training.
 
 Run the provisional L858R-only screen from the repository root:
 
 ```powershell
-.\.venv\Scripts\python.exe src/egfrank/review_mutant_assays.py --variant L858R
+.\.venv\Scripts\python.exe -m src.egfrank.review_mutant_assays --variant L858R
 ```
 
 The command writes the generated assay audit to `docs/research/l858r-assay-review.csv` and target-specific training, conflict, exclusion, and summary files under `data/processed`. Reviewed decisions and notes live in `docs/research/l858r-assay-decisions.csv`, so they remain separate from the regenerated audit. All 47 current candidate assays are reviewed and included. Run the command with `--require-reviewed` to verify that no candidate introduced by a future data or parser change remains pending.
@@ -303,8 +311,8 @@ The command writes the generated assay audit to `docs/research/l858r-assay-revie
 Generate the L858R fingerprints and run the pre-benchmark dataset validation with:
 
 ```powershell
-.\.venv\Scripts\python.exe src/egfrank/fingerprints.py --target L858R
-.\.venv\Scripts\python.exe src/egfrank/validate_l858r_dataset.py
+.\.venv\Scripts\python.exe -m src.egfrank.fingerprints --target L858R
+.\.venv\Scripts\python.exe -m src.egfrank.validate_l858r_dataset
 ```
 
 The [validation report](docs/research/l858r-dataset-validation.md) records identity, label, provenance, chemical-scaffold, and fingerprint checks. The dataset passes those checks and is ready for a leakage-safe split. The split must keep both each Murcko scaffold and each identical-fingerprint group entirely on one side; several distinct structures produce the same hashed fingerprint.
@@ -312,7 +320,7 @@ The [validation report](docs/research/l858r-dataset-validation.md) records ident
 Create and validate the frozen L858R benchmark split with:
 
 ```powershell
-.\.venv\Scripts\python.exe src/egfrank/split_data.py --target L858R
+.\.venv\Scripts\python.exe -m src.egfrank.split_data --target L858R
 ```
 
 The [split validation report](docs/research/l858r-split-validation.md) records a 263-compound training partition and a 66-compound held-out test partition. No compound ID, canonical structure, Murcko scaffold, identical-fingerprint group, or connected split group crosses the boundary. The held-out set must not be used for model selection.
@@ -327,9 +335,9 @@ The twelve-compound benchmark shortlist includes eleven experimentally active co
 Run from the repository root after generating the validated L858R dataset and frozen split:
 
 ```powershell
-.\.venv\Scripts\python.exe src/egfrank/train.py --target L858R
-.\.venv\Scripts\python.exe src/egfrank/evaluate.py --target L858R
-.\.venv\Scripts\python.exe src/egfrank/rank_l858r.py
+.\.venv\Scripts\python.exe -m src.egfrank.train --target L858R
+.\.venv\Scripts\python.exe -m src.egfrank.evaluate --target L858R
+.\.venv\Scripts\python.exe -m src.egfrank.rank_l858r
 ```
 
 Training saves models/egfr_L858R_random_forest.joblib and records input and model checksums in docs/research/l858r-training-validation.json. Evaluation verifies these checksums. Predictions and the ranked test list are saved as egfr_L858R_test_predictions.csv and egfr_L858R_ranked_test.csv under data/processed.
@@ -337,7 +345,7 @@ Training saves models/egfr_L858R_random_forest.joblib and records input and mode
 To score a supplied CSV with molecule_chembl_id and canonical_smiles columns:
 
 ```powershell
-.\.venv\Scripts\python.exe src/egfrank/predict_l858r.py --input candidates.csv --output predictions.csv
+.\.venv\Scripts\python.exe -m src.egfrank.predict_l858r --input candidates.csv --output predictions.csv
 ```
 
 Use the saved training model to reproduce the benchmark. A prospective candidate library needs its own overlap review against the training and test compounds. Prediction scores represent the model's activity estimate and have not been calibrated as clinical probabilities.

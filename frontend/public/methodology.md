@@ -86,6 +86,6 @@ The [source repository](https://github.com/kaylenzheng02/EGFR-inhibitor) preserv
 The frontend candidate export can be regenerated after retraining with:
 
 ```text
-python src/egfrank/export_map.py --target L858R
+python -m src.egfrank.export_map --target L858R
 ```
 
