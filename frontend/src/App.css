@@ -50,6 +50,16 @@
   display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: baseline;
 }
 .nav-group { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+
+/* Set like the nav links it replaces, not like a form control, so the
+   masthead still reads as one line of type. */
+.nav-select {
+  font-family: var(--mono); font-size: var(--t2);
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--ink); background: var(--paper);
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--rule-firm); border-radius: var(--radius);
+}
 .nav-group + .nav-group {
   padding-left: 1.25rem; border-left: 1px solid var(--rule-firm);
 }

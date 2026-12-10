@@ -145,12 +145,24 @@ function useFrame() {
 /** Figure 1. The three baselines on a common zero-based axis. The bars are
  *  near-identical on purpose: that similarity is the finding. */
 function BaselineChart({ summary }: { summary: Summary }) {
-  const rows = [
-    { label: "Predict active for all", value: summary.majority, model: false },
-    { label: "Copy nearest label", value: summary.lookup, model: false },
-    { label: "Random forest", value: summary.model, model: true },
-  ];
   const { fig, tall, plotW, plotH, axisY } = useFrame();
+  /* The narrow frame shares its row with the value, so the label gets the
+     shortest wording that still names the predictor. Table 2 on Findings
+     and the caption both give them in full. */
+  const rows = [
+    {
+      label: tall ? "Guess active" : "Predict active for all",
+      value: summary.majority, model: false,
+    },
+    {
+      label: tall ? "Copy nearest" : "Copy nearest label",
+      value: summary.lookup, model: false,
+    },
+    {
+      label: tall ? "The model" : "Random forest",
+      value: summary.model, model: true,
+    },
+  ];
   // Row labels sit above their bars rather than in a left gutter, so this
   // chart's plot can run the full frame width like the other two. The pitch
   // divides whatever vertical room the frame has, so the tall frame spaces
@@ -225,7 +237,9 @@ function TieChart({ data, summary }: { data: Enriched[]; summary: Summary }) {
 
   return <svg viewBox={`0 0 ${fig.width} ${fig.height}`} role="img"
     aria-label={`${summary.total} compounds take ${summary.distinctScores} distinct scores. The largest group shares one score among ${summary.largestTie} compounds.`}>
-    {[0, Math.ceil(peak / 2), peak].map(tick => {
+    {/* Floor and ceiling only in the narrow frame: the middle gridline is
+        a convenience on a wide chart and clutter on a small one. */}
+    {(tall ? [0, peak] : [0, Math.ceil(peak / 2), peak]).map(tick => {
       const y = axisY - (tick / peak) * plotH;
       return <g key={tick}>
         <line className="chart-rule" x1={fig.left} y1={y} x2={fig.width} y2={y} />
@@ -406,10 +420,17 @@ function App() {
   </HashRouter>;
 }
 
+const PAGES = ["/", "/background", "/futures", "/findings", "/method", "/data"];
+
 function Shell() {
   const [data, setData] = useState<Enriched[]>([]);
   const [failed, setFailed] = useState(false);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const narrow = useMediaQuery("(max-width: 680px)");
+  // An address off the list, which the catch-all route answers, would leave
+  // the menu showing whichever option happens to be first.
+  const here = PAGES.includes(pathname) ? pathname : "/";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -439,18 +460,41 @@ function Shell() {
           project and Future worlds is what follows after it: neither is
           measured here. Findings, Method and Data are the study itself, and
           every number in them is derived and pinned. The rule between the two
-          groups says that, without spending two labels on saying it. */}
-      <nav aria-label="Main navigation">
-        <span className="nav-group">
-          <NavLink to="/background">Background</NavLink>
-          <NavLink to="/futures">Future worlds</NavLink>
-        </span>
-        <span className="nav-group">
-          <NavLink to="/findings">Findings</NavLink>
-          <NavLink to="/method">Method</NavLink>
-          <NavLink to="/data">Data</NavLink>
-        </span>
-      </nav>
+          groups says that, without spending two labels on saying it.
+
+          On a phone five links wrap to two rows above every page, so they
+          become one menu. A select rather than a disclosure of our own: it
+          opens as the phone's own picker, it is one control instead of a
+          button and a panel, and its optgroups carry the same division the
+          rule carries here, in the words the overview uses for it. */}
+      {narrow
+        ? <nav aria-label="Main navigation">
+            <select className="nav-select" value={here}
+              aria-label="Go to page"
+              onChange={event => navigate(event.target.value)}>
+              <option value="/">Overview</option>
+              <optgroup label="Not measured here">
+                <option value="/background">Background</option>
+                <option value="/futures">Future worlds</option>
+              </optgroup>
+              <optgroup label="The study itself">
+                <option value="/findings">Findings</option>
+                <option value="/method">Method</option>
+                <option value="/data">Data</option>
+              </optgroup>
+            </select>
+          </nav>
+        : <nav aria-label="Main navigation">
+            <span className="nav-group">
+              <NavLink to="/background">Background</NavLink>
+              <NavLink to="/futures">Future worlds</NavLink>
+            </span>
+            <span className="nav-group">
+              <NavLink to="/findings">Findings</NavLink>
+              <NavLink to="/method">Method</NavLink>
+              <NavLink to="/data">Data</NavLink>
+            </span>
+          </nav>}
       <p className="tagline">{WHAT_THIS_IS}</p>
     </header>
 
