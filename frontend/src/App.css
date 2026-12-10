@@ -108,13 +108,23 @@
 
 /* === The reading half ===================================================== */
 
+/* The reading column sits between two overhang columns that let a figure or
+   table break out to --wide without leaving the grid.
+
+   The text track is sized rather than left as minmax(0, --measure), and that
+   is load-bearing. With a flexible min of 0 it competes with the two overhang
+   tracks, and grid grows all three EQUALLY until each reaches its limit: on a
+   660px screen that gave the prose a third of the width and the two empty
+   overhangs the rest, so headings broke one word to a line. Sizing the text
+   track means it is resolved first and the overhangs take only what is left,
+   collapsing to nothing when there is nothing left. */
 .paper {
   flex: 1;
   display: grid;
   grid-template-columns:
     [full-start] minmax(var(--gutter), 1fr)
     [wide-start] minmax(0, calc((var(--wide) - var(--measure)) / 2))
-    [text-start] minmax(0, var(--measure)) [text-end]
+    [text-start] min(var(--measure), 100% - 2 * var(--gutter)) [text-end]
     minmax(0, calc((var(--wide) - var(--measure)) / 2)) [wide-end]
     minmax(var(--gutter), 1fr) [full-end];
   align-content: start;
@@ -807,7 +817,13 @@
 }
 
 @media (max-width: 860px) {
-  :root { --t6: 2rem; --t5: 1.5rem; --t4: 1.2rem; font-size: 16px; }
+  /* The gutter comes in with the type: 2rem either side of a phone screen is
+     a tenth of the width spent on margin. The masthead takes its padding from
+     the same token, so both edges stay on one line. */
+  :root {
+    --t6: 2rem; --t5: 1.5rem; --t4: 1.2rem; font-size: 16px;
+    --gutter: 1.5rem;
+  }
 
   /* Four entries, one of them two words: they wrap to a second row here
      rather than squeezing the wordmark. */
