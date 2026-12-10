@@ -302,15 +302,22 @@
   padding: var(--gutter);
   background: var(--paper);
 }
-/* The plot is laid out at no less than its drawn width, so one user unit is
-   at least one pixel and the figure is the size it was designed at. On a
-   screen narrower than that this box pans; on a wider one the plot fills it. */
-.plate-plot { flex: 1; min-height: 0; overflow: auto; }
+/* The plot fits the width: nothing here pans. A figure wider than the screen
+   reads worse than a small one, because panning hides the comparison the
+   figure exists to make, and these are all comparisons across their width.
+   max-height keeps a tall figure inside the dialog rather than pushing the
+   caption off the bottom, and the viewBox holds the proportions either way.
+
+   So the gain is the full screen instead of the reading column, which is
+   most of the width on a desktop and nearly all of the height on a phone
+   turned sideways. In portrait it is a modest gain, which is the trade. */
+.plate-plot {
+  flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  display: flex; flex-direction: column; justify-content: center;
+}
 .plate-plot > figure { margin: 0; }
-.plate-plot svg { width: max(40rem, 100%); }
-.plate-plot .map-frame { max-width: none; width: max(52rem, 100%); }
-.plate-plot .map-frame svg { width: 100%; }
-.plate-plot .map-lede, .plate-plot figcaption { max-width: 52rem; }
+.plate-plot svg { width: 100%; height: auto; max-height: 100%; }
+.plate-plot .map-frame { max-width: none; width: 100%; }
 .plate-caption {
   margin-top: 0.9rem; padding-top: 0.7rem;
   border-top: 1px solid var(--rule);
@@ -326,17 +333,11 @@
 }
 .plate-close:hover { border-color: var(--accent); color: var(--accent); }
 
-/* Inside the dialog the plot is at or above its drawn size, so the
-   narrow-viewport label sizes further down this file would be oversized
-   against it. These put every figure's text back to what it was drawn with;
-   the class pairs outrank the bare selectors in those media queries. */
-.plate .chart-label, .plate .chart-value { font-size: 11px; }
-.plate .chart-axis { font-size: 10px; }
-.plate .map-axis .tick-label { font-size: 9px; }
-.plate .map-axis .axis-title { font-size: 9.5px; }
-.plate .map-bands text { font-size: 8.5px; }
-.plate .map-cut text { font-size: 9.5px; }
-.plate .map-key text { font-size: 9.5px; }
+/* No label-size overrides in here. The dialog fits the plot to the screen,
+   so on a narrow viewport it is scaled down much as it is on the page, and
+   the narrow-viewport sizes further down this file are what it needs. An
+   earlier revision laid the plot out at its drawn width and had to undo
+   them; fitting the width removed the reason. */
 
 /* showModal() makes the page behind inert but does not stop it scrolling. */
 body:has(dialog[open]) { overflow: hidden; }
