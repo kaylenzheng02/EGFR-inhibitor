@@ -285,6 +285,15 @@
 
 /* === Prose tables ========================================================= */
 
+/* A prose table's columns have a minimum content width, and three columns of
+   sentences cannot reach a phone's width without giving each one about a
+   dozen characters a line. So each table sits in its own scroll box: past the
+   narrow breakpoint the table scrolls sideways inside this box and the page
+   itself never does, which is the failure that makes a site feel broken on a
+   phone. The caption stays inside the table, where a screen reader expects
+   it, so it scrolls with the table at that width. */
+.table-scroll { overflow-x: auto; }
+
 .data-table { width: 100%; border-collapse: collapse; margin: 2.25rem 0; }
 .data-table caption {
   caption-side: bottom; margin-top: 1rem; padding-top: 0.7rem;
@@ -857,8 +866,39 @@
 @media (max-width: 680px) {
   .chart-label, .chart-value { font-size: 17px; }
   .chart-axis { font-size: 15px; }
+
+  /* Below this the prose tables stop fitting, so they scroll in their box
+     rather than compress. 28rem is about where three columns of sentences
+     stay readable. */
+  .data-table { min-width: 28rem; }
 }
 @media (max-width: 460px) {
   .chart-label, .chart-value { font-size: 22px; }
   .chart-axis { font-size: 19px; }
+}
+
+/* The compound map needs the same compensation as the charts above and had
+   none, which is the one thing on the site that was actually unreadable on a
+   phone rather than merely tight. Its viewBox is 820 units wide against the
+   charts' 640, so it scales down further: on a 375px screen one unit is about
+   0.42px and a 9px label renders at under four screen pixels. These sizes
+   bring the map's text back to roughly where the charts' land. */
+@media (max-width: 680px) {
+  .map-axis .tick-label { font-size: 15px; }
+  .map-axis .axis-title { font-size: 15px; }
+  .map-bands text { font-size: 14px; }
+  .map-cut text { font-size: 15px; }
+  /* The key sits on a panel whose 198-unit background is an attribute on the
+     rect, sized for its longest label. 12px is the largest that still fits
+     inside it, so the key gains less here than the free-standing labels do.
+     Making it match them means resizing the panel and its row pitch, which
+     needs looking at on a device. */
+  .map-key text { font-size: 12px; }
+}
+@media (max-width: 460px) {
+  .map-axis .tick-label { font-size: 19px; }
+  .map-axis .axis-title { font-size: 19px; }
+  .map-bands text { font-size: 17px; }
+  .map-cut text { font-size: 19px; }
+  .map-key text { font-size: 12px; }
 }

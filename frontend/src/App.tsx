@@ -810,38 +810,40 @@ function BackgroundPage() {
         measure the mono headers crowd into each other, so this one breaks out
         to the wide column — the opposite of Findings' baseline table, which
         has four short columns and sprawls if it is given the room. */}
-    <table className="data-table wide">
-      <caption>
-        <b>Table 1</b>
-        What the model scores, what guessing the commoner class scores, and the
-        difference, as the activity line moves. The margin is the only thing the
-        model contributes.
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Cutoff</th>
-          <th scope="col" className="numeric">Active</th>
-          <th scope="col" className="numeric">Model</th>
-          <th scope="col" className="numeric">Guessing</th>
-          <th scope="col" className="numeric">Margin</th>
-        </tr>
-      </thead>
-      <tbody>
-        {CUTOFF_RUNS.rows.map(row => <tr key={row.cutoff}
-          className={row.cutoff === CUTOFF_NM ? "is-shipped" : undefined}>
-          <th scope="row">
-            {row.cutoff.toLocaleString()} nM
-            {row.cutoff === CUTOFF_NM && <span className="tie-note">shipped</span>}
-          </th>
-          <td className="numeric">{row.active}</td>
-          <td className="numeric">{row.model.toFixed(3)}</td>
-          <td className="numeric">{row.majority.toFixed(3)}</td>
-          <td className={`numeric ${row.margin > 0 ? "margin-up" : "margin-down"}`}>
-            {row.margin > 0 ? "+" : "−"}{Math.abs(row.margin).toFixed(3)}
-          </td>
-        </tr>)}
-      </tbody>
-    </table>
+    <div className="table-scroll wide">
+      <table className="data-table">
+        <caption>
+          <b>Table 1</b>
+          What the model scores, what guessing the commoner class scores, and the
+          difference, as the activity line moves. The margin is the only thing the
+          model contributes.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Cutoff</th>
+            <th scope="col" className="numeric">Active</th>
+            <th scope="col" className="numeric">Model</th>
+            <th scope="col" className="numeric">Guessing</th>
+            <th scope="col" className="numeric">Margin</th>
+          </tr>
+        </thead>
+        <tbody>
+          {CUTOFF_RUNS.rows.map(row => <tr key={row.cutoff}
+            className={row.cutoff === CUTOFF_NM ? "is-shipped" : undefined}>
+            <th scope="row">
+              {row.cutoff.toLocaleString()} nM
+              {row.cutoff === CUTOFF_NM && <span className="tie-note">shipped</span>}
+            </th>
+            <td className="numeric">{row.active}</td>
+            <td className="numeric">{row.model.toFixed(3)}</td>
+            <td className="numeric">{row.majority.toFixed(3)}</td>
+            <td className={`numeric ${row.margin > 0 ? "margin-up" : "margin-down"}`}>
+              {row.margin > 0 ? "+" : "−"}{Math.abs(row.margin).toFixed(3)}
+            </td>
+          </tr>)}
+        </tbody>
+      </table>
+    </div>
 
     <p>
       The cutoff does not merely move the baseline. It decides whether the model
@@ -1510,42 +1512,44 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
     {/* Not .wide: four columns, three of them two or three characters long.
         Given the 68rem column the row label and its numbers end up a thousand
         pixels apart and the eye cannot carry one to the other. */}
-    <table className="data-table">
-      <caption>
-        <b>Table 2</b>
-        Each predictor on the same {summary.total} compounds. The two baselines
-        require no trained model; the lookup requires no scoring function and so
-        produces no ranking.
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Predictor</th>
-          <th scope="col" className="numeric">Correct</th>
-          <th scope="col" className="numeric">Accuracy</th>
-          <th scope="col" className="numeric">Ranks</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <th scope="row">Predict active for everything</th>
-          <td className="numeric">{summary.majority}/{summary.total}</td>
-          <td className="numeric">{percent(summary.majority, summary.total)}</td>
-          <td className="numeric">No</td>
-        </tr>
-        <tr>
-          <th scope="row">Copy the nearest compound's label</th>
-          <td className="numeric">{summary.lookup}/{summary.total}</td>
-          <td className="numeric">{percent(summary.lookup, summary.total)}</td>
-          <td className="numeric">No</td>
-        </tr>
-        <tr className="is-highlight">
-          <th scope="row">Random forest</th>
-          <td className="numeric">{summary.model}/{summary.total}</td>
-          <td className="numeric">{percent(summary.model, summary.total)}</td>
-          <td className="numeric">Yes</td>
-        </tr>
-      </tbody>
-    </table>
+    <div className="table-scroll">
+      <table className="data-table">
+        <caption>
+          <b>Table 2</b>
+          Each predictor on the same {summary.total} compounds. The two baselines
+          require no trained model; the lookup requires no scoring function and so
+          produces no ranking.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Predictor</th>
+            <th scope="col" className="numeric">Correct</th>
+            <th scope="col" className="numeric">Accuracy</th>
+            <th scope="col" className="numeric">Ranks</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Predict active for everything</th>
+            <td className="numeric">{summary.majority}/{summary.total}</td>
+            <td className="numeric">{percent(summary.majority, summary.total)}</td>
+            <td className="numeric">No</td>
+          </tr>
+          <tr>
+            <th scope="row">Copy the nearest compound's label</th>
+            <td className="numeric">{summary.lookup}/{summary.total}</td>
+            <td className="numeric">{percent(summary.lookup, summary.total)}</td>
+            <td className="numeric">No</td>
+          </tr>
+          <tr className="is-highlight">
+            <th scope="row">Random forest</th>
+            <td className="numeric">{summary.model}/{summary.total}</td>
+            <td className="numeric">{percent(summary.model, summary.total)}</td>
+            <td className="numeric">Yes</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
     <p>
       The two predictors disagree on only <N>{summary.disagreements}</N>{" "}
@@ -1588,37 +1592,39 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
       and <N>p = 3.1e-10</N> for general EGFR, by Fisher's exact test.
     </p>
 
-    <table className="data-table wide">
-      <caption>
-        <b>Table 3</b>
-        Predicted against measured labels. With only {summary.inactiveTotal}{" "}
-        held-out inactive compounds, one error moves inactive recall by{" "}
-        {(100 / summary.inactiveTotal).toFixed(0)} percentage points, so the
-        recall column is fragile.
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Measured</th>
-          <th scope="col" className="numeric">Predicted inactive</th>
-          <th scope="col" className="numeric">Predicted active</th>
-          <th scope="col" className="numeric">Recall</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <th scope="row">Inactive</th>
-          <td className="numeric">{summary.inactiveRecall}</td>
-          <td className="numeric">{summary.falseActive}</td>
-          <td className="numeric">{percent(summary.inactiveRecall, summary.inactiveTotal)}</td>
-        </tr>
-        <tr>
-          <th scope="row">Active</th>
-          <td className="numeric">{summary.falseInactive}</td>
-          <td className="numeric">{summary.activeRecall}</td>
-          <td className="numeric">{percent(summary.activeRecall, summary.activeTotal)}</td>
-        </tr>
-      </tbody>
-    </table>
+    <div className="table-scroll wide">
+      <table className="data-table">
+        <caption>
+          <b>Table 3</b>
+          Predicted against measured labels. With only {summary.inactiveTotal}{" "}
+          held-out inactive compounds, one error moves inactive recall by{" "}
+          {(100 / summary.inactiveTotal).toFixed(0)} percentage points, so the
+          recall column is fragile.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Measured</th>
+            <th scope="col" className="numeric">Predicted inactive</th>
+            <th scope="col" className="numeric">Predicted active</th>
+            <th scope="col" className="numeric">Recall</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Inactive</th>
+            <td className="numeric">{summary.inactiveRecall}</td>
+            <td className="numeric">{summary.falseActive}</td>
+            <td className="numeric">{percent(summary.inactiveRecall, summary.inactiveTotal)}</td>
+          </tr>
+          <tr>
+            <th scope="row">Active</th>
+            <td className="numeric">{summary.falseInactive}</td>
+            <td className="numeric">{summary.activeRecall}</td>
+            <td className="numeric">{percent(summary.activeRecall, summary.activeTotal)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
     <SectionMark ordinal="04" title="Distance from the training set" />
     <p>
@@ -2484,32 +2490,34 @@ function MethodPage({ summary }: { summary: Summary }) {
       evaluation verifies them before it runs.
     </p>
 
-    <table className="data-table wide">
-      <caption>
-        <b>Table 4</b>
-        The four stages, the decision that constrained each one, what it
-        produced, and the scripts that do it under <code>src/egfrank/</code>.
-      </caption>
-      <thead>
-        <tr>
-          <th scope="col">Stage</th>
-          <th scope="col">Decision</th>
-          <th scope="col">Output</th>
-        </tr>
-      </thead>
-      <tbody>
-        {stagesFor(summary).map((stage, index) => <tr key={stage.title}>
-          <th scope="row">
-            <span className="rank">{String(index + 1).padStart(2, "0")}</span>{" "}
-            {stage.title}
-            <span className="tie-note">{stage.action}</span>
-            <code>{stage.script}</code>
-          </th>
-          <td>{stage.decision}</td>
-          <td>{stage.output}</td>
-        </tr>)}
-      </tbody>
-    </table>
+    <div className="table-scroll wide">
+      <table className="data-table">
+        <caption>
+          <b>Table 4</b>
+          The four stages, the decision that constrained each one, what it
+          produced, and the scripts that do it under <code>src/egfrank/</code>.
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Stage</th>
+            <th scope="col">Decision</th>
+            <th scope="col">Output</th>
+          </tr>
+        </thead>
+        <tbody>
+          {stagesFor(summary).map((stage, index) => <tr key={stage.title}>
+            <th scope="row">
+              <span className="rank">{String(index + 1).padStart(2, "0")}</span>{" "}
+              {stage.title}
+              <span className="tie-note">{stage.action}</span>
+              <code>{stage.script}</code>
+            </th>
+            <td>{stage.decision}</td>
+            <td>{stage.output}</td>
+          </tr>)}
+        </tbody>
+      </table>
+    </div>
 
     <SectionMark ordinal="03" title="What this cannot support" />
     <p>
