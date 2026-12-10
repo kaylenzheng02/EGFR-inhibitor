@@ -2477,10 +2477,13 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
           onClick={() => setMapOpen(open => !open)}>
           {mapOpen ? "Hide compound map" : "View compound map"}
         </button>
-        <button className="export-button" disabled={filtered.length === 0}
+        {/* Not on a phone. A CSV downloaded there is a file with nowhere to
+            go, and this is the one filled button on the page, so it was
+            taking the most attention for the least use. */}
+        {!narrow && <button className="export-button" disabled={filtered.length === 0}
           onClick={() => exportCsv(filtered)}>
           Export CSV ↓
-        </button>
+        </button>}
       </div>
     </div>
 
