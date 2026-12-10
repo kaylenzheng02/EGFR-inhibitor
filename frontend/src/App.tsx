@@ -119,24 +119,23 @@ const TALL_FIG = {
   bar: 34, // the vertical room is the point, so the bars take some of it
 };
 
-/** Matches the breakpoint App.css switches the figure label sizes at. */
-function useTallFigures() {
-  const query = "(max-width: 560px)";
-  const [tall, setTall] = useState(
+/** Layout that CSS cannot express, kept to the breakpoints App.css uses. */
+function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(
     () => typeof window !== "undefined" && window.matchMedia(query).matches);
   useEffect(() => {
     const media = window.matchMedia(query);
-    const sync = () => setTall(media.matches);
+    const sync = () => setMatches(media.matches);
     sync();
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
-  }, []);
-  return tall;
+  }, [query]);
+  return matches;
 }
 
 /** The frame plus the three measures every chart derives from it. */
 function useFrame() {
-  const tall = useTallFigures();
+  const tall = useMediaQuery("(max-width: 560px)");
   const fig = tall ? TALL_FIG : WIDE_FIG;
   const plotW = fig.width - fig.left;
   const plotH = fig.height - fig.top - fig.bottom;
@@ -2313,8 +2312,18 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
         ?.scrollIntoView({ block: "center", behavior: "smooth" });
     });
   };
-  const filtersOn = query !== "" || outcome !== "all" || agreement !== "all"
-    || measured !== "all" || band !== "all" || slot !== "all";
+  /* Six controls side by side are a toolbar on a desktop and a stack most of
+     a screen tall on a phone, pushing the table they filter out of sight. So
+     a phone opens on the table and the count, with the filters a tap away.
+     The toggle carries how many are on, because a filter the reader cannot
+     see is one they can forget is narrowing what they are looking at. */
+  const narrow = useMediaQuery("(max-width: 680px)");
+  const [filtersShown, setFiltersShown] = useState(false);
+  const activeFilters = [
+    query !== "", outcome !== "all", agreement !== "all",
+    measured !== "all", band !== "all", slot !== "all",
+  ].filter(Boolean).length;
+  const filtersOn = activeFilters > 0;
 
   return <main className="bench">
     <div className="bench-head">
@@ -2348,7 +2357,17 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
       records behind the label.
     </p>
 
-    <div className="controls">
+    {narrow && <div className="filters-bar">
+      <button className="map-button" aria-expanded={filtersShown}
+        aria-controls="register-filters"
+        onClick={() => setFiltersShown(shown => !shown)}>
+        Filters{activeFilters ? ` · ${activeFilters} on` : ""}{" "}
+        {filtersShown ? "▴" : "▾"}
+      </button>
+    </div>}
+
+    <div className="controls" id="register-filters"
+      hidden={narrow && !filtersShown}>
       <label className="control grow">
         <span>Search</span>
         <input value={query} onChange={event => setQuery(event.target.value)}

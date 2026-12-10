@@ -479,6 +479,17 @@ body:has(dialog[open]) { overflow: hidden; }
 
 /* --- Controls ------------------------------------------------------------- */
 
+/* The author display below outranks the UA rule for [hidden], so the
+   attribute needs saying again here to actually hide the block. */
+.controls[hidden] { display: none; }
+
+/* Only rendered on a phone, where it stands in for the filters and so takes
+   the rule that opens the block. */
+.filters-bar {
+  margin-top: 1.75rem; padding-top: 1.1rem;
+  border-top: 1px solid var(--rule-firm);
+}
+
 .controls {
   display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: flex-end;
   margin-top: 1.75rem; padding: 1.1rem 0 0.4rem;
@@ -929,6 +940,14 @@ body:has(dialog[open]) { overflow: hidden; }
 
   .bench-head { align-items: flex-start; }
   .bench-stats { margin-top: 0.5rem; }
+
+  /* The rule above the filters moved to the toggle that stands in for them,
+     so the controls themselves open without one when they are unfolded. */
+  .controls {
+    margin-top: 0.9rem; padding-top: 0; border-top: 0;
+    gap: 0.9rem 1.25rem;
+  }
+  .control { flex: 1 1 11rem; }
 
   /* Five-plus columns cannot survive here, so each compound becomes a block. */
   .register thead { display: none; }
