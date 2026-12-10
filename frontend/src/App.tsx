@@ -20,6 +20,13 @@ import "./App.css";
    every identifier linked back to ChEMBL so a claim can be audited.
 
    Shared typefaces and palette keep them one project.
+
+   FIGURES AND TABLES ARE NUMBERED ACROSS THE WHOLE SITE, not per page, in
+   reading order: Home, Background, Findings, Method. Captions on one page
+   cite figures on another (the compound map cites Findings' Figure 3), which
+   per-page numbering would make ambiguous. So Figure 1 is on Home and 2 and 3
+   on Findings; Table 1 is on Background, 2 and 3 on Findings, 4 on Method.
+   Adding a table means renumbering the ones after it.
    =========================================================================== */
 
 /* The derivations the pages depend on live in analysis.ts, which has no React
@@ -48,10 +55,22 @@ function Wordmark({ summary }: { summary: Summary | null }) {
   </svg>;
 }
 
-/** A measured value inside prose, set in mono so it reads as data. */
+/** A measured value inside prose, set in mono so it reads as data.
+ *
+ *  It marks this project's own measurements and the few outside figures its
+ *  argument leans on, not every number on a page. Background's prevalence
+ *  figures are deliberately left in body type: that page says prevalence is
+ *  context rather than something measured here, and setting two figures of a
+ *  three-figure list in mono put two typefaces inside one sentence with no
+ *  rule behind the switch. */
 function N({ children, accent }: { children: React.ReactNode; accent?: boolean }) {
   return <span className={accent ? "num accent" : "num"}>{children}</span>;
 }
+
+/** A real minus sign for a negative measured value in prose, so it matches
+ *  the tables, which format their own. */
+const signed = (value: number) =>
+  `${value < 0 ? "−" : ""}${Math.abs(value)}`;
 
 /* The whole project in one sentence. It sits in the masthead, so it is on
    every page, identical, and nobody has to read a lede to find out what they
@@ -503,7 +522,8 @@ function BackgroundPage() {
       Before the measurements: what EGFR is, how it breaks in lung cancer, what
       the L858R mutation changes, and why the drugs that work against it stop
       working. Then what computational drug discovery has actually delivered so
-      far, and the four decisions this project took from other people's work.
+      far, why this target is a good place to test a ranking model, and the four
+      decisions this project took from other people's work.
     </p>
 
     <SectionMark ordinal="01" title="What EGFR does when nothing is wrong" id="egfr" />
@@ -541,19 +561,18 @@ function BackgroundPage() {
     </p>
 
     <p>
-      How often it happens depends heavily on who is counted, and the figures
-      below are not interchangeable. One review reports activating EGFR
-      mutations in{" "}
+      How often it happens depends heavily on who is counted. One review
+      reports activating EGFR mutations in{" "}
       <Ref n={2} href={HARRISON}>10–20% of Caucasian and at least 50% of Asian
       NSCLC patients</Ref>. A meta-analysis of studies published between 2004
       and 2019, restricted to stage III/IV disease, estimated EGFR-mutation
       prevalence at{" "}
-      <Ref n={1} href={MELOSKY}><N>49.1%</N> in Asia (95% CI 46.5–51.7) against{" "}
-      <N>12.8%</N> in Europe</Ref>, with a global estimate of 11.9% (95% CI
-      6.7–20.5). Separately from mutation, EGFR{" "}
+      <Ref n={1} href={MELOSKY}>49.1% in Asia (95% CI 46.5–51.7) against 12.8%
+      in Europe</Ref>, with a global estimate of 11.9% (95% CI 6.7–20.5).
+      Separately from mutation, EGFR{" "}
       <Ref n={3} href={AYATOLLAHI}>overexpression has been reported in 50–80% of
-      NSCLC cases and is associated with angiogenesis and poor prognosis</Ref> —
-      overexpression and mutation are different failures, and this project
+      NSCLC cases and is associated with angiogenesis and poor prognosis</Ref>.
+      Overexpression and mutation are different failures, and this project
       concerns only the second.
     </p>
 
@@ -563,17 +582,17 @@ function BackgroundPage() {
       <Ref n={2} href={HARRISON}>together account for about 85% of the EGFR
       mutations seen in NSCLC</Ref>. Among EGFR-mutant patients specifically,
       L858R accounts for{" "}
-      <Ref n={1} href={MELOSKY}><N>41.1%</N> in Asia (95% CI 39.6–42.7),{" "}
-      <N>29.9%</N> in Europe and 27.7% in South America</Ref> — shares of the
-      mutant population, not of all lung cancer.
+      <Ref n={1} href={MELOSKY}>41.1% in Asia (95% CI 39.6–42.7), 29.9% in
+      Europe and 27.7% in South America</Ref>. Those are shares of the mutant
+      population, not of all lung cancer.
     </p>
 
     <div className="notice">
       <p>
-        <b>A caution about those percentages.</b> They come from different
-        populations, methods and decades. A single-centre Iranian cohort of 336
-        NSCLC patients found L858R in only{" "}
-        <Ref n={3} href={AYATOLLAHI}><N>6%</N> of patients, 20 of 336, which its
+        <b>A caution about those percentages.</b> They are not interchangeable:
+        they come from different populations, methods and decades. A
+        single-centre Iranian cohort of 336 NSCLC patients found L858R in only{" "}
+        <Ref n={3} href={AYATOLLAHI}>6% of patients, 20 of 336, which its
         authors call lower than figures reported in global studies</Ref>; that
         study's own stated limitation is that 20 positive cases give it little
         statistical power. Prevalence is context here, not something this
@@ -609,7 +628,7 @@ function BackgroundPage() {
       affinity for ATP than wild-type EGFR, which lets first-generation
       inhibitors outcompete ATP and so prevent the receptor activating</Ref>.
       The change that makes the receptor dangerous is the same change that makes
-      it druggable — a selectivity window that exists by accident.
+      it druggable: a selectivity window that exists by accident.
     </p>
 
     <SectionMark ordinal="04" title="The drugs, and why they stop working" id="tkis" />
@@ -637,7 +656,7 @@ function BackgroundPage() {
       works by inverting the very weakness the first drug exploited: T790M{" "}
       <Ref n={2} href={HARRISON}>raises the receptor's ATP affinity and
       sterically hinders drug binding</Ref>. Third-generation osimertinib
-      answers that — in first-line treatment it gave{" "}
+      answers that: in first-line treatment it gave{" "}
       <Ref n={2} href={HARRISON}>median progression-free survival of 17.2 months
       against 8.5 months for gefitinib or erlotinib</Ref>.
     </p>
@@ -664,7 +683,7 @@ function BackgroundPage() {
       laboratory tests against five bacterial species, eight showed antibacterial
       activity and two were particularly powerful</Ref>. One of them, halicin,{" "}
       <Ref n={4} href={STOKES}>cleared infections in mice within 24 hours as an
-      ointment</Ref> — while failing against <i>Pseudomonas aeruginosa</i>. Note
+      ointment</Ref>, while failing against <i>Pseudomonas aeruginosa</i>. Note
       the shape of that result: a hundred million molecules scored, 23 names
       taken forward, eight that did anything. The filtering, not the scoring, is
       where the work happened.
@@ -685,7 +704,7 @@ function BackgroundPage() {
       <Ref n={5} href={WILCZOK}>the promise of AI in revolutionising drug
       discovery and development remains largely unfulfilled</Ref>. One of its
       authors is affiliated with a company in that industry, which is disclosed
-      in the paper and cuts both ways — it is a critique from inside.
+      in the paper and cuts both ways: it is a critique from inside.
     </p>
 
     <p>
@@ -697,7 +716,7 @@ function BackgroundPage() {
       experiments</Ref>. That is the gap this project sits in. It cannot improve
       the clinical record. What it can do is take one target, in public, with
       every number traceable, and show precisely what a ranking model does and
-      does not decide — which is the thing the industry figures cannot show
+      does not decide, which is the thing the industry figures cannot show
       because the inputs are not published.
     </p>
 
@@ -728,7 +747,7 @@ function BackgroundPage() {
     <p>
       <b>The published record is rich and lopsided at the same time.</b> ChEMBL
       holds tens of thousands of EGFR measurements, so there is enough to train
-      on — and{" "}
+      on, and{" "}
       <N>281</N> of this project's <N>329</N> validated compounds are active,
       because the literature remembers the compounds that worked. That
       imbalance is what lets a constant guess score{" "}
@@ -740,7 +759,7 @@ function BackgroundPage() {
     <p>
       <b>And the decision is small enough to look at closely.</b> Two hundred
       flagged, twelve testable. At that scale the question stops being how
-      accurate a model is and becomes whether it can choose — and on this
+      accurate a model is and becomes whether it can choose, and on this
       target it cannot, because on the broader EGFR benchmark <N>164</N> of{" "}
       <N>320</N> held-out compounds tie at the top score, and the narrower
       L858R benchmark ties at the same place on a smaller scale. Every page on
@@ -766,13 +785,13 @@ function BackgroundPage() {
       A compound counts as active here only when every eligible measurement of
       it came in at or below <N>{CUTOFF_NM.toLocaleString()} nM</N>. No
       database-level standard sits behind that number: ChEMBL stores
-      measurements, not verdicts, and each project draws its own line — one
+      measurements, not verdicts, and each project draws its own line. One
       micromolar is a common choice, while other published pipelines classify on
       a pChEMBL threshold of 5.5, about 3.2 µM. So the line is convention, and it
       does more work than any other choice here. <N>281</N> of the <N>329</N>{" "}
       validated compounds fall on its active side, and that imbalance is the
       entire reason a constant guess already scores{" "}
-      <N>{(SHIPPED_CUTOFF.majority * 100).toFixed(1)}%</N> — the row the table
+      <N>{(SHIPPED_CUTOFF.majority * 100).toFixed(1)}%</N>, the row the table
       below marks as shipped. The baseline the model has to beat is a
       consequence of where this line was drawn.
     </p>
@@ -780,9 +799,9 @@ function BackgroundPage() {
     <p>
       Searching for a source that argues <i>for</i> a micromolar cutoff turned up
       plenty of projects using one and none defending it, so the convention was
-      tested here instead of cited. Holding everything else fixed — the same
+      tested here instead of cited. Everything else was held fixed: the same
       stored IC50 values, the same grouped split, the same forest, over{" "}
-      <N>{CUTOFF_RUNS.draws}</N> draws at each line — the labels were re-derived
+      <N>{CUTOFF_RUNS.draws}</N> draws at each line. The labels were re-derived
       at seven cutoffs and the model re-trained against the constant guess each
       time.
     </p>
@@ -828,8 +847,8 @@ function BackgroundPage() {
       The cutoff does not merely move the baseline. It decides whether the model
       is worth having. At the <N>{CUTOFF_NM.toLocaleString()} nM</N> line this
       project ships, the forest beats a constant guess by{" "}
-      <N accent>{(CUTOFF_RUNS.shippedMargin * 1000).toFixed(0)} thousandths</N> —
-      1.3 percentage points, which is within the run-to-run spread. Draw the line
+      <N accent>{(CUTOFF_RUNS.shippedMargin * 1000).toFixed(0)} thousandths</N>,
+      or 1.3 percentage points, which is within the run-to-run spread. Draw the line
       at 50 nM instead and the margin is{" "}
       <N>{CUTOFF_RUNS.bestMargin.toFixed(3)}</N>, fifteen times larger. Loosen it
       to 2,500 nM and the margin goes <i>negative</i>: the model is beaten by
@@ -838,14 +857,14 @@ function BackgroundPage() {
 
     <p>
       Two honest qualifications. Loosening the cutoff leaves very few inactive
-      compounds — five at 10,000 nM, which is why that line is in the script but
-      not the table — so the negative margins partly reflect a model with almost
-      nothing left to learn, not only a harder task. And a stricter cutoff is not
-      automatically the better choice: it would discard compounds that are
-      genuinely useful inhibitors at a micromolar concentration. What the table
-      establishes is narrower and harder to argue with — the project's headline
-      margin is a consequence of a convention nobody defends in print, and a
-      reader is entitled to know that before reading{" "}
+      compounds, five at 10,000 nM, which is why that line is in the script but
+      not the table, so the negative margins partly reflect a model with almost
+      nothing left to learn rather than only a harder task. And a stricter
+      cutoff is not automatically the better choice: it would discard compounds
+      that are genuinely useful inhibitors at a micromolar concentration. What
+      the table establishes is narrower and harder to argue with. The project's
+      headline margin is a consequence of a convention nobody defends in print,
+      and a reader is entitled to know that before reading{" "}
       <NavLink className="text-link" to="/findings">Findings</NavLink>.
     </p>
 
@@ -853,12 +872,12 @@ function BackgroundPage() {
     <p>
       A random division would let two compounds differing by one methyl group
       land on opposite sides, so the model would be graded partly on compounds
-      it had effectively already seen. The argument against that is established —{" "}
+      it had effectively already seen. The argument against that is established:{" "}
       <Ref n={6} href={GUO}>random splits produce similar molecules in training
       and test sets, conflicting with the reality of screening libraries, which
-      mostly contain structurally distinct compounds</Ref> — and this project
-      instead groups compounds by Murcko scaffold and identical fingerprint and
-      assigns whole groups to one side.
+      mostly contain structurally distinct compounds</Ref>. So this project
+      groups compounds by Murcko scaffold and identical fingerprint and assigns
+      whole groups to one side.
     </p>
 
     <p>
@@ -867,10 +886,10 @@ function BackgroundPage() {
       division rule, over <N>{SPLIT_GAP.draws}</N> draws of each kind, a random
       split reports accuracy of{" "}
       <N>{SPLIT_GAP.randomAccuracy.toFixed(3)}</N> against{" "}
-      <N>{SPLIT_GAP.groupedAccuracy.toFixed(3)}</N> for the grouped split. On
-      the measure this project actually cares about — catching inactive
-      compounds, since an inactive correctly flagged is a testing slot not
-      wasted — the gap is far wider: inactive recall of{" "}
+      <N>{SPLIT_GAP.groupedAccuracy.toFixed(3)}</N> for the grouped split. The
+      measure this project actually cares about is catching inactive compounds,
+      since an inactive correctly flagged is a testing slot not wasted, and
+      there the gap is far wider: inactive recall of{" "}
       <N>{SPLIT_GAP.randomInactive.toFixed(3)}</N> against{" "}
       <N>{SPLIT_GAP.groupedInactive.toFixed(3)}</N>, an overstatement of{" "}
       <N accent>{SPLIT_GAP.inactivePoints} percentage points</N>, with balanced
@@ -881,16 +900,16 @@ function BackgroundPage() {
 
     <p>
       <b>That correction does not generalise, and it was worth finding out.</b>{" "}
-      The same script was run again against{" "}
-      <N>{SECOND_TARGET.name}</N> — a kinase outside the EGFR family, with its
-      own inhibitors and its own resistance mutation — under the identical
-      procedure: same cutoff, same fingerprints, same grouping, same forest,
-      same <N>{SPLIT_GAP.draws}</N> draws. On its{" "}
+      The same script was run again against <N>{SECOND_TARGET.name}</N>, a
+      kinase outside the EGFR family with its own inhibitors and its own
+      resistance mutation, under the identical procedure: same cutoff, same
+      fingerprints, same grouping, same forest, same{" "}
+      <N>{SPLIT_GAP.draws}</N> draws. On its{" "}
       <N>{SECOND_TARGET.compounds.toLocaleString()}</N> compounds a random
       split overstates inactive recall by{" "}
-      <N accent>{SECOND_TARGET.inactivePoints} points</N> — that is, not at
-      all — against <N>{SPLIT_GAP.inactivePoints}</N> on this project's{" "}
-      <N>{SPLIT_GAP.compounds}</N>. Accuracy is overstated by{" "}
+      <N accent>{signed(SECOND_TARGET.inactivePoints)} points</N>, which is to
+      say not at all, against <N>{SPLIT_GAP.inactivePoints}</N> on this
+      project's <N>{SPLIT_GAP.compounds}</N>. Accuracy is overstated by{" "}
       <N>{SECOND_TARGET.accuracyPoints}</N> points rather than{" "}
       <N>{SPLIT_GAP.accuracyPoints}</N>, and balanced accuracy by{" "}
       <N>{SECOND_TARGET.balancedPoints}</N> rather than{" "}
@@ -901,14 +920,14 @@ function BackgroundPage() {
       The likeliest reason is not chemistry but arithmetic. A grouped test set
       on this project's data holds about{" "}
       <N>{SPLIT_GAP.testInactive}</N> inactive compounds, so one error moves
-      inactive recall by roughly ten points and the measure is violently
-      sensitive to which compounds land where. The{" "}
+      inactive recall by about{" "}
+      {(100 / SPLIT_GAP.testInactive).toFixed(0)} points and the measure is
+      violently sensitive to which compounds land where. The{" "}
       {SECOND_TARGET.name} test sets hold about{" "}
-      <N>{SECOND_TARGET.testInactive}</N>. So the <N>{SPLIT_GAP.inactivePoints}</N>-point
+      <N>{SECOND_TARGET.testInactive}</N> of them. So the{" "}
+      <N>{SPLIT_GAP.inactivePoints}</N>-point
       figure above is better read as what a split rule does to a measurement
-      resting on ten compounds than as what random splits do in general. That
-      is a narrower claim than the one this section started with, and it is
-      the one the evidence supports.
+      resting on ten compounds than as what random splits do in general.
     </p>
 
     <p>
@@ -918,6 +937,17 @@ function BackgroundPage() {
       reasoning the figures this site reports are themselves optimistic, and the
       correction measured above is a floor rather than the full size of the
       problem. That preprint has not been verified as peer-reviewed.
+    </p>
+
+    {/* Four paragraphs of qualification had left the claim itself unstated.
+        This says what survives all four, in one place, so the subsection ends
+        on the rule rather than on the last caveat. */}
+    <p>
+      <b>What survives all of that is narrower than where this subsection
+      started.</b> Not that random splits flatter a model in general: on a
+      dataset as short of inactive compounds as this one, a random split cannot
+      be trusted to grade the model at all, and that is the reason the grouped
+      split is used here.
     </p>
 
     <h3>A random forest over fingerprints as the thing to beat</h3>
@@ -956,7 +986,7 @@ function BackgroundPage() {
       of published virtual-screening studies found that{" "}
       <Ref n={8} href={ZHU}>many of the high hit-rate studies tested a low
       number of compounds, with 75% testing fewer than 20 and nearly 50% fewer
-      than 10</Ref> — against a{" "}
+      than 10</Ref>, against a{" "}
       <Ref n={8} href={ZHU}>median hit rate of 13%</Ref> across the studies
       surveyed. Twelve slots is not a pessimistic scenario; it is close to the
       middle of what most published campaigns actually did.
@@ -970,7 +1000,7 @@ function BackgroundPage() {
       while its academic collaborations{" "}
       <Ref n={9} href={ATOMWISE}>purchased on average 85 off-the-shelf
       compounds per project, plated in a single 96-well plate, finding 4.6 active
-      hits for an average hit rate of 5.5%</Ref> — with{" "}
+      hits for an average hit rate of 5.5%</Ref>, with{" "}
       <Ref n={9} href={ATOMWISE}>internal hit rates of 6.7% comparable to 7.6%
       for the academic collaborations</Ref>. So a well-resourced campaign tests
       hundreds and a single-plate academic project tests dozens, and the hit
@@ -979,8 +1009,9 @@ function BackgroundPage() {
 
     <p>
       That settles the direction this assumption cuts. At 440 compounds a
-      164-way tie is nearly harmless — test a quarter of the tie and the
-      ordering inside it barely matters. At twelve, or at the fewer-than-ten that
+      164-way tie is nearly harmless, because testing a quarter of the tie
+      makes the ordering inside it barely matter. At twelve, or at the
+      fewer-than-ten that
       half the surveyed studies managed, the tie-break <i>is</i> the selection,
       and the compounds that get tested are the ones whose database identifiers
       sort first. The argument this site makes applies to the smaller lab, which
@@ -1033,7 +1064,7 @@ function BackgroundPage() {
         <a className="text-link"
           href="https://www.broadinstitute.org/news/artificial-intelligence-yields-new-antibiotic"
           target="_blank" rel="noreferrer">Broad Institute ↗</a>
-        <span className="ref-note">Deep learning applied to antibiotic discovery — cited here from the two press releases, not the paper itself.</span>
+        <span className="ref-note">Deep learning applied to antibiotic discovery, cited here from the two press releases, not the paper itself.</span>
       </li>
       <li>
         Wilczok D, Zhavoronkov A. Progress, pitfalls, and impact of AI-driven
@@ -1149,7 +1180,7 @@ function HomePage({ summary }: { summary: Summary }) {
 
     <p>
       Tested on <N>320</N> compounds whose scaffolds were held out of training,
-      it classified <N>306</N> correctly — about <N>95.6%</N>. But most
+      it classified <N>306</N> correctly, about <N>95.6%</N>. But most
       compounds in the record are active, so predicting “active” every time
       already scores <N>87.2%</N>. The model's real contribution is narrower and
       more useful than the headline: it identifies <N accent>29</N> of the{" "}
@@ -1163,7 +1194,7 @@ function HomePage({ summary }: { summary: Summary }) {
       <BaselineChart summary={summary} />
       <figcaption>
         <b>Figure 1</b>
-        The same comparison on the narrower L858R benchmark — {summary.total}{" "}
+        The same comparison on the narrower L858R benchmark: {summary.total}{" "}
         held-out compounds for the single mutant, each label traced back to the
         published measurement behind it. The forest is correct {summary.model} times, a
         nearest-neighbour label copy {summary.lookup} times, and a constant
@@ -1196,7 +1227,7 @@ function HomePage({ summary }: { summary: Summary }) {
 
     <p>
       Two further measurements say why. Accuracy depends on how familiar the
-      chemistry is — on L858R the median held-out compound sits at{" "}
+      chemistry is: on L858R the median held-out compound sits at{" "}
       <N>{summary.medianNearest.toFixed(3)}</N> similarity to a training
       compound, and accuracy falls in the bands further out, so the model is
       least informative about exactly the unfamiliar candidates an exploratory
@@ -1218,9 +1249,9 @@ function HomePage({ summary }: { summary: Summary }) {
       evidence, because a prediction about unfamiliar chemistry is a different
       object from one about a close analogue. Make the ground truth traceable to
       the assay and the paper it came from. And keep what was measured visibly
-      apart from what was estimated — a scientist measured the IC50, the model
-      estimated a likelihood — because that is what lets a researcher disagree
-      with the model.
+      apart from what was estimated: a scientist measured the IC50, the model
+      estimated a likelihood. That separation is what lets a researcher
+      disagree with the model.
     </p>
 
     <p>
@@ -1233,7 +1264,7 @@ function HomePage({ summary }: { summary: Summary }) {
 
     <p>
       One limit worth stating plainly: this is early-stage research, and the
-      model answers one narrow question — whether a compound meets a laboratory
+      model answers one narrow question, whether a compound meets a laboratory
       cutoff for EGFR inhibition. Whether it could help someone with NSCLC would
       need evidence about its behaviour in cells, its safety, and its behaviour
       in the body.
@@ -1245,7 +1276,7 @@ function HomePage({ summary }: { summary: Summary }) {
       is answerable for.
     </p>
     <p>
-      <strong>Not measured here.</strong>{" "}
+      <b>Not measured here.</b>{" "}
       <NavLink className="text-link" to="/background">Background</NavLink> is
       what was decided before this project started — the activity cutoff, the
       split, the model, the twelve slots — with the source for each, or an
@@ -1256,7 +1287,7 @@ function HomePage({ summary }: { summary: Summary }) {
       is a near-future scenario, and it is a separate page for that reason.
     </p>
     <p>
-      <strong>The study itself.</strong>{" "}
+      <b>The study itself.</b>{" "}
       <NavLink className="text-link" to="/findings">Findings</NavLink> and{" "}
       <NavLink className="text-link" to="/method">Method</NavLink> report the
       measurements behind sections 01 and 02 in full, with the limits of each
@@ -1365,7 +1396,7 @@ function FuturesPage({ summary }: { summary: Summary }) {
     </p>
 
     <p>
-      The recommendation is not wrong on its own terms — the first candidate
+      The recommendation is not wrong on its own terms: the first candidate
       does have more supporting data. But the measurements say why it has more:
       the model is most confident about chemistry resembling compounds already
       published, and compounds get published when someone funded the work.
@@ -1385,8 +1416,8 @@ function FuturesPage({ summary }: { summary: Summary }) {
       benchmark the model identifies <N>29</N> of <N>41</N> inactive
       compounds, and 29 inactives flagged is 29 slots a lab does not waste.
       Cheaper triage also lowers the cost of asking a question, which helps
-      small labs more than large ones.
-      But the same measurements point the other way — a tool most reliable where
+      small labs more than large ones. But the same measurements point the other
+      way: a tool most reliable where
       the record is densest, deployed to decide what gets funded, concentrates
       attention rather than spreading it. Access is not a property of the model.
       It depends on whether the record it learns from is broadened on purpose.
@@ -1432,12 +1463,16 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
 
   return <main className="paper">
     <p className="running-head">
-      Findings · Four measurements, each against its baseline
+      Findings · Four measurements, and what each one rests on
     </p>
     <h1>What the model adds, and where it stops</h1>
+    {/* The running head and this lede used to promise a baseline for all four
+        sections. Only 01 and 03 have one; 02 and 04 are measurements about the
+        model's output, not comparisons against a predictor. */}
     <p className="lede">
-      Four measurements on the {summary.total} held-out compounds, each compared
-      against the baseline it has to beat.
+      Four measurements on the {summary.total} held-out compounds: what the
+      model adds over the baselines it has to beat, and then three results that
+      say how much weight that first figure will bear.
     </p>
 
     <SectionMark ordinal="01" title="The margin over guessing" />
@@ -1451,8 +1486,8 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
     <p>
       A second baseline needs no model at all: give each compound the activity
       label of the training compound it most resembles. On this test set that
-      lookup scores <N>{summary.lookup}</N> — below the constant guess, so here
-      the forest does beat a label copy. On the larger 320-compound
+      lookup scores <N>{summary.lookup}</N>, which is below the constant guess,
+      so here the forest does beat a label copy. On the larger 320-compound
       general-EGFR model it does not: the lookup reaches 95.0% against the
       forest's 95.6%, two compounds out of 320.
     </p>
@@ -1477,7 +1512,7 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
         pixels apart and the eye cannot carry one to the other. */}
     <table className="data-table">
       <caption>
-        <b>Table 1</b>
+        <b>Table 2</b>
         Each predictor on the same {summary.total} compounds. The two baselines
         require no trained model; the lookup requires no scoring function and so
         produces no ranking.
@@ -1528,7 +1563,7 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
       <N>{summary.tied}</N> of them share a score with at least one other
       compound, and the largest single group holds{" "}
       <N accent>{summary.largestTie}</N>. Inside a tie, position comes from the
-      sort tie-breaker — here the ChEMBL identifier — and not from the model.
+      sort tie-breaker (here the ChEMBL identifier) and not from the model.
     </p>
 
     <figure className="figure">
@@ -1549,17 +1584,17 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
       <N accent>{summary.inactiveRecall}</N> of <N>{summary.inactiveTotal}</N>{" "}
       inactive ones. It is far better at agreeing that a compound is active
       than at ruling one out. The gap between per-class recall is significant
-      on both of this project's EGFR benchmarks — <N>p = 1.2e-06</N> for L858R
+      on both of this project's EGFR benchmarks: <N>p = 1.2e-06</N> for L858R
       and <N>p = 3.1e-10</N> for general EGFR, by Fisher's exact test.
     </p>
 
     <table className="data-table wide">
       <caption>
-        <b>Table 2</b>
+        <b>Table 3</b>
         Predicted against measured labels. With only {summary.inactiveTotal}{" "}
         held-out inactive compounds, one error moves inactive recall by{" "}
-        {(100 / summary.inactiveTotal).toFixed(0)} percentage points, so this
-        column is fragile.
+        {(100 / summary.inactiveTotal).toFixed(0)} percentage points, so the
+        recall column is fragile.
       </caption>
       <thead>
         <tr>
@@ -2147,8 +2182,8 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
     <p className="bench-note">
       Every held-out compound, with its measured IC50, the frozen model's score
       and prediction, and the ChEMBL records behind each label. Each row also
-      says whether it made the {SLOTS} slots the lab has — open one to read
-      what decided that. Filter and sort, then export exactly what you see.
+      says whether it made the {SLOTS} slots the lab has. Open one to read what
+      decided that. Filter and sort, then export exactly what you see.
     </p>
 
     <div className="controls">
@@ -2235,9 +2270,9 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
 
     <p className="bench-foot">
       A compound counts as active only when every eligible IC50 measurement
-      was at or below 1,000 nM, and{" "}
+      was at or below {CUTOFF_NM.toLocaleString()} nM, and{" "}
       {data.filter(item => item.evidenceGrade === "C").length} of {summary.total}{" "}
-      labels here rest on a single measurement — open a row and follow the
+      labels here rest on a single measurement. Open a row and follow the
       source before relying on one. Scores are activity estimates, not
       calibrated probabilities. To score compounds of your own, run{" "}
       <code>src/egfrank/predict_l858r.py --input candidates.csv</code> against
@@ -2319,8 +2354,8 @@ function CompoundRow({ candidate, cut, open, setOpen }: {
               {candidate.measurements} eligible IC50{" "}
               measurement{candidate.measurements === 1 ? "" : "s"}
               {candidate.measurements === 1
-                ? " — one paper, so nothing corroborates it"
-                : ", which agree on the 1,000 nM cutoff"}
+                ? ": one paper, so nothing corroborates it"
+                : `, which agree on the ${CUTOFF_NM.toLocaleString()} nM cutoff`}
             </dd>
 
             <dt>Nearest match</dt>
@@ -2329,7 +2364,7 @@ function CompoundRow({ candidate, cut, open, setOpen }: {
               <a href={chemblUrl("compound", candidate.nearest.id)}
                 target="_blank" rel="noreferrer">{candidate.nearest.id}</a>{" "}
               in training, which is {candidate.nearest.label}
-              {disagrees ? " — so a plain lookup would disagree" : ""}
+              {disagrees ? ", so a plain lookup would disagree" : ""}
             </dd>
 
             <dt>Check it</dt>
@@ -2396,7 +2431,7 @@ function stagesFor(summary: Summary) {
     title: "Validation",
     action: "Review eligible experiments, group measurements by compound, and check structures, values and label consistency.",
     decision: `Call a compound active only when every eligible result was at or below ${CUTOFF_NM.toLocaleString()} nM.`,
-    output: `${validated} validated compounds — ${active} active, ${validated - active} inactive.`,
+    output: `${validated} validated compounds: ${active} active, ${validated - active} inactive.`,
     script: "validate_l858r_dataset.py",
   },
   {
@@ -2409,7 +2444,7 @@ function stagesFor(summary: Summary) {
   {
     title: "Evaluation",
     action: "Score the held-out compounds once with the frozen model, alongside both baselines.",
-    decision: "Report the margin over each baseline, the class-specific errors and the score ties — not overall accuracy alone.",
+    decision: "Report the margin over each baseline, the class-specific errors and the score ties, not overall accuracy alone.",
     output: `${summary.model} of ${summary.total} correct, against ${summary.majority} for predicting active every time.`,
     script: "evaluate.py · analyze_distance.py",
   },
@@ -2451,7 +2486,7 @@ function MethodPage({ summary }: { summary: Summary }) {
 
     <table className="data-table wide">
       <caption>
-        <b>Table 3</b>
+        <b>Table 4</b>
         The four stages, the decision that constrained each one, what it
         produced, and the scripts that do it under <code>src/egfrank/</code>.
       </caption>
