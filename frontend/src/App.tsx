@@ -412,6 +412,20 @@ function Figure({ label, caption, children }: {
   </figure>;
 }
 
+/** A table that scrolls sideways on a phone, with its caption left outside the
+ *  scroll box. A <caption> is part of the table, so it inherits the table's
+ *  minimum width and gets cut off at the same edge the last column is cut off
+ *  at — the caption is the one part of a table that should never need a scroll
+ *  the reader has not made yet. The table keeps the association by name. */
+function TableFigure({ id, wide = false, caption, children }: {
+  id: string; wide?: boolean; caption: React.ReactNode; children: React.ReactNode;
+}) {
+  return <figure className={wide ? "table-figure wide" : "table-figure"}>
+    <div className="table-scroll">{children}</div>
+    <figcaption className="table-caption" id={id}>{caption}</figcaption>
+  </figure>;
+}
+
 /* === Shell ================================================================ */
 
 function App() {
@@ -980,14 +994,13 @@ function BackgroundPage() {
         measure the mono headers crowd into each other, so this one breaks out
         to the wide column — the opposite of Findings' baseline table, which
         has four short columns and sprawls if it is given the room. */}
-    <div className="table-scroll wide">
-      <table className="data-table">
-        <caption>
-          <b>Table 1</b>
-          What the model scores, what guessing the commoner class scores, and the
-          difference, as the activity line moves. The margin is the only thing the
-          model contributes.
-        </caption>
+    <TableFigure id="table-1-caption" wide caption={<>
+      <b>Table 1</b>
+      What the model scores, what guessing the commoner class scores, and the
+      difference, as the activity line moves. The margin is the only thing the
+      model contributes.
+    </>}>
+      <table className="data-table" aria-describedby="table-1-caption">
         <thead>
           <tr>
             <th scope="col">Cutoff</th>
@@ -1013,7 +1026,7 @@ function BackgroundPage() {
           </tr>)}
         </tbody>
       </table>
-    </div>
+    </TableFigure>
 
     <p>
       The cutoff does not merely move the baseline. It decides whether the model
@@ -1682,14 +1695,13 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
     {/* Not .wide: four columns, three of them two or three characters long.
         Given the 68rem column the row label and its numbers end up a thousand
         pixels apart and the eye cannot carry one to the other. */}
-    <div className="table-scroll">
-      <table className="data-table">
-        <caption>
-          <b>Table 2</b>
-          Each predictor on the same {summary.total} compounds. The two baselines
-          require no trained model; the lookup requires no scoring function and so
-          produces no ranking.
-        </caption>
+    <TableFigure id="table-2-caption" caption={<>
+      <b>Table 2</b>
+      Each predictor on the same {summary.total} compounds. The two baselines
+      require no trained model; the lookup requires no scoring function and so
+      produces no ranking.
+    </>}>
+      <table className="data-table" aria-describedby="table-2-caption">
         <thead>
           <tr>
             <th scope="col">Predictor</th>
@@ -1719,7 +1731,7 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
           </tr>
         </tbody>
       </table>
-    </div>
+    </TableFigure>
 
     <p>
       The two predictors disagree on only <N>{summary.disagreements}</N>{" "}
@@ -1762,15 +1774,14 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
       and <N>p = 3.1e-10</N> for general EGFR, by Fisher's exact test.
     </p>
 
-    <div className="table-scroll wide">
-      <table className="data-table">
-        <caption>
-          <b>Table 3</b>
-          Predicted against measured labels. With only {summary.inactiveTotal}{" "}
-          held-out inactive compounds, one error moves inactive recall by{" "}
-          {(100 / summary.inactiveTotal).toFixed(0)} percentage points, so the
-          recall column is fragile.
-        </caption>
+    <TableFigure id="table-3-caption" wide caption={<>
+      <b>Table 3</b>
+      Predicted against measured labels. With only {summary.inactiveTotal}{" "}
+      held-out inactive compounds, one error moves inactive recall by{" "}
+      {(100 / summary.inactiveTotal).toFixed(0)} percentage points, so the
+      recall column is fragile.
+    </>}>
+      <table className="data-table" aria-describedby="table-3-caption">
         <thead>
           <tr>
             <th scope="col">Measured</th>
@@ -1794,7 +1805,7 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
           </tr>
         </tbody>
       </table>
-    </div>
+    </TableFigure>
 
     <SectionMark ordinal="04" title="Distance from the training set" />
     <p>
@@ -1955,14 +1966,24 @@ function ChemblLinks({ kind, ids }: { kind: "compound" | "assay" | "document"; i
    same score" is visible rather than inferred. The connector is not a second
    encoding: it joins points that are equal on the vertical axis. */
 
-const MAP = {
+/* Two frames, as the bar charts have. The wide one is 1.9:1 and fine on a
+   desktop; on a phone it scaled to 0.48 of a unit per pixel, which is why its
+   labels had to be set at 19px to read at all and still collided with each
+   other. The portrait frame scales to about 0.93, so the text can be sized
+   normally and the 66 points get vertical room instead of being stacked into
+   a 180-pixel band. */
+const MAP_WIDE = {
   width: 820, height: 440,
   left: 54, right: 20, top: 24, bottom: 58,
 };
-const PLOT = {
-  w: MAP.width - MAP.left - MAP.right,
-  h: MAP.height - MAP.top - MAP.bottom,
+const MAP_TALL = {
+  width: 420, height: 520,
+  left: 48, right: 26, top: 54, bottom: 66,
 };
+const plotOf = (map: typeof MAP_WIDE) => ({
+  w: map.width - map.left - map.right,
+  h: map.height - map.top - map.bottom,
+});
 
 /* Sweep then rise: dots arrive left to right, each growing from the baseline
    to its score, so the figure forms the way the frontispiece does and then
@@ -1984,6 +2005,8 @@ function CompoundMap({ data, shown, picked, onPick, onEnlarge }: {
   onEnlarge?: () => void;
 }) {
   const narrow = useMediaQuery("(max-width: 680px)");
+  const MAP = narrow ? MAP_TALL : MAP_WIDE;
+  const PLOT = plotOf(MAP);
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [elapsed, setElapsed] = useState(reduceMotion ? FORM_TOTAL : 0);
   const [hoverId, setHoverId] = useState("");
@@ -2018,7 +2041,7 @@ function CompoundMap({ data, shown, picked, onPick, onEnlarge }: {
     return <g className="map-field">
       {dots.map(dot => <circle key={dot.key} cx={dot.x} cy={dot.y} r={dot.r} />)}
     </g>;
-  }, []);
+  }, [MAP]);
 
   const counts = useMemo(() => ({
     active: data.filter(node => node.label === "active").length,
@@ -2099,9 +2122,16 @@ function CompoundMap({ data, shown, picked, onPick, onEnlarge }: {
           labels sit just above the axis: no compound scores below 0.28, so
           the bottom strip is the one place in the plot nothing occupies. */}
       <g className="map-bands" style={{ opacity: lateOpacity }}>
-        {BAND_EDGES.map(edge => <g key={edge}>
+        {/* Fanned outwards from their own lines. The two edges are 0.15
+            apart, which in the portrait frame is narrower than one of these
+            labels, so both set to the right of their line ran into each
+            other. */}
+        {BAND_EDGES.map((edge, index) => <g key={edge}>
           <line x1={atX(edge)} y1={MAP.top} x2={atX(edge)} y2={atY(0)} />
-          <text x={atX(edge) + 4} y={atY(0) - 6}>band {edge.toFixed(2)}</text>
+          <text x={atX(edge) + (index === 0 ? -4 : 4)} y={atY(0) - 6}
+            textAnchor={index === 0 ? "end" : "start"}>
+            band {edge.toFixed(2)}
+          </text>
         </g>)}
       </g>
 
@@ -2113,11 +2143,18 @@ function CompoundMap({ data, shown, picked, onPick, onEnlarge }: {
           x={MAP.left - 8} y={atY(tick) + 3} textAnchor="end">
           {tick.toFixed(2)}
         </text>)}
+        {/* The end ticks are anchored to their own ends. Centred, the last
+            one hangs half its width past the plot and off the viewBox, which
+            is what clipped the 1.00 at the right-hand end. */}
         {TICKS.map(tick => <text key={`x${tick}`} className="tick-label"
-          x={atX(tick)} y={atY(0) + 16} textAnchor="middle">
+          x={atX(tick)} y={atY(0) + 16}
+          textAnchor={tick === 0 ? "start" : tick === 1 ? "end" : "middle"}>
           {tick.toFixed(2)}
         </text>)}
-        <text className="axis-title" x={MAP.left} y={MAP.top - 10}>
+        {/* Right, not left: the cut annotation claims the top left corner,
+            because the cut falls near the top of the score axis. */}
+        <text className="axis-title" x={MAP.left + PLOT.w} y={MAP.top - 10}
+          textAnchor="end">
           model score ↑
         </text>
         <text className="axis-title" x={MAP.left + PLOT.w} y={atY(0) + 34}
@@ -2146,8 +2183,12 @@ function CompoundMap({ data, shown, picked, onPick, onEnlarge }: {
         {/* Left end, not right: the cut falls high on the score axis, and at
             the right end the label would sit among the top-scoring dots.
             Nothing is less than 0.29 similar to training, so the left margin
-            of the plot is empty at every height. */}
-        <text x={MAP.left + 6} y={atY(cut.score) - 8}>
+            of the plot is empty at every height. Clamped out of the plot when
+            the line sits too near the top to label from inside it, which at
+            a cut of 0.98 is always: below that clamp the label was printed
+            across the band of dots scoring 0.99 and 1.00. */}
+        <text x={MAP.left + 6}
+          y={Math.max(MAP.top - 10, atY(cut.score) - 8)}>
           the {SLOTS} slots run out at {cut.key}
         </text>
       </g>}
@@ -2390,19 +2431,25 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
           and "median sim." were terms of art explained nowhere here, and
           both are still available — one as a filter with its own count, the
           other on Findings, where there is room to say what it means. */}
-      <dl className="bench-stats">
-        <div><dt>model errors</dt><dd>{summary.errors}</dd></div>
-        <div><dt>measured inactive</dt><dd>{summary.inactiveTotal}</dd></div>
-        {cut && <div>
-          <dt>tied at the cut</dt><dd>{cut.tied}</dd>
-        </div>}
-      </dl>
-      {/* These three describe the whole held-out set and do not move with
-          the filters. Directly above a filter bar that is worth saying, and
-          saying it costs one line. */}
-      <p className="bench-stats-note">
-        across all {summary.total}, not the current filter
-      </p>
+      {/* The figures and the line qualifying them are one flex item, not
+          two. As siblings of the heading they were separated by the head's
+          own 2rem gap, which put the qualifier nearer the paragraph below
+          it than the numbers it qualifies. */}
+      <div className="bench-figures">
+        <dl className="bench-stats">
+          <div><dt>model errors</dt><dd>{summary.errors}</dd></div>
+          <div><dt>measured inactive</dt><dd>{summary.inactiveTotal}</dd></div>
+          {cut && <div>
+            <dt>tied at the cut</dt><dd>{cut.tied}</dd>
+          </div>}
+        </dl>
+        {/* These three describe the whole held-out set and do not move with
+            the filters. Directly above a filter bar that is worth saying,
+            and saying it costs one line. */}
+        <p className="bench-stats-note">
+          across all {summary.total}, not the current filter
+        </p>
+      </div>
     </div>
 
     {/* What the columns are, and which of them the model produced, said
@@ -2425,18 +2472,23 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
         Filters{activeFilters ? ` · ${activeFilters} on` : ""}{" "}
         {filtersShown ? "▴" : "▾"}
       </button>
-      <label className="sort-control">
-        <span>Sort by</span>
-        <select value={sort.key}
+      {/* The key and its direction are one control and wrap as one. Left as
+          siblings of the filters button, the direction wrapped to a line of
+          its own and sat under the page's left margin, a lone arrow with
+          nothing to say what it pointed at. A div rather than a label, so
+          the arrow is not inside the select's own label. */}
+      <div className="sort-control">
+        <span id="sort-by">Sort by</span>
+        <select aria-labelledby="sort-by" value={sort.key}
           onChange={event => setSort({ key: event.target.value as SortKey, dir: 1 })}>
           {SORT_KEYS.map(key => <option key={key} value={key}>{SORT_MENU[key]}</option>)}
         </select>
-      </label>
-      <button className="link-button"
-        aria-label={sort.dir === 1 ? "Sort descending" : "Sort ascending"}
-        onClick={() => setSort(current => ({ ...current, dir: current.dir === 1 ? -1 : 1 }))}>
-        {sort.dir === 1 ? "▲" : "▼"}
-      </button>
+        <button className="sort-dir"
+          aria-label={sort.dir === 1 ? "Sort descending" : "Sort ascending"}
+          onClick={() => setSort(current => ({ ...current, dir: current.dir === 1 ? -1 : 1 }))}>
+          {sort.dir === 1 ? "▲" : "▼"}
+        </button>
+      </div>
     </div>}
 
     <div className="controls" id="register-filters"
@@ -2444,7 +2496,9 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
       <label className="control grow">
         <span>Search</span>
         <input value={query} onChange={event => setQuery(event.target.value)}
-          placeholder="chembl id, smiles, scaffold, assay, document" />
+          placeholder={narrow
+            ? "chembl id, smiles, scaffold"
+            : "chembl id, smiles, scaffold, assay, document"} />
       </label>
       {/* Named for what they select on, in the page's own words. "Outcome",
           "vs lookup" and "Nearest sim." each needed a definition this page
@@ -2780,13 +2834,12 @@ function MethodPage({ summary }: { summary: Summary }) {
       evaluation verifies them before it runs.
     </p>
 
-    <div className="table-scroll wide">
-      <table className="data-table">
-        <caption>
-          <b>Table 4</b>
-          The four stages, the decision that constrained each one, what it
-          produced, and the scripts that do it under <code>src/egfrank/</code>.
-        </caption>
+    <TableFigure id="table-4-caption" wide caption={<>
+      <b>Table 4</b>
+      The four stages, the decision that constrained each one, what it
+      produced, and the scripts that do it under <code>src/egfrank/</code>.
+    </>}>
+      <table className="data-table is-prose" aria-describedby="table-4-caption">
         <thead>
           <tr>
             <th scope="col">Stage</th>
@@ -2807,7 +2860,7 @@ function MethodPage({ summary }: { summary: Summary }) {
           </tr>)}
         </tbody>
       </table>
-    </div>
+    </TableFigure>
 
     <SectionMark ordinal="03" title="What this cannot support" />
     <p>

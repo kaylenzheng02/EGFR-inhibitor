@@ -281,14 +281,14 @@
   padding: 0; border: 0; background: none; color: inherit; font: inherit;
   cursor: zoom-in; text-align: left;
 }
-/* Top right, not bottom right. Figure 1 sets its margin label below the
-   axis at the right-hand end, which is exactly where this was sitting; the
-   top right corner is empty in all three charts. */
+/* Under the plot, not inside it. Every corner of a chart is a corner some
+   series can reach: bottom right is where Figure 1 puts its margin label and
+   top right is where Figure 3 puts the count over its tallest bar, which the
+   hint was printed across. Its own line collides with nothing, at the cost
+   of one line of height. */
 .figure-open-hint {
-  position: absolute; right: 0; top: 0;
-  padding: 0.15rem 0.4rem;
+  display: block; padding: 0.3rem 0 0; text-align: right;
   font-family: var(--mono); font-size: var(--t1); color: var(--faint);
-  background: var(--paper);
 }
 .figure-open:hover .figure-open-hint,
 .figure-open:focus-visible .figure-open-hint { color: var(--accent); }
@@ -360,7 +360,7 @@ body:has(dialog[open]) { overflow: hidden; }
   border-top: 1px solid var(--rule);
   font-size: var(--t2); line-height: 1.5; color: var(--muted);
 }
-.figure figcaption b, .data-table caption b {
+.figure figcaption b, .table-caption b {
   font-family: var(--mono); font-size: var(--t1); font-weight: 600;
   text-transform: uppercase; letter-spacing: 0.07em;
   color: var(--ink); margin-right: 0.5rem;
@@ -392,16 +392,34 @@ body:has(dialog[open]) { overflow: hidden; }
    dozen characters a line. So each table sits in its own scroll box: past the
    narrow breakpoint the table scrolls sideways inside this box and the page
    itself never does, which is the failure that makes a site feel broken on a
-   phone. The caption stays inside the table, where a screen reader expects
-   it, so it scrolls with the table at that width. */
-.table-scroll { overflow-x: auto; }
+   phone. The caption sits outside that box, so the sentence explaining the
+   table is never behind a scroll the reader has not made yet.
 
-.data-table { width: 100%; border-collapse: collapse; margin: 2.25rem 0; }
-.data-table caption {
-  caption-side: bottom; margin-top: 1rem; padding-top: 0.7rem;
+   The two gradients are the standard cue that a box scrolls: the paper-
+   coloured pair scroll with the content and the shadows do not, so each
+   shadow is covered while that edge is at its end and shows when it is not.
+   Without it the cut-off column reads as a bug rather than as more table. */
+.table-scroll {
+  overflow-x: auto;
+  background:
+    linear-gradient(to right, var(--paper) 40%, transparent)
+      left center / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--paper) 40%, transparent)
+      right center / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, rgba(17, 24, 39, 0.1), transparent)
+      left center / 0.75rem 100% no-repeat scroll,
+    linear-gradient(to left, rgba(17, 24, 39, 0.1), transparent)
+      right center / 0.75rem 100% no-repeat scroll;
+}
+
+.table-figure { margin: 2.25rem 0; }
+.table-caption {
+  margin-top: 1rem; padding-top: 0.7rem;
   border-top: 1px solid var(--rule);
   font-size: var(--t2); line-height: 1.5; color: var(--muted); text-align: left;
 }
+
+.data-table { width: 100%; border-collapse: collapse; margin: 0; }
 .data-table th, .data-table td {
   padding: 0.6rem 0.75rem; text-align: left; vertical-align: top;
   border-bottom: 1px solid var(--rule);
@@ -434,7 +452,7 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 /* .bench-foot included: it carries a script path with a flag, which the
    block treatment above would otherwise run past the edge of a phone. */
-.paper p code, .bench-note code, .bench-foot code {
+.paper p code, .table-caption code, .bench-note code, .bench-foot code {
   display: inline; margin: 0; font-size: 0.82em; color: var(--accent);
   word-break: break-word;
 }
@@ -513,11 +531,23 @@ body:has(dialog[open]) { overflow: hidden; }
 }
 .sort-control {
   display: flex; align-items: center; gap: 0.5rem; margin-left: auto;
+  flex-wrap: nowrap;
 }
+.sort-control select { max-width: 9rem; }
 .sort-control > span {
   font-family: var(--mono); font-size: 0.68rem;
   text-transform: uppercase; letter-spacing: 0.07em; color: var(--faint);
 }
+/* A single glyph set as a text link is a four-millimetre target against the
+   right edge of the screen. The padding is the whole point of the rule. */
+.sort-dir {
+  display: flex; align-items: center; justify-content: center;
+  min-width: 2.75rem; min-height: 2.75rem; padding: 0;
+  margin-right: -0.6rem;
+  border: 0; background: none; cursor: pointer;
+  font-family: var(--mono); font-size: var(--t2); color: var(--accent);
+}
+.sort-dir:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .controls {
   display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: flex-end;
@@ -797,6 +827,17 @@ body:has(dialog[open]) { overflow: hidden; }
 
 .rank { font-family: var(--mono); font-size: var(--t1); color: var(--faint); }
 
+/* The same span in a table row. It was only ever styled inside .identity, so
+   in Table 1 and Table 4 it stayed inline, in the row head's own bold serif,
+   with no space before it: "Data" and the sentence after it rendered as
+   "DataStart from a dated ChEMBL snapshot". A block, and the row head's
+   weight dropped, because what follows the stage name is a description and
+   not part of its name. */
+.data-table tbody th .tie-note {
+  display: block; margin-top: 0.3rem;
+  font-weight: 400; font-size: var(--t2); color: var(--muted);
+}
+
 .identity { display: flex; align-items: center; gap: 0.7rem; }
 .identity .row-open {
   font-family: var(--mono); font-size: var(--t2); font-weight: 600;
@@ -1048,14 +1089,12 @@ body:has(dialog[open]) { overflow: hidden; }
     box-shadow: none;
   }
 
-  /* A 14-unit hit circle is about 12 screen pixels across on a phone, well
-     under a fingertip. These roughly double it, and the dot grows with it
-     so the target matches what is drawn. Not the 44px usually asked for:
-     these points sit close enough together that a circle that large would
-     start taking its neighbours' taps. */
-  .map-node .hit { r: 26; }
-  .map-node .dot { r: 8; }
-  .map-node .ring { r: 14; }
+  /* The portrait frame does most of this on its own: at about 0.93 of a
+     pixel per unit the 14-unit hit circle is already 26 screen pixels
+     across, and the drawn dot is the size it is on a desktop. This widens
+     the target a little further without reaching the 44px usually asked
+     for, which here would take the neighbouring points' taps. */
+  .map-node .hit { r: 18; }
 }
 
 /* Chart text is in viewBox user units, so what it renders at depends on how
@@ -1074,6 +1113,22 @@ body:has(dialog[open]) { overflow: hidden; }
      rather than compress. 28rem is about where three columns of sentences
      stay readable. */
   .data-table { min-width: 28rem; }
+  /* Table 4 holds a sentence in every cell rather than a figure. At 28rem
+     its three columns get about two words a line each, which is narrower
+     than the scroll it is trying to avoid. */
+  .data-table.is-prose { min-width: 36rem; }
+
+  /* Three figures across a phone, rather than two and an orphan. Shortening
+     the labels' tracking and the space between them is enough to fit the
+     longest pair; the row gap is there for the screen narrow enough that it
+     is not. */
+  .bench-stats { gap: 0.9rem 1.1rem; }
+  .bench-stats dt { font-size: 0.62rem; letter-spacing: 0.04em; }
+
+  /* Both controls together on the left. Pushed apart they wrap to two rows
+     anyway at this width, and the second one then sits alone against the
+     right edge, which reads as a stray rather than as the pair it is. */
+  .sort-control { margin-left: 0; }
 }
 
 /* The compound map needs the same compensation as the charts above and had
@@ -1083,21 +1138,13 @@ body:has(dialog[open]) { overflow: hidden; }
    0.42px and a 9px label renders at under four screen pixels. These sizes
    bring the map's text back to roughly where the charts' land. */
 @media (max-width: 680px) {
-  .map-axis .tick-label { font-size: 15px; }
-  .map-axis .axis-title { font-size: 15px; }
-  .map-bands text { font-size: 14px; }
-  .map-cut text { font-size: 15px; }
+  .map-axis .tick-label { font-size: 11px; }
+  .map-axis .axis-title { font-size: 11px; }
+  .map-bands text { font-size: 10px; }
+  .map-cut text { font-size: 11px; }
   /* The key sits on a panel whose 198-unit background is an attribute on the
      rect, sized for its longest label. 12px is the largest that still fits
-     inside it, so the key gains less here than the free-standing labels do.
-     Making it match them means resizing the panel and its row pitch, which
-     needs looking at on a device. */
-  .map-key text { font-size: 12px; }
-}
-@media (max-width: 460px) {
-  .map-axis .tick-label { font-size: 19px; }
-  .map-axis .axis-title { font-size: 19px; }
-  .map-bands text { font-size: 17px; }
-  .map-cut text { font-size: 19px; }
-  .map-key text { font-size: 12px; }
+     inside it, so the key stays where it is while the free-standing labels
+     move. In the portrait frame that is close to their size anyway. */
+  .map-key text { font-size: 11px; }
 }
