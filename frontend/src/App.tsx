@@ -1983,6 +1983,7 @@ function CompoundMap({ data, shown, picked, onPick, onEnlarge }: {
   /* Absent in the copy that is already full size. */
   onEnlarge?: () => void;
 }) {
+  const narrow = useMediaQuery("(max-width: 680px)");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [elapsed, setElapsed] = useState(reduceMotion ? FORM_TOTAL : 0);
   const [hoverId, setHoverId] = useState("");
@@ -2221,8 +2222,12 @@ function CompoundMap({ data, shown, picked, onPick, onEnlarge }: {
         the viewBox, which needs no measuring of the rendered element, and it
         flips side near the edges so it is never clipped. pointer-events are
         off, or it would steal the hover that opened it. */}
+    {/* On a phone the readout is a panel below the map rather than a card
+        floated over it, so the inline placement is left off there and
+        App.css puts it in flow. A 17rem card covered most of the screen and
+        sat on the very dots it was describing. */}
     {hovered && hoveredAt && <div className="map-pop" role="tooltip"
-      style={{
+      style={narrow ? undefined : {
         left: `${(hoveredAt.x / MAP.width) * 100}%`,
         top: `${(hoveredAt.y / MAP.height) * 100}%`,
         transform: `translate(${hoveredAt.x > MAP.width * 0.62 ? "calc(-100% - 14px)" : "14px"}, ${hoveredAt.y < MAP.height * 0.34 ? "12px" : "calc(-100% - 12px)"})`,
@@ -2392,6 +2397,12 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
           <dt>tied at the cut</dt><dd>{cut.tied}</dd>
         </div>}
       </dl>
+      {/* These three describe the whole held-out set and do not move with
+          the filters. Directly above a filter bar that is worth saying, and
+          saying it costs one line. */}
+      <p className="bench-stats-note">
+        across all {summary.total}, not the current filter
+      </p>
     </div>
 
     {/* What the columns are, and which of them the model produced, said

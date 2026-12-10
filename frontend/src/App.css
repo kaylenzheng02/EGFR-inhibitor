@@ -281,8 +281,11 @@
   padding: 0; border: 0; background: none; color: inherit; font: inherit;
   cursor: zoom-in; text-align: left;
 }
+/* Top right, not bottom right. Figure 1 sets its margin label below the
+   axis at the right-hand end, which is exactly where this was sitting; the
+   top right corner is empty in all three charts. */
 .figure-open-hint {
-  position: absolute; right: 0; bottom: 0;
+  position: absolute; right: 0; top: 0;
   padding: 0.15rem 0.4rem;
   font-family: var(--mono); font-size: var(--t1); color: var(--faint);
   background: var(--paper);
@@ -429,7 +432,9 @@ body:has(dialog[open]) { overflow: hidden; }
   font-family: var(--mono); font-size: 0.68rem; font-weight: 400;
   color: var(--accent);
 }
-.paper p code, .bench-note code {
+/* .bench-foot included: it carries a script path with a flag, which the
+   block treatment above would otherwise run past the edge of a phone. */
+.paper p code, .bench-note code, .bench-foot code {
   display: inline; margin: 0; font-size: 0.82em; color: var(--accent);
   word-break: break-word;
 }
@@ -475,6 +480,12 @@ body:has(dialog[open]) { overflow: hidden; }
 .bench-stats dd {
   margin: 0; font-family: var(--mono); font-size: var(--t4); font-weight: 600;
   line-height: 1;
+}
+
+.bench-stats-note {
+  margin: 0.5rem 0 0;
+  font-family: var(--mono); font-size: 0.68rem;
+  text-transform: uppercase; letter-spacing: 0.07em; color: var(--faint);
 }
 
 .bench-note {
@@ -1030,6 +1041,23 @@ body:has(dialog[open]) { overflow: hidden; }
 /* Chart text is in viewBox user units, so a narrow viewport scales it down.
    At 400px a 640-unit chart renders at 0.63x, which would put 11-unit labels
    at 7 screen pixels; these sizes bring them back to roughly 11. */
+@media (max-width: 680px) {
+  /* The readout sits under the map here instead of over it. */
+  .map-pop {
+    position: static; width: auto; margin-top: 0.75rem;
+    box-shadow: none;
+  }
+
+  /* A 14-unit hit circle is about 12 screen pixels across on a phone, well
+     under a fingertip. These roughly double it, and the dot grows with it
+     so the target matches what is drawn. Not the 44px usually asked for:
+     these points sit close enough together that a circle that large would
+     start taking its neighbours' taps. */
+  .map-node .hit { r: 26; }
+  .map-node .dot { r: 8; }
+  .map-node .ring { r: 14; }
+}
+
 /* Chart text is in viewBox user units, so what it renders at depends on how
    far the frame is being scaled. Two things since these were first set have
    changed that, and both shrink the correction needed:
