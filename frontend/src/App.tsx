@@ -1929,8 +1929,10 @@ const TICKS = [0, 0.25, 0.5, 0.75, 1];
 /** The band edges in BANDS, which come from analyze_distance.py. */
 const BAND_EDGES = [0.55, 0.7];
 
-function CompoundMap({ data, shown, picked, onPick }: {
+function CompoundMap({ data, shown, picked, onPick, onEnlarge }: {
   data: Enriched[]; shown: Set<string>; picked: string; onPick: (id: string) => void;
+  /* Absent in the copy that is already full size. */
+  onEnlarge?: () => void;
 }) {
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const [elapsed, setElapsed] = useState(reduceMotion ? FORM_TOTAL : 0);
@@ -2025,6 +2027,10 @@ function CompoundMap({ data, shown, picked, onPick }: {
       the model trained on.</b> The dashed line is the {SLOTS} slots the lab
       actually has. Point at a compound to read it, or{" "}
       <b>click it to open its row below</b>.
+      {onEnlarge && <>
+        {" "}
+        <button className="link-button" onClick={onEnlarge}>Open it full size ⤢</button>
+      </>}
     </p>
 
     <div className="map-frame">
@@ -2225,6 +2231,7 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
   const [measured, setMeasured] = useState("all");
   const [band, setBand] = useState("all");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "rank", dir: 1 });
+  const [slot, setSlot] = useState("all");
   const [openId, setOpenId] = useState("");
   const [mapOpen, setMapOpen] = useState(false);
   const [mapBig, setMapBig] = useState(false);
@@ -2234,10 +2241,22 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
   // row's explanation of why it is or is not inside it.
   const cut = useMemo(() => twelveSlotCut(data), [data]);
 
+  /* Whether a compound made the twelve is what this page is about, and it
+     was the one thing a reader could see on every row but not select by. */
+  const slotCounts = useMemo(() => {
+    const tally = { clear: 0, tied: 0, out: 0 };
+    for (const item of data) {
+      const standing = standingOf(item, cut);
+      if (standing) tally[standing.kind] += 1;
+    }
+    return tally;
+  }, [data, cut]);
+
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     const rows = data.filter(item => {
       if (!bandTest(item.nearest.similarity)) return false;
+      if (slot !== "all" && standingOf(item, cut)?.kind !== slot) return false;
       if (outcome === "correct" && item.predictedLabel !== item.label) return false;
       if (outcome === "wrong" && item.predictedLabel === item.label) return false;
       const agrees = item.nearest.label === item.predictedLabel;
@@ -2266,7 +2285,7 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
     };
     // Rank is the stable fallback so equal keys never reorder arbitrarily.
     return rows.sort((a, b) => compare(a, b) * sort.dir || a.rank - b.rank);
-  }, [data, query, outcome, agreement, measured, sort, bandTest]);
+  }, [data, query, outcome, agreement, measured, slot, cut, sort, bandTest]);
 
   const shownIds = useMemo(() => new Set(filtered.map(item => item.id)), [filtered]);
 
@@ -2278,7 +2297,7 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
 
   const reset = () => {
     setQuery(""); setOutcome("all"); setAgreement("all");
-    setMeasured("all"); setBand("all");
+    setMeasured("all"); setBand("all"); setSlot("all");
   };
 
   /* Clicking a dot on the map opens that compound's row. The filters dim
@@ -2295,7 +2314,7 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
     });
   };
   const filtersOn = query !== "" || outcome !== "all" || agreement !== "all"
-    || measured !== "all" || band !== "all";
+    || measured !== "all" || band !== "all" || slot !== "all";
 
   return <main className="bench">
     <div className="bench-head">
@@ -2316,11 +2335,17 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
       </dl>
     </div>
 
+    {/* What the columns are, and which of them the model produced, said
+        before the table rather than left to be worked out from it: that
+        division is the project's whole claim. The instruction to filter,
+        sort and export that used to end this paragraph is gone, because the
+        controls for all three are visible directly below it. */}
     <p className="bench-note">
-      Every held-out compound, with its measured IC50, the frozen model's score
-      and prediction, and the ChEMBL records behind each label. Each row also
-      says whether it made the {SLOTS} slots the lab has. Open one to read what
-      decided that. Filter and sort, then export exactly what you see.
+      Every held-out compound. <b>Score and the model's prediction are
+      estimates; the IC50 and the measured label are what a laboratory
+      found.</b> Each row says whether the compound made the {SLOTS} slots the
+      lab has, and opening one shows what decided that, with the ChEMBL
+      records behind the label.
     </p>
 
     <div className="controls">
@@ -2329,24 +2354,29 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
         <input value={query} onChange={event => setQuery(event.target.value)}
           placeholder="chembl id, smiles, scaffold, assay, document" />
       </label>
+      {/* Named for what they select on, in the page's own words. "Outcome",
+          "vs lookup" and "Nearest sim." each needed a definition this page
+          does not carry: the first two are about the model, the third is a
+          similarity, and the labels now say so. */}
       <label className="control">
-        <span>Outcome</span>
+        <span>Twelve slots</span>
+        <select value={slot} onChange={event => setSlot(event.target.value)}>
+          <option value="all">all</option>
+          <option value="clear">inside the {SLOTS} ({slotCounts.clear})</option>
+          <option value="tied">tied at the cut ({slotCounts.tied})</option>
+          <option value="out">outside ({slotCounts.out})</option>
+        </select>
+      </label>
+      <label className="control">
+        <span>Model was</span>
         <select value={outcome} onChange={event => setOutcome(event.target.value)}>
           <option value="all">all</option>
-          <option value="wrong">model wrong ({summary.errors})</option>
-          <option value="correct">model correct ({summary.model})</option>
+          <option value="wrong">wrong ({summary.errors})</option>
+          <option value="correct">correct ({summary.model})</option>
         </select>
       </label>
       <label className="control">
-        <span>vs lookup</span>
-        <select value={agreement} onChange={event => setAgreement(event.target.value)}>
-          <option value="all">all</option>
-          <option value="disagree">disagree ({summary.disagreements})</option>
-          <option value="agree">agree ({summary.total - summary.disagreements})</option>
-        </select>
-      </label>
-      <label className="control">
-        <span>Measured</span>
+        <span>Measured as</span>
         <select value={measured} onChange={event => setMeasured(event.target.value)}>
           <option value="all">all</option>
           <option value="active">active ({summary.activeTotal})</option>
@@ -2354,7 +2384,15 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
         </select>
       </label>
       <label className="control">
-        <span>Nearest sim.</span>
+        <span>Plain lookup</span>
+        <select value={agreement} onChange={event => setAgreement(event.target.value)}>
+          <option value="all">all</option>
+          <option value="disagree">disagrees ({summary.disagreements})</option>
+          <option value="agree">agrees ({summary.total - summary.disagreements})</option>
+        </select>
+      </label>
+      <label className="control">
+        <span>Similar to training</span>
         <select value={band} onChange={event => setBand(event.target.value)}>
           {BANDS.map(item => <option key={item.key} value={item.key}>
             {item.key === "all" ? "all" : item.label}
@@ -2363,21 +2401,25 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
       </label>
     </div>
 
+    {/* How many compounds the filters leave is the answer to every question
+        asked above, and it used to be legible only inside the export
+        button's label. It leads the bar now, and the button says what it
+        does. role=status so a screen reader hears the count change. */}
     <div className="result-bar">
+      <p className="result-count" role="status">
+        {filtered.length === data.length
+          ? <>All <b>{data.length}</b> compounds</>
+          : <><b>{filtered.length}</b> of {data.length} compounds</>}
+      </p>
       <div className="result-actions">
         {filtersOn && <button className="link-button" onClick={reset}>clear filters</button>}
         <button className="map-button" aria-expanded={mapOpen}
           onClick={() => setMapOpen(open => !open)}>
           {mapOpen ? "Hide compound map" : "View compound map"}
         </button>
-        {/* Offered whether or not the map is open below, because on a narrow
-            screen the full-size copy is the one worth reading. */}
-        <button className="map-button" onClick={() => setMapBig(true)}>
-          Open the map full size ⤢
-        </button>
         <button className="export-button" disabled={filtered.length === 0}
           onClick={() => exportCsv(filtered)}>
-          Export {filtered.length} rows as CSV ↓
+          Export CSV ↓
         </button>
       </div>
     </div>
@@ -2385,7 +2427,8 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
     {/* Mounted only while open, so the settling animation runs each time it is
         opened rather than once per page load. */}
     {mapOpen && <CompoundMap data={data} shown={shownIds}
-      picked={openId} onPick={pickFromMap} />}
+      picked={openId} onPick={pickFromMap}
+      onEnlarge={() => setMapBig(true)} />}
 
     {/* Picking a compound in the full-size map closes it: the point of
         picking one is to read its row, and the row is on the page behind. */}
