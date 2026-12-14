@@ -691,7 +691,7 @@ function BackgroundPage() {
     <p className="running-head">
       Background · The biology, and where this project's choices came from
     </p>
-    <h1>EGFR, lung cancer, and the decisions behind the numbers</h1>
+    <h1>EGFR biology, therapeutic resistance, and model-guided compound prioritization</h1>
 
     <p className="lede">
       Before the measurements: what EGFR is, how it breaks in lung cancer, what
@@ -701,7 +701,7 @@ function BackgroundPage() {
       decisions this project took from other people's work.
     </p>
 
-    <SectionMark ordinal="01" title="What EGFR does when nothing is wrong" id="egfr" />
+    <SectionMark ordinal="01" title="Physiological role of EGFR" id="egfr" />
 
     <p>
       The epidermal growth factor receptor is a{" "}
@@ -722,7 +722,7 @@ function BackgroundPage() {
       are what the mutation exploits, and both are what the drugs attack.
     </p>
 
-    <SectionMark ordinal="02" title="How it breaks in non-small cell lung cancer" id="nsclc" />
+    <SectionMark ordinal="02" title="EGFR dysregulation in non-small cell lung cancer" id="nsclc" />
 
     <p>
       EGFR mutations were{" "}
@@ -775,7 +775,7 @@ function BackgroundPage() {
       </p>
     </div>
 
-    <SectionMark ordinal="03" title="What L858R actually changes" id="l858r" />
+    <SectionMark ordinal="03" title="Functional consequences of L858R" id="l858r" />
 
     <p>
       The name is a coordinate and a substitution: at position 858 of the
@@ -806,7 +806,7 @@ function BackgroundPage() {
       it druggable: a selectivity window that exists by accident.
     </p>
 
-    <SectionMark ordinal="04" title="The drugs, and why they stop working" id="tkis" />
+    <SectionMark ordinal="04" title="EGFR inhibitors and acquired resistance" id="tkis" />
 
     <p>
       EGFR inhibitors are{" "}
@@ -844,7 +844,7 @@ function BackgroundPage() {
       computational screening promises to fix.
     </p>
 
-    <SectionMark ordinal="05" title="What computational discovery has delivered" id="field" />
+    <SectionMark ordinal="05" title="Computational approaches to drug discovery" id="field" />
 
     <p>
       The clearest public demonstration remains a 2020 antibiotic search rather
@@ -895,7 +895,7 @@ function BackgroundPage() {
       because the inputs are not published.
     </p>
 
-    <SectionMark ordinal="06" title="Why work on this" id="motivation" />
+    <SectionMark ordinal="06" title="Rationale for this study" id="motivation" />
 
     <p>
       EGFR is an unusually good place to ask whether a ranking model can be
@@ -946,7 +946,7 @@ function BackgroundPage() {
       inhibitor. The model is the instrument, not the result.
     </p>
 
-    <SectionMark ordinal="07" title="The choices this project inherited" id="choices" />
+    <SectionMark ordinal="07" title="Key analytical decisions" id="choices" />
 
     <p>
       Four decisions underneath every number on this site were made before the
@@ -955,7 +955,7 @@ function BackgroundPage() {
       catch.
     </p>
 
-    <h3>The {CUTOFF_NM.toLocaleString()} nM activity cutoff</h3>
+    <h3>Defining activity at {CUTOFF_NM.toLocaleString()} nM</h3>
     <p>
       A compound counts as active here only when every eligible measurement of
       it came in at or below <N>{CUTOFF_NM.toLocaleString()} nM</N>. No
@@ -1044,7 +1044,7 @@ function BackgroundPage() {
       <NavLink className="text-link" to="/findings">Findings</NavLink>.
     </p>
 
-    <h3>Splitting by scaffold rather than at random</h3>
+    <h3>Scaffold-based data partitioning</h3>
     <p>
       A random division would let two compounds differing by one methyl group
       land on opposite sides, so the model would be graded partly on compounds
@@ -1126,7 +1126,7 @@ function BackgroundPage() {
       split is used here.
     </p>
 
-    <h3>A random forest over fingerprints as the thing to beat</h3>
+    <h3>Fingerprint-based random forest model</h3>
     <p>
       Each compound's substructures are hashed into a 2,048-bit Morgan
       fingerprint, and an ensemble of decision trees learns from those vectors.
@@ -1155,7 +1155,7 @@ function BackgroundPage() {
       </span>
     </p>
 
-    <h3>Two hundred flagged, twelve testable</h3>
+    <h3>From 200 candidates to 12 experimental slots</h3>
     <p>
       The premise the whole site answers began as a stated assumption. It turns
       out to sit squarely inside what the literature reports. A critical analysis
@@ -1194,7 +1194,7 @@ function BackgroundPage() {
       is also the lab with the least room to waste a slot.
     </p>
 
-    <SectionMark ordinal="→" title="Cited sources" />
+    <SectionMark ordinal="→" title="References" />
 
     <ol className="references">
       <li>
@@ -1332,7 +1332,7 @@ function HomePage({ summary }: { summary: Summary }) {
     <p className="running-head">
       Overview · The argument, in three sections
     </p>
-    <h1>Two hundred candidates, twelve testing slots</h1>
+    <h1>Prioritizing 12 candidates from 200</h1>
 
     <p className="lede">
       A screening system flags 200 promising compounds overnight. The lab can
@@ -1343,7 +1343,7 @@ function HomePage({ summary }: { summary: Summary }) {
       but cannot pick the twelve.
     </p>
 
-    <SectionMark ordinal="01" title="What the model adds" id="measurement" />
+    <SectionMark ordinal="01" title="Incremental value of the model" id="measurement" />
 
     <p>
       EGFR is a protein that tells cells to grow, and changes in it drive some
@@ -1379,7 +1379,7 @@ function HomePage({ summary }: { summary: Summary }) {
       <BaselineChart summary={summary} />
     </Figure>
 
-    <SectionMark ordinal="02" title="There is no top twelve" id="ties" />
+    <SectionMark ordinal="02" title="Score ties preclude a unique top 12" id="ties" />
 
     <p>
       This is the result that matters for the decision. Of the <N>320</N>{" "}
@@ -1414,7 +1414,7 @@ function HomePage({ summary }: { summary: Summary }) {
       each of these with its uncertainty.
     </p>
 
-    <SectionMark ordinal="03" title="What this asks of the tool" id="asks" />
+    <SectionMark ordinal="03" title="Implications for decision support" id="asks" />
 
     <p>
       The conclusion is not that ranking tools should not be built. It is a
@@ -1446,7 +1446,7 @@ function HomePage({ summary }: { summary: Summary }) {
       in the body.
     </p>
 
-    <SectionMark ordinal="→" title="Where the rest of it is" />
+    <SectionMark ordinal="→" title="Explore the full analysis" />
     <p>
       The other four pages come in two groups, and the division is what each one
       is answerable for.
@@ -1509,7 +1509,7 @@ function FuturesPage({ summary }: { summary: Summary }) {
     <p className="running-head">
       Future worlds · A near-future scenario, not a measurement
     </p>
-    <h1>Who chooses the twelve once the score has stopped choosing</h1>
+    <h1>Decision-making when model scores cannot discriminate</h1>
 
     <p className="lede">
       The measurements stop at a 164-way tie. The decision does not. This is
@@ -1532,7 +1532,7 @@ function FuturesPage({ summary }: { summary: Summary }) {
       </p>
     </div>
 
-    <SectionMark ordinal="01" title="Monday morning" id="scenario" />
+    <SectionMark ordinal="01" title="The selection scenario" id="scenario" />
 
     <p>
       A researcher opens her dashboard. Overnight the integrated system has
@@ -1550,7 +1550,7 @@ function FuturesPage({ summary }: { summary: Summary }) {
       invisible unless somebody builds an interface that admits it.
     </p>
 
-    <SectionMark ordinal="02" title="What fills the gap" id="gap" />
+    <SectionMark ordinal="02" title="Evidence required beyond model scores" id="gap" />
 
     <p>
       A tie of 164 does not stop a decision being made. Twelve compounds still
@@ -1584,7 +1584,7 @@ function FuturesPage({ summary }: { summary: Summary }) {
       mistaken for evidence.
     </p>
 
-    <SectionMark ordinal="03" title="The two questions" id="questions" />
+    <SectionMark ordinal="03" title="Two unresolved questions" id="questions" />
 
     <p>
       <b>Will AI-driven discovery make healthcare more accessible?</b> Partly,
@@ -1611,7 +1611,7 @@ function FuturesPage({ summary }: { summary: Summary }) {
       disguise is the part worth refusing.
     </p>
 
-    <SectionMark ordinal="→" title="Back to the evidence" />
+    <SectionMark ordinal="→" title="Return to the results" />
     <p>
       None of this is a reason not to build the tool.{" "}
       <NavLink className="text-link" to="/">The overview</NavLink> lists, in
@@ -1641,7 +1641,7 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
     <p className="running-head">
       Findings · Four measurements, and what each one rests on
     </p>
-    <h1>What the model adds, and where it stops</h1>
+    <h1>Model performance and limitations</h1>
     {/* The running head and this lede used to promise a baseline for all four
         sections. Only 01 and 03 have one; 02 and 04 are measurements about the
         model's output, not comparisons against a predictor. */}
@@ -1651,7 +1651,7 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
       say how much weight that first figure will bear.
     </p>
 
-    <SectionMark ordinal="01" title="The margin over guessing" />
+    <SectionMark ordinal="01" title="Performance relative to baseline" />
     <p>
       The model classifies <N>{summary.model}</N> of <N>{summary.total}</N>{" "}
       compounds correctly. Predicting “active” for every compound classifies{" "}
@@ -1733,7 +1733,7 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
       <NavLink className="text-link" to="/data">Data</NavLink>.
     </p>
 
-    <SectionMark ordinal="02" title="Rank order is mostly not the model's" />
+    <SectionMark ordinal="02" title="Limited discrimination in rank ordering" />
     <p>
       These <N>{summary.total}</N> compounds take only{" "}
       <N>{summary.distinctScores}</N> distinct scores at two decimal places.{" "}
@@ -1754,7 +1754,7 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
       <TieChart data={data} summary={summary} />
     </Figure>
 
-    <SectionMark ordinal="03" title="Errors concentrate in the minority class" />
+    <SectionMark ordinal="03" title="Error distribution by activity class" />
     <p>
       The model recovers <N>{summary.activeRecall}</N> of{" "}
       <N>{summary.activeTotal}</N> active compounds but only{" "}
@@ -1798,7 +1798,7 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
       </table>
     </TableFigure>
 
-    <SectionMark ordinal="04" title="Distance from the training set" />
+    <SectionMark ordinal="04" title="Performance by chemical distance from the training set" />
     <p>
       Each compound's distance is the Tanimoto similarity of its closest
       training compound on Morgan fingerprints. The median across this test set
@@ -2415,7 +2415,7 @@ function DataPage({ data, summary }: { data: Enriched[]; summary: Summary }) {
   return <main className="bench">
     <div className="bench-head">
       <div>
-        <h1>Compound register</h1>
+        <h1>Candidate compound registry</h1>
       </div>
       {/* Three, in words a reader of this page can act on. "compounds" was
           the same number as the running head directly above it; "vs lookup"
@@ -2797,13 +2797,13 @@ function MethodPage({ summary }: { summary: Summary }) {
     <p className="running-head">
       Method · How the model was built, and frozen
     </p>
-    <h1>From source data to a tested model</h1>
+    <h1>From source data to model evaluation</h1>
     <p className="lede">
       What the target is, what the numbers describe, and the four stages that
       produced them.
     </p>
 
-    <SectionMark ordinal="01" title="The target" />
+    <SectionMark ordinal="01" title="Prediction target definition" />
     <dl className="definitions">
       {definitions.map(item => <div key={item.term}>
         <dt>{item.term}</dt>
@@ -2818,7 +2818,7 @@ function MethodPage({ summary }: { summary: Summary }) {
       </div>)}
     </dl>
 
-    <SectionMark ordinal="02" title="Procedure" />
+    <SectionMark ordinal="02" title="Model development and evaluation" />
     <p>
       The test set was frozen before model selection and scored once. Training
       inputs and the saved model are recorded by SHA-256 checksum, and
@@ -2853,7 +2853,7 @@ function MethodPage({ summary }: { summary: Summary }) {
       </table>
     </TableFigure>
 
-    <SectionMark ordinal="03" title="What this cannot support" />
+    <SectionMark ordinal="03" title="Scope and limitations" />
     <p>
       The held-out set holds <N>{summary.total}</N> compounds, of which{" "}
       <N>{summary.inactiveTotal}</N> are inactive. Any statement about inactive
