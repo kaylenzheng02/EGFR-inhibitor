@@ -688,9 +688,7 @@ const ATOMWISE = "https://pmc.ncbi.nlm.nih.gov/articles/PMC10987645";
 
 function BackgroundPage() {
   return <main className="paper">
-    <p className="running-head">
-      Background · The biology, and where this project's choices came from
-    </p>
+    <p className="running-head">Background</p>
     <h1>EGFR biology, therapeutic resistance, and model-guided compound prioritization</h1>
 
     <p className="lede">
@@ -1329,9 +1327,7 @@ function BackgroundPage() {
 function HomePage({ summary }: { summary: Summary }) {
   const margin = summary.model - summary.majority;
   return <main className="paper">
-    <p className="running-head">
-      Overview · The argument, in three sections
-    </p>
+    <p className="running-head">Overview</p>
     <h1>Prioritizing 12 candidates from 200</h1>
 
     <p className="lede">
@@ -1506,9 +1502,7 @@ function HomePage({ summary }: { summary: Summary }) {
 
 function FuturesPage({ summary }: { summary: Summary }) {
   return <main className="paper">
-    <p className="running-head">
-      Future worlds · A near-future scenario, not a measurement
-    </p>
+    <p className="running-head">Decision context</p>
     <h1>Decision-making when model scores cannot discriminate</h1>
 
     <p className="lede">
@@ -1638,9 +1632,7 @@ function FindingsPage({ data, summary }: { data: Enriched[]; summary: Summary })
   const loosened = CUTOFF_RUNS.rows.find(row => row.cutoff === 2500)!;
 
   return <main className="paper">
-    <p className="running-head">
-      Findings · Four measurements, and what each one rests on
-    </p>
+    <p className="running-head">Findings</p>
     <h1>Model performance and limitations</h1>
     {/* The running head and this lede used to promise a baseline for all four
         sections. Only 01 and 03 have one; 02 and 04 are measurements about the
@@ -2794,9 +2786,7 @@ function stagesFor(summary: Summary) {
 
 function MethodPage({ summary }: { summary: Summary }) {
   return <main className="paper">
-    <p className="running-head">
-      Method · How the model was built, and frozen
-    </p>
+    <p className="running-head">Methods</p>
     <h1>From source data to model evaluation</h1>
     <p className="lede">
       What the target is, what the numbers describe, and the four stages that
