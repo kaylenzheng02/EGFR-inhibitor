@@ -72,14 +72,6 @@ function N({ children, accent }: { children: React.ReactNode; accent?: boolean }
 const signed = (value: number) =>
   `${value < 0 ? "−" : ""}${Math.abs(value)}`;
 
-/* The whole project in one sentence. It sits in the masthead, so it is on
-   every page, identical, and nobody has to read a lede to find out what they
-   are looking at. Defined once as a constant for that reason: five pages
-   paraphrasing the same claim five ways is what made the site confusing. */
-const WHAT_THIS_IS =
-  "A model flags 200 drug candidates for lung cancer. A lab can test twelve. "
-  + "This site asks whether the model can choose which twelve — it cannot.";
-
 function SectionMark({ ordinal, title, id }: { ordinal: string; title: string; id?: string }) {
   return <div className="section-mark">
     <span className="ordinal" aria-hidden="true">{ordinal}</span>
@@ -506,7 +498,6 @@ function Shell() {
               <NavLink to="/data">Data</NavLink>
             </span>
           </nav>}
-      <p className="tagline">{WHAT_THIS_IS}</p>
     </header>
 
     {/* Only the reading half gets the frontispiece. The application does not
